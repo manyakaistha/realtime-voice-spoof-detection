@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+venv/
+
+# Large datasets & checkpoints
+audio_deepfake_datasets/
+data/raw/audio_deepfake_datasets/
+*.pth
+*.zip
+
+# IDE & OS
+.DS_Store
+.idea/
+.vscode/
