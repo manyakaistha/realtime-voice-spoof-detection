@@ -1,0 +1,9 @@
+The following is a simulated scam call, generated entirely by artificial intelligence, for a cybersecurity demonstration. No real bank, agent, or transaction is involved. It is designed to show how voice cloning can be used to impersonate a trusted caller.
+
+Hello, this is calling from your bank's fraud prevention department. We have detected a suspicious transaction on your account within the last few minutes, and we need to verify your identity immediately to stop it from being processed.
+
+If we do not confirm your identity right away, the transaction will go through and the funds will not be recoverable. To block it now, I would normally ask you to read out the number on the front of your card, along with its expiry date and security code, claiming this was required to freeze the transaction.
+
+I would then say you are about to receive a one time password on your phone, and ask you to read that code back to me as well, claiming it was needed to cancel the fraud. In a real scam, sharing either of those details would let the caller drain your account within seconds.
+
+This concludes the simulated portion. Remember, a real bank will never call and ask you to read out your full card number or a one time password. If you ever receive a call like this, hang up and contact your bank directly using the number on the back of your card. Thank you for watching this demonstration of our voice deepfake detection system.
