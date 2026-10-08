@@ -8,15 +8,53 @@ wheels/
 
 # Virtual environments
 .venv
+.venv-chatterbox
 venv/
 
-# Large datasets & checkpoints
+# Data (too large for git, regenerable or uploaded elsewhere)
 audio_deepfake_datasets/
 data/raw/audio_deepfake_datasets/
-*.pth
+data/raw/minimal_export/
+data/processed/
+data/exports/
+v8_dataset/
+v8_kaggle_export/
+v8_kaggle_upload/
 *.zip
+
+# Generated artifacts
+demo_output/
+*.wav
+*.flac
+
+# Model checkpoints (large)
+*.pth
+deployment/.venv/
+deployment/best_*.pth
 
 # IDE & OS
 .DS_Store
 .idea/
 .vscode/
+*.swp
+*.swo
+
+# Git (git_repo is external project reference)
+git_repo/
+
+# Build artifacts
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Keep tracking:
+# - demo/ (scripts + transcripts)
+# - src/ (model code)
+# - kaggle/ (notebook-paste scripts)
+# - data_generation/ (corpus indexers)
+# - legacy/ (version history)
+
+# V9 generated channel cache and training output
+v9_channels/
+v9_outputs/
