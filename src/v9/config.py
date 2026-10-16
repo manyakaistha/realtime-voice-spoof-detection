@@ -3,21 +3,9 @@ import os
 from pathlib import Path
 
 
-def manifest_dir():
-    if os.environ.get("V9_MANIFEST_DIR"):
-        return Path(os.environ["V9_MANIFEST_DIR"])
-    for local in (Path("v8_kaggle_export/manifests"), Path("v8_dataset/manifests")):
-        if local.exists():
-            return local
-    matches = list(Path("/kaggle/input").glob("*/manifests/train_manifest.csv"))
-    if len(matches) == 1:
-        return matches[0].parent
-    if len(matches) > 1:
-        raise RuntimeError("Multiple mounted manifests; set V9_MANIFEST_DIR")
-    return Path("v8_kaggle_export/manifests")
-
-
-MANIFEST_DIR = manifest_dir()
+# Kaggle's mounted V8 export. Change this one path when using a different
+# dataset mount; the three manifests are kept together in this directory.
+MANIFEST_DIR = Path("/kaggle/input/datasets/<ACCOUNT_SLUG>/asvspoof5-v8-voice-deepfake-export/manifests")
 TRAIN_MANIFEST = str(MANIFEST_DIR / "train_manifest.csv")
 DEV_MANIFEST = str(MANIFEST_DIR / "dev_manifest.csv")
 EVAL_MANIFEST = str(MANIFEST_DIR / "eval_manifest.csv")

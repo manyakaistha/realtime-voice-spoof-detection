@@ -9,7 +9,7 @@ corpus export or upload is required.
 
 Attach `<ACCOUNT_SLUG>/asvspoof5-v8-voice-deepfake-export`, enable GPU and Internet,
 and put `kaggle/v9/run_v9_all.py` in `/kaggle/working`. Optionally add Kaggle
-Secret `WANDB_API_KEY` and grant notebook access. Set `USE_FUSION = True`
+Secret `wb-df` and grant notebook access. Set `USE_FUSION = True`
 near the top of the file for fusion, or `USE_FUSION = False` for SSL-only.
 This setting also applies when pasting the file into a notebook cell. Run:
 
@@ -44,6 +44,23 @@ weight to each dev condition and class. An additional genuine-false-alarm
 threshold is estimated conservatively from each condition's real-score 99th
 percentile. The small channel-dev sample cannot certify a 1% operational false
 alarm rate; independent target-domain calibration is still needed.
+
+To prepare the cache on a local Mac, use a Speex-capable FFmpeg such as
+Homebrew's `ffmpeg-full`:
+
+```bash
+V9_FFMPEG=/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg \
+  python src/v9/channel_cache.py \
+  --train v8_kaggle_export/manifests/train_manifest.csv \
+  --dev v8_kaggle_export/manifests/dev_manifest.csv \
+  --out v9_channels --workers 6
+```
+
+Upload `v9_channels/<fingerprint>/` as a private Kaggle dataset. Set
+`PREPARED_CHANNEL_CACHE = "/kaggle/input/v9-prepared-codec-cache"` near the top
+of `run_v9_all.py`; the runner validates the recipe, rewrites paths for the new
+mount, and skips FFmpeg. The cache can be moved without changing its manifests.
+The command-line option remains available as an override.
 
 ## Model corrections
 

@@ -21,6 +21,10 @@ once before training, displays progress, and resumes after interruption.
 # Set True for WavLM + spectral fusion, or False for SSL-only training.
 USE_FUSION = True
 
+# Optional uploaded local codec cache. Set this once on Kaggle to skip all
+# codec preparation; leave empty to build the cache in /kaggle/working.
+PREPARED_CHANNEL_CACHE = ""  # e.g. "/kaggle/input/v9-prepared-codec-cache"
+
 import importlib.metadata
 import importlib.util
 import os
@@ -56,7 +60,3 @@ def _ensure_kaggle_packages():
 
 
 _ensure_kaggle_packages()
-
-_kaggle_manifest_dir = Path("/kaggle/input/asvspoof5-v8-voice-deepfake-export/manifests")
-if _kaggle_manifest_dir.is_dir():
-    os.environ.setdefault("V9_MANIFEST_DIR", str(_kaggle_manifest_dir))

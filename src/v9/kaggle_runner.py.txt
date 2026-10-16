@@ -7,7 +7,7 @@ def _wandb_available():
     if not os.environ.get("WANDB_API_KEY"):
         try:
             from kaggle_secrets import UserSecretsClient
-            key = UserSecretsClient().get_secret("WANDB_API_KEY")
+            key = UserSecretsClient().get_secret("wb-df")
         except Exception:
             return False
         if not key:
@@ -32,6 +32,8 @@ def run_v9_all(argv=None):
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--no-wandb", action="store_true")
     parser.add_argument("--channel-cache", default=CHANNEL_CACHE)
+    parser.add_argument("--prepared-channel-cache", default=PREPARED_CHANNEL_CACHE or None,
+                        help="uploaded completed codec cache; skips all FFmpeg preparation")
     parser.add_argument("--resume", default=None)
     parser.add_argument("--diagnostic-eval", action="store_true",
                         help="score the already inspected V8 eval subset; not a fresh test")
@@ -71,8 +73,13 @@ def run_v9_all(argv=None):
             raise FileNotFoundError(f"Manifest audio is not mounted: {manifest}")
 
     if not args.eval_only:
-        train_manifest, dev_manifest, channel_manifests = prepare_channel_cache(
-            args.train_manifest, args.dev_manifest, args.channel_cache)
+        if args.prepared_channel_cache:
+            train_manifest, dev_manifest, channel_manifests = load_prepared_cache(
+                args.prepared_channel_cache, args.train_manifest, args.dev_manifest,
+                args.channel_cache)
+        else:
+            train_manifest, dev_manifest, channel_manifests = prepare_channel_cache(
+                args.train_manifest, args.dev_manifest, args.channel_cache)
         use_wandb = not args.no_wandb and _wandb_available()
         if not use_wandb:
             print("W&B logging disabled (no accessible WANDB_API_KEY secret or --no-wandb).")

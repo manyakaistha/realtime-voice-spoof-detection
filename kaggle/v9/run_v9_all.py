@@ -23,6 +23,10 @@ once before training, displays progress, and resumes after interruption.
 # Set True for WavLM + spectral fusion, or False for SSL-only training.
 USE_FUSION = True
 
+# Optional uploaded local codec cache. Set this once on Kaggle to skip all
+# codec preparation; leave empty to build the cache in /kaggle/working.
+PREPARED_CHANNEL_CACHE = ""  # e.g. "/kaggle/input/v9-prepared-codec-cache"
+
 import importlib.metadata
 import importlib.util
 import os
@@ -59,9 +63,6 @@ def _ensure_kaggle_packages():
 
 _ensure_kaggle_packages()
 
-_kaggle_manifest_dir = Path("/kaggle/input/asvspoof5-v8-voice-deepfake-export/manifests")
-if _kaggle_manifest_dir.is_dir():
-    os.environ.setdefault("V9_MANIFEST_DIR", str(_kaggle_manifest_dir))
 
 
 # ===== config.py =====
@@ -71,21 +72,9 @@ import os
 from pathlib import Path
 
 
-def manifest_dir():
-    if os.environ.get("V9_MANIFEST_DIR"):
-        return Path(os.environ["V9_MANIFEST_DIR"])
-    for local in (Path("v8_kaggle_export/manifests"), Path("v8_dataset/manifests")):
-        if local.exists():
-            return local
-    matches = list(Path("/kaggle/input").glob("*/manifests/train_manifest.csv"))
-    if len(matches) == 1:
-        return matches[0].parent
-    if len(matches) > 1:
-        raise RuntimeError("Multiple mounted manifests; set V9_MANIFEST_DIR")
-    return Path("v8_kaggle_export/manifests")
-
-
-MANIFEST_DIR = manifest_dir()
+# Kaggle's mounted V8 export. Change this one path when using a different
+# dataset mount; the three manifests are kept together in this directory.
+MANIFEST_DIR = Path("/kaggle/input/datasets/<ACCOUNT_SLUG>/asvspoof5-v8-voice-deepfake-export/manifests")
 TRAIN_MANIFEST = str(MANIFEST_DIR / "train_manifest.csv")
 DEV_MANIFEST = str(MANIFEST_DIR / "dev_manifest.csv")
 EVAL_MANIFEST = str(MANIFEST_DIR / "eval_manifest.csv")
@@ -261,8 +250,10 @@ def selection_score(pooled_eer, attacks):
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -275,6 +266,62 @@ CODECS = {
     'speex8': ('libspeex', 'ogg', 8000, '8k'),
 }
 DEV_CODECS = ('mp3', 'opus8', 'speex8')
+
+
+def cache_recipe(train_manifest, dev_manifest, fraction=0.25, seed=1337):
+    return {'revision': 1, 'fraction': fraction, 'seed': seed, 'codecs': CODECS,
+            'dev_codecs': DEV_CODECS, 'dev_real': 200, 'dev_per_attack': 25,
+            'train_sha256': hashlib.sha256(Path(train_manifest).read_bytes()).hexdigest(),
+            'dev_sha256': hashlib.sha256(Path(dev_manifest).read_bytes()).hexdigest()}
+
+
+def load_prepared_cache(directory, train_manifest, dev_manifest, working_directory):
+    """Validate an uploaded cache and write manifests using the current mounts."""
+    directory = Path(directory).resolve()
+    recipe = cache_recipe(train_manifest, dev_manifest)
+    fingerprint = hashlib.sha256(json.dumps(recipe, sort_keys=True).encode()).hexdigest()[:16]
+    root = directory if (directory/'ready.json').is_file() else directory/fingerprint
+    if not (root/'ready.json').is_file():
+        raise FileNotFoundError(f'No completed V9 codec cache at {root}')
+    if json.loads((root/'ready.json').read_text()) != json.loads(json.dumps(recipe)):
+        raise ValueError('Prepared codec cache does not match the V9 recipe and source manifests')
+    originals = {}
+    for manifest in (train_manifest, dev_manifest):
+        frame = pd.read_csv(manifest, keep_default_na=False)
+        for value in frame.path:
+            source = cache_source(value, manifest)
+            originals[source.name] = str(source)
+
+    def mounted_path(value):
+        if not value:
+            return ''
+        path = Path(value)
+        # Accept both portable manifests and caches made by the old local runner.
+        if path.parent.name in {'train_audio', 'dev_audio'}:
+            mounted = root/path.parent.name/path.name
+        else:
+            if path.name not in originals:
+                raise ValueError(f'Unknown original audio in prepared cache: {value}')
+            mounted = Path(originals[path.name])
+        if not mounted.is_file():
+            raise FileNotFoundError(f'Prepared cache audio is not mounted: {mounted}')
+        return str(mounted)
+
+    destination = Path(working_directory).resolve()/f'{fingerprint}_mounted'
+    destination.mkdir(parents=True, exist_ok=True)
+    names = ['train_manifest.csv', 'dev_manifest.csv',
+             *[f'dev_{codec}_manifest.csv' for codec in DEV_CODECS]]
+    outputs = []
+    for name in names:
+        frame = pd.read_csv(root/name, keep_default_na=False)
+        for column in ('path', 'codec_variant'):
+            if column in frame:
+                frame[column] = frame[column].map(mounted_path)
+        output = destination/name
+        frame.to_csv(output, index=False)
+        outputs.append(str(output))
+    print(f'Reusing uploaded channel cache; no FFmpeg needed: {root}', flush=True)
+    return outputs[0], outputs[1], outputs[2:]
 
 
 def cache_source(value, manifest):
@@ -297,7 +344,7 @@ def convert_cached(source, destination, codec):
     destination.parent.mkdir(parents=True, exist_ok=True)
     encoded = destination.with_suffix('.encoded.' + ext)
     partial = destination.with_suffix('.partial.flac')
-    base = ['ffmpeg', '-nostdin', '-hide_banner', '-loglevel', 'error', '-y']
+    base = [os.environ.get('V9_FFMPEG', 'ffmpeg'), '-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-threads', '1']
     try:
         subprocess.run(base + ['-i', str(source), '-ac', '1', '-ar', str(rate),
                               '-c:a', encoder, '-b:a', bitrate, str(encoded)],
@@ -314,15 +361,14 @@ def convert_cached(source, destination, codec):
         partial.unlink(missing_ok=True)
 
 
-def prepare_channel_cache(train_manifest, dev_manifest, directory, fraction=0.25, seed=1337):
+def prepare_channel_cache(train_manifest, dev_manifest, directory, fraction=0.25, seed=1337, workers=1):
     root = Path(directory).resolve()
     root.mkdir(parents=True, exist_ok=True)
     if not 0 <= fraction <= 1:
         raise ValueError('fraction must be between zero and one')
-    recipe = {'revision': 1, 'fraction': fraction, 'seed': seed, 'codecs': CODECS,
-              'dev_codecs': DEV_CODECS, 'dev_real': 200, 'dev_per_attack': 25,
-              'train_sha256': hashlib.sha256(Path(train_manifest).read_bytes()).hexdigest(),
-              'dev_sha256': hashlib.sha256(Path(dev_manifest).read_bytes()).hexdigest()}
+    if workers < 1:
+        raise ValueError('workers must be positive')
+    recipe = cache_recipe(train_manifest, dev_manifest, fraction, seed)
     fingerprint = hashlib.sha256(json.dumps(recipe, sort_keys=True).encode()).hexdigest()
     # Separate caches for distinct recipes; interrupted preparation resumes file by file.
     root = root / fingerprint[:16]
@@ -333,9 +379,10 @@ def prepare_channel_cache(train_manifest, dev_manifest, directory, fraction=0.25
     if stamp.is_file() and all(p.is_file() for p in [train_out, dev_out, *channel_out]):
         print(f'Reusing completed channel cache: {root}', flush=True)
         return str(train_out), str(dev_out), [str(p) for p in channel_out]
-    if not shutil.which('ffmpeg'):
+    ffmpeg = os.environ.get('V9_FFMPEG', 'ffmpeg')
+    if not shutil.which(ffmpeg):
         raise RuntimeError('ffmpeg is required for V9 codec preparation')
-    encoders = subprocess.run(['ffmpeg', '-hide_banner', '-encoders'],
+    encoders = subprocess.run([ffmpeg, '-hide_banner', '-encoders'],
                              capture_output=True, text=True, check=True).stdout
     missing = {v[0] for v in CODECS.values()} - set(encoders.split())
     if missing:
@@ -357,13 +404,18 @@ def prepare_channel_cache(train_manifest, dev_manifest, directory, fraction=0.25
         for j, index in enumerate(indices):
             selected.append((int(index), list(CODECS)[j % len(CODECS)]))
     print(f'Preparing {len(selected):,} train codec variants once; no FFmpeg in training.', flush=True)
-    for position, (index, codec) in enumerate(selected, 1):
+    def train_conversion(item):
+        index, codec = item
         source = Path(train.at[index, 'path'])
         destination = root/'train_audio'/f'{source.stem}__{codec}.flac'
         convert_cached(source, destination, codec)
-        train.at[index, 'codec_variant'] = str(destination)
-        if position == 1 or position % 250 == 0:
-            print(f'  [codec train] {position:,}/{len(selected):,}', flush=True)
+        return index, destination
+
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        for position, (index, destination) in enumerate(executor.map(train_conversion, selected), 1):
+            train.at[index, 'codec_variant'] = str(destination)
+            if position == 1 or position % 250 == 0:
+                print(f'  [codec train] {position:,}/{len(selected):,}', flush=True)
     # Fixed, class/attack-balanced dev subset. Same utterances under each channel;
     # these are validation views, never additional independent test examples.
     chosen = rng.choice(dev.index[dev.label == 0], min(200, int((dev.label == 0).sum())), replace=False).tolist()
@@ -374,13 +426,17 @@ def prepare_channel_cache(train_manifest, dev_manifest, directory, fraction=0.25
         chosen += rng.choice(pool, min(25, len(pool)), replace=False).tolist()
     for codec, manifest_out in zip(DEV_CODECS, channel_out):
         view = dev.loc[chosen].copy().reset_index(drop=True)
-        for i in range(len(view)):
+        def dev_conversion(i):
             source = Path(view.at[i, 'path'])
             destination = root/'dev_audio'/f'{source.stem}__{codec}.flac'
             convert_cached(source, destination, codec)
-            view.at[i, 'path'] = str(destination)
-            if (i+1) % 100 == 0:
-                print(f'  [codec dev {codec}] {i+1}/{len(view)}', flush=True)
+            return i, destination
+
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            for i, destination in executor.map(dev_conversion, range(len(view))):
+                view.at[i, 'path'] = str(destination)
+                if (i+1) % 100 == 0:
+                    print(f'  [codec dev {codec}] {i+1}/{len(view)}', flush=True)
         view['codec_id'] = codec
         view.to_csv(manifest_out, index=False)
     train.to_csv(train_out, index=False)
@@ -1245,7 +1301,7 @@ def _wandb_available():
     if not os.environ.get("WANDB_API_KEY"):
         try:
             from kaggle_secrets import UserSecretsClient
-            key = UserSecretsClient().get_secret("WANDB_API_KEY")
+            key = UserSecretsClient().get_secret("wb-df")
         except Exception:
             return False
         if not key:
@@ -1270,6 +1326,8 @@ def run_v9_all(argv=None):
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--no-wandb", action="store_true")
     parser.add_argument("--channel-cache", default=CHANNEL_CACHE)
+    parser.add_argument("--prepared-channel-cache", default=PREPARED_CHANNEL_CACHE or None,
+                        help="uploaded completed codec cache; skips all FFmpeg preparation")
     parser.add_argument("--resume", default=None)
     parser.add_argument("--diagnostic-eval", action="store_true",
                         help="score the already inspected V8 eval subset; not a fresh test")
@@ -1309,8 +1367,13 @@ def run_v9_all(argv=None):
             raise FileNotFoundError(f"Manifest audio is not mounted: {manifest}")
 
     if not args.eval_only:
-        train_manifest, dev_manifest, channel_manifests = prepare_channel_cache(
-            args.train_manifest, args.dev_manifest, args.channel_cache)
+        if args.prepared_channel_cache:
+            train_manifest, dev_manifest, channel_manifests = load_prepared_cache(
+                args.prepared_channel_cache, args.train_manifest, args.dev_manifest,
+                args.channel_cache)
+        else:
+            train_manifest, dev_manifest, channel_manifests = prepare_channel_cache(
+                args.train_manifest, args.dev_manifest, args.channel_cache)
         use_wandb = not args.no_wandb and _wandb_available()
         if not use_wandb:
             print("W&B logging disabled (no accessible WANDB_API_KEY secret or --no-wandb).")
