@@ -432,6 +432,44 @@ def test_parallel_dsp_determinism(scratch: Path) -> None:
     print("PASS dsp_workers=4 produces bit-identical tar/parquet SHAs to dsp_workers=1")
 
 
+def test_train_excludes_c11_proxy(scratch: Path) -> None:
+    from src.v15.train import V15TrainDataset
+
+    c01_c10 = bank.conditions(include_c11_proxy=False)
+    assert len(c01_c10) == 69 and bank.Condition("C11_proxy") not in c01_c10
+    sub = scratch / "train_c01_c10_fixture"
+    sub.mkdir()
+    fixture, _ = _mini_dataset(sub)
+    train_out = scratch / "train_c01_c10"
+    manifest = bank.build_codec_bank(
+        train_out, mode="train", data_root=fixture, n_views=35, scratch=scratch,
+    )
+    assert manifest["include_c11_proxy"] is False
+    assert verify_codec_bank(train_out, sample_decode_per_condition=1)["status"] == "verified"
+
+    table = pd.read_parquet(train_out / "train_codec_shards.parquet")
+    assert (table["codec_family"] == "C11_proxy").sum() == 0
+    assert set(table["codec_family"]) == {f"C{i:02d}" for i in range(1, 11)}
+    roots = table.drop_duplicates("utt_id")[["utt_id", "speaker_id", "label", "attack_id"]].sort_values("utt_id")
+    lookup = {uid: grp.astype(object).where(grp.notna(), None).to_dict("records") for uid, grp in table.groupby("utt_id")}
+    ds = V15TrainDataset(roots, lookup, arm_policy="v15_treatment", paired_pcl=True)
+    assert all(bool(ds.variants.get(row["utt_id"])) for row in ds.rows)
+
+    complete_path = train_out / "complete.json"
+    original_text = complete_path.read_text()
+    try:
+        bank.write_json(complete_path, {**manifest, "include_c11_proxy": True})
+        _expect_failure(
+            lambda: verify_codec_bank(train_out, sample_decode_per_condition=1),
+            "manifest grid does not match enabled conditions",
+            "verifier accepted include_c11_proxy=True without C11_proxy rows",
+        )
+    finally:
+        complete_path.write_text(original_text)
+    assert verify_codec_bank(train_out, sample_decode_per_condition=1)["status"] == "verified"
+    print("PASS train mode excludes C11_proxy by default, passes verify_codecs and V15TrainDataset coverage")
+
+
 def main() -> None:
     sys.stdout.reconfigure(line_buffering=True)
     torch.set_num_threads(4)
@@ -448,6 +486,7 @@ def main() -> None:
         test_bank(scratch)
         test_dev_split(scratch)
         test_parallel_dsp_determinism(scratch)
+        test_train_excludes_c11_proxy(scratch)
     print("PASS V15 codec smoke")
 
 

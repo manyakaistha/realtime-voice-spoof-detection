@@ -308,6 +308,8 @@ def verify_codec_bank(bank_dir: Path, *, sample_decode_per_condition: int = 3,
         _require(mode in split_names and set(manifest["splits"]) == split_names[mode], "Wrong splits for build mode")
         _require(type(manifest["allow_amrnb_q3_proxy"]) is bool and type(manifest["include_held_neural"]) is bool,
                  "Invalid codec enable flags")
+        if "include_c11_proxy" in manifest:
+            _require(type(manifest["include_c11_proxy"]) is bool, "Invalid codec enable flags")
         _require("excluded_sources.json" in files, "Missing source screening log")
         _require(mode != "pilot" or "pilot_benchmark.json" in files, "Missing pilot benchmark")
         protocol_dir = Path(manifest["protocols_dir"])
@@ -318,7 +320,8 @@ def verify_codec_bank(bank_dir: Path, *, sample_decode_per_condition: int = 3,
                      f"{split} protocol SHA-256 mismatch")
             protocol = read_protocol(protocol_dir, split)
             expected = set(conditions(allow_amrnb_q3_proxy=manifest["allow_amrnb_q3_proxy"],
-                                      include_held_neural=split == "dev" and manifest["include_held_neural"]))
+                                      include_held_neural=split == "dev" and manifest["include_held_neural"],
+                                      include_c11_proxy=manifest.get("include_c11_proxy", True)))
             _require(set(Condition(**entry) for entry in info["conditions"]) == expected,
                      f"{split}: manifest grid does not match enabled conditions")
             views = info["views_per_source"]

@@ -313,14 +313,19 @@ class Condition:
         return CODEC_NAMES[self.codec_family]
 
 
-def conditions(*, allow_amrnb_q3_proxy: bool = False, include_held_neural: bool = False) -> list[Condition]:
+def conditions(*, allow_amrnb_q3_proxy: bool = False, include_held_neural: bool = False,
+               include_c11_proxy: bool = True) -> list[Condition]:
     result = []
     for family in CODEC_NAMES:
         if family == "C07":
             result.extend(Condition.tandem(mp3_q, eq) for mp3_q in range(1, 6) for eq in range(1, 6))
-        elif family == "C11_proxy" or (include_held_neural and family in ("dac", "mimi")):
-            result.append(Condition(family))
-        elif family not in ("dac", "mimi"):
+        elif family == "C11_proxy":
+            if include_c11_proxy:
+                result.append(Condition(family))
+        elif family in ("dac", "mimi"):
+            if include_held_neural:
+                result.append(Condition(family))
+        else:
             result.extend(Condition(family, q) for q in range(1, 6)
                           if allow_amrnb_q3_proxy or (family, q) != ("C09", 3))
     return result
@@ -1380,8 +1385,8 @@ def build_codec_bank(
     out_dir: Path, *, mode: str, data_root: Path = DATA_ROOT, protocols_dir: Path | None = None,
     n_views: int = 1, max_dev_rows: int = 12000, train_subset_frac: float = 1.0, pilot_per_class: int = 10,
     seed: int = 2026, encodec_device: str = "cpu", allow_amrnb_q3_proxy: bool = False,
-    include_held_neural: bool = False, batch_pairs: int = 8, scratch: Path = TMP_ROOT,
-    dev_split_json: Path | None = None, dsp_workers: int = 1,
+    include_held_neural: bool = False, include_c11_proxy: bool | None = None, batch_pairs: int = 8,
+    scratch: Path = TMP_ROOT, dev_split_json: Path | None = None, dsp_workers: int = 1,
 ) -> dict:
     """Stage a complete bank beside the destination, then publish by atomic rename.
 
@@ -1399,6 +1404,7 @@ def build_codec_bank(
         raise ValueError("Invalid view count, train fraction, batch size, dsp_workers or dev cap")
     if include_held_neural and mode == "train":
         raise ValueError("Held neural codecs are reserved for dev")
+    use_c11_proxy = (mode != "train") if include_c11_proxy is None else bool(include_c11_proxy)
     dev_split_data = dev_split_sha256 = None
     if dev_split_json is not None:
         if mode != "dev":
@@ -1443,7 +1449,8 @@ def build_codec_bank(
             else:
                 roots = min(totals[0], totals[1], max_dev_rows // (2 * (n_views + 1)))
             recipes = conditions(allow_amrnb_q3_proxy=allow_amrnb_q3_proxy,
-                                 include_held_neural=include_held_neural and split == "dev")
+                                 include_held_neural=include_held_neural and split == "dev",
+                                 include_c11_proxy=use_c11_proxy)
             if n_views > len(recipes):
                 raise ValueError(f"Requested {n_views} views for {split}, which has {len(recipes)} recipes")
             if dev_split_data is not None:
@@ -1511,6 +1518,7 @@ def build_codec_bank(
             "schema_version": 1, "dataset": str(data_root), "protocols_dir": str(protocols_dir),
             "protocol_sha256": protocol_hashes, "mode": mode, "seed": seed,
             "allow_amrnb_q3_proxy": allow_amrnb_q3_proxy, "include_held_neural": include_held_neural,
+            "include_c11_proxy": use_c11_proxy,
             "disk_free_bytes_before": free_before,
             "splits": splits,
             "files": {path.relative_to(stage).as_posix(): sha256_file(path)
@@ -1535,6 +1543,10 @@ def main() -> None:
     parser.add_argument("--encodec-device", choices=("cpu", "mps", "cuda"), default="cpu")
     parser.add_argument("--allow-amrnb-q3-proxy", action="store_true")
     parser.add_argument("--include-held-neural", action="store_true")
+    parser.add_argument(
+        "--include-c11-proxy", action=argparse.BooleanOptionalAction, default=None,
+        help="Include C11_proxy in the grid (default: False in train mode, True in dev/pilot)",
+    )
     parser.add_argument("--batch-pairs", type=int, default=8)
     parser.add_argument("--dsp-workers", type=int, default=1)
     parser.add_argument("--dev-split-json", type=Path, default=None,

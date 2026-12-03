@@ -1,0 +1,16 @@
+{
+  "artifact_dir": "<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step3/v15-step3-v15-treatment",
+  "charged_gpu_hours": 0.015,
+  "charged_gpu_hours_note": "Estimated remainder (~54s) of 0.3949h combined Step 3 batch charge after legacy-control (~1367s); log ended at 52.39s",
+  "config_sha256": "947163e366db8e5e",
+  "error": "ValueError: Treatment bank lacks verified coverage for 854 selected roots (C11_proxy included in train bank v1 under --n-views 1, src/v15/train.py:1088)",
+  "exp_id": "v15-step3-v15-treatment",
+  "git_sha": "05146ac",
+  "kaggle_account": "<KAGGLE_ACCOUNT_ALT>",
+  "kaggle_slug": "v15-step3-v15-treatment",
+  "parent_exp_id": "v15-step2-dev-controls-r2",
+  "status": "ERROR_C11_PROXY_IN_TRAIN_BANK",
+  "timestamp": "2026-12-03T23:12:08.603547+00:00",
+  "version": 15,
+  "wall_minutes": 0.873
+}
