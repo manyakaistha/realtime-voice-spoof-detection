@@ -3,8 +3,8 @@
 - **Repo Root:** `<REPO_ROOT>`
 - **Scratch / Artifact Root:** `<EXTERNAL_VOLUME> volume/v15`
 - **Phase 1 Status:** **COMPLETE & VERIFIED** (Zero Kaggle GPU hours spent)
-- **Step 2a Status:** `deploy_bench` **COMPLETE** (`shared_xlsr_trio_fp16` adopted); `v15-step2a-train-pilot-r2` **`QUEUED`** (pushed `2026-12-03T19:19:31Z`; 45m queue gate `20:04:31Z`)
-- **Local Bank Status:** `codec_bank_dev_12k` + `verify_codecs` rebuilding (`512/3000` pairs at `551.5s`, logging to `<EXTERNAL_VOLUME> volume/v15/logs/codec_bank_dev_12k.log`)
+- **Step 2a Status:** `deploy_bench` **COMPLETE** (`shared_xlsr_trio_fp16` adopted); `v15-step2a-train-pilot-r2` **KAGGLE CAPACITY / QUEUE LIMIT** (`QUEUED` > 45 min since `2026-12-03T19:19:31Z`, checked `2026-12-03T20:04:52Z`, `0.0 h` reserved)
+- **Local Bank Status:** `codec_bank_dev_12k` + `verify_codecs` rebuilding (`1920/3000` pairs at `2566.7s`, logging to `<EXTERNAL_VOLUME> volume/v15/logs/codec_bank_dev_12k.log`)
 - **Smokes Verified:** `v15_train_smoke.py`, `v15_codec_smoke.py`, `v15_analysis_smoke.py`, `v15_step5_6_smoke.py` all PASS (`exit 0`)
 - **Ledger:** [experiments.tsv](file://<REPO_ROOT>/experiments/v15/experiments.tsv)
 - **Quota Log:** [quota_log.jsonl](file://<REPO_ROOT>/experiments/v15/quota_log.jsonl)
@@ -80,7 +80,7 @@
 - Verbatim audit: [phase1_hydrogen_mkjio_audit.md](file://<REPO_ROOT>/experiments/v15/audits/phase1_hydrogen_mkjio_audit.md) (**CONDITIONAL GO**).
 - Complete fix & verification mapping: [phase1_hydrogen_resolution.md](file://<REPO_ROOT>/experiments/v15/audits/phase1_hydrogen_resolution.md).
 
-**Active Phase 2 Actions & Next Gates:**
-1. Finish `codec_bank_dev_12k` + `verify_codecs`, stage `<KAGGLE_ACCOUNT_ALT>/v15-dev-bank-12k`, then launch local `codec_bank_train_full` + `verify_codecs` (`>= 20 GiB` free verified).
-2. Collect `<KAGGLE_ACCOUNT_ALT>/v15-step2a-train-pilot-r2` when `COMPLETE` (or evaluate at 45m queue limit `2026-12-03T20:04:31Z`) to lock the 2×T4 charged-to-wall billing ratio, `--batch-size`, `--max-wall-minutes`, and Steps 2–4 quota forecast before launching Step 2/3/4.
-3. Pass `--corrupt-root-list T_0000000502` to every Step 3 and Step 4 training run; lock `shared_xlsr_trio_fp16` as the deploy graph.
+- Active Jobs & Capacity Limit (`2026-12-03T20:04Z`): `<KAGGLE_ACCOUNT_ALT>/v15-step2a-train-pilot` deleted cleanly (`0` charge, `0.0 h` reserved); `<KAGGLE_ACCOUNT_ALT>/v15-step2a-train-pilot-r2` pushed `19:19:31Z` (`0.20 h` planned cap) remained **`QUEUED` past 45 min** (`20:04:52Z`, `0.0 h` reserved -> Kaggle `NvidiaTeslaT4` / `kernel_sources` queue/capacity block recorded; awaiting plan decision on dropping `kernel_sources` for throughput-only `r3` vs continuing local bank builds while queued).
+- Local `codec_bank_dev_12k` + `verify_codecs` running cleanly (`1920/3000` pairs at `2566.7s`).
+- All 4 V15 smoke tests (`v15_train_smoke.py`, `v15_codec_smoke.py`, `v15_analysis_smoke.py`, `v15_step5_6_smoke.py`) verified passing (`exit 0`, committed at `fbb39bc`).
+- Next: finish `codec_bank_dev_12k` -> stage `<KAGGLE_ACCOUNT_ALT>/v15-dev-bank-12k` -> build `codec_bank_train_full` locally; resolve Step 2a train pilot launch/wait decision before spending Step 2–4 quota.
