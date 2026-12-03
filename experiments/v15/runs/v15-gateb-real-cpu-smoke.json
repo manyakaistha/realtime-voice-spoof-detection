@@ -1,0 +1,42 @@
+{
+  "arch": "nes2net_x",
+  "artifact_dir": "<EXTERNAL_VOLUME> volume/v15/smoke_real_xlsr_cpu",
+  "backbone": "facebook/wav2vec2-xls-r-300m",
+  "charged_gpu_hours": 0.0,
+  "complete_hashes_count": 19,
+  "device": "cpu",
+  "exp_id": "v15-gateb-real-cpu-smoke",
+  "run_summary": {
+    "arm_policy": "v15_treatment",
+    "best_epoch": 1,
+    "best_selection_min_dcf": 0.85546875,
+    "checkpoint_path": "best_model.pt",
+    "checkpoint_size_mb": 31.036138,
+    "eval_mil_alpha": 0.15,
+    "exp_id": "v15-gateb-real-cpu-smoke",
+    "io_error_count": 0,
+    "optimizer_steps": 2,
+    "peak_allocated_gb_dec": null,
+    "peak_allocated_gib": null,
+    "peak_reserved_gb_dec": null,
+    "peak_reserved_gib": null,
+    "per_rank_memory_peaks": [
+      {
+        "peak_allocated_gb_dec": null,
+        "peak_allocated_gib": null,
+        "peak_reserved_gb_dec": null,
+        "peak_reserved_gib": null
+      }
+    ],
+    "run_status": "completed",
+    "startup_sec": 4.095100749997073,
+    "train_pool_roots": 16,
+    "train_root_pool_sha256": "c4413e6a890a84c28e4fc31f5d7d79c9895d0797430f1dbed5ce8ac8c3f40590",
+    "version": 15,
+    "wall_sec": 92.63908829099819,
+    "wandb_run_dir": "<EXTERNAL_VOLUME> volume/v15/smoke_real_xlsr_cpu/wandb/offline-run-20261203_220508-lztzfb71",
+    "wandb_run_id": "lztzfb71"
+  },
+  "timestamp": "2026-12-03T17:32:15.903092+00:00",
+  "version": 15
+}

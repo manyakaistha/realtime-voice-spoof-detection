@@ -1,0 +1,122 @@
+{
+  "allow_amrnb_q3_proxy": false,
+  "artifact_dir": "<EXTERNAL_VOLUME> volume/v15/codec_bank_pilot",
+  "charged_gpu_hours": 0.0,
+  "exp_id": "v15-step1-codec-pilot",
+  "files_verified": 8,
+  "include_held_neural": true,
+  "mode": "pilot",
+  "pilot_benchmark_summary": {
+    "disk_free_bytes_after_build": 194420748288,
+    "encodec_cpu_mps": {
+      "comparisons": [
+        {
+          "bitrate_kbps": 1.5,
+          "input_index": 0,
+          "max_abs_diff": 1.8775463104248047e-06,
+          "mse": 2.4024398207461455e-14,
+          "snr_db": 116.64253195898412
+        },
+        {
+          "bitrate_kbps": 1.5,
+          "input_index": 1,
+          "max_abs_diff": 2.2649765014648438e-06,
+          "mse": 3.233190281649238e-14,
+          "snr_db": 118.0188393926652
+        },
+        {
+          "bitrate_kbps": 3.0,
+          "input_index": 0,
+          "max_abs_diff": 1.6093254089355469e-06,
+          "mse": 1.505952974112795e-14,
+          "snr_db": 118.60839857151069
+        },
+        {
+          "bitrate_kbps": 3.0,
+          "input_index": 1,
+          "max_abs_diff": 1.4036893844604492e-05,
+          "mse": 1.0743945743125584e-13,
+          "snr_db": 112.95339323809559
+        },
+        {
+          "bitrate_kbps": 24.0,
+          "input_index": 0,
+          "max_abs_diff": 1.1026859283447266e-06,
+          "mse": 1.1182064463210708e-14,
+          "snr_db": 119.96609724252693
+        },
+        {
+          "bitrate_kbps": 24.0,
+          "input_index": 1,
+          "max_abs_diff": 0.007518179714679718,
+          "mse": 2.0989522122404564e-08,
+          "snr_db": 60.186297592562084
+        }
+      ],
+      "n_bitrates": 3,
+      "n_inputs": 2,
+      "seconds": {
+        "cpu": 1.270765001001564,
+        "mps": 0.9519987499988929
+      },
+      "timing_scope": "single pass per device, loaded models, 16 kHz float32 round-trip including resampling",
+      "utts_per_sec": {
+        "cpu": 4.721565352579784,
+        "mps": 6.302529283790528
+      }
+    },
+    "excluded_sources": 0,
+    "forecasts": {
+      "dev": {
+        "active_render_seconds": 2404.9130809395388,
+        "codec_rows": 6000,
+        "estimated_disk_bytes": 1586180965,
+        "estimated_wall_seconds": 2437.044135371683,
+        "fits_free_disk": true,
+        "roots": 6000,
+        "rows": 12000
+      },
+      "train_full": {
+        "active_render_seconds": 7844.721610470765,
+        "codec_rows": 37594,
+        "estimated_disk_bytes": 7451772131,
+        "estimated_wall_seconds": 8026.524797976763,
+        "fits_free_disk": true,
+        "roots": 37594,
+        "rows": 37594
+      },
+      "train_matched_25pct": {
+        "active_render_seconds": 1961.3831061140093,
+        "codec_rows": 9398,
+        "estimated_disk_bytes": 1862905728,
+        "estimated_wall_seconds": 2009.6117078078155,
+        "fits_free_disk": true,
+        "roots": 9398,
+        "rows": 9398
+      }
+    },
+    "pilot_build_seconds_before_parity_and_logging": 753.9815530829983,
+    "wandb": {
+      "mode": "offline",
+      "run_dir": "<EXTERNAL_VOLUME> volume/v15/tmp/v15-step1-codec-pilot-ehv35w0s/wandb/offline-run-20261203_215940-labdh1vt",
+      "run_id": "labdh1vt"
+    }
+  },
+  "splits": {
+    "dev": {
+      "clean_rows": 16,
+      "codec_rows": 1152,
+      "roots_per_class": 8,
+      "views_per_source": 72
+    },
+    "train": {
+      "clean_rows": 0,
+      "codec_rows": 1120,
+      "roots_per_class": 8,
+      "views_per_source": 70
+    }
+  },
+  "status": "verified",
+  "timestamp": "2026-12-03T17:32:41.587542+00:00",
+  "version": 15
+}

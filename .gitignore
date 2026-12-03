@@ -58,3 +58,13 @@ __pycache__/
 # V9 generated channel cache and training output
 v9_channels/
 v9_outputs/
+
+# V15 large binary artifacts
+*.pt
+*.tar
+*.tar.bin
+*.shard
+experiments/v15/**/*.parquet
+experiments/v15/**/*.npz
+experiments/v15/**/wandb/**/run-*.wandb
+
