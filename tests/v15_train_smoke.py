@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import errno
 import io
 import json
 import math
@@ -1050,6 +1051,215 @@ def test_eval_dev_batch_scorer(root):
     print("PASS eval_dev scores two checkpoints plus a frozen calibrator on a .tar.bin dev bank with split/leakage guards")
 
 
+def test_exdev_link_fallback(root):
+    root.mkdir()
+    fixture = root / "shard.tar"
+    fixture.write_bytes(b"cross-volume payload")
+    seen = {}
+
+    def upload(_account, args):
+        staged = Path(args[args.index("-p") + 1])
+        seen["names"] = sorted(path.name for path in staged.iterdir())
+        seen["payload"] = (staged / "shard.tar.bin").read_bytes()
+        seen["linked"] = (staged / "shard.tar.bin").stat().st_nlink > 1
+
+    ready = [None, {"isPrivate": True, "status": "ready", "version": 1}]
+    exdev = OSError(errno.EXDEV, "Invalid cross-device link")
+    with patch.object(kaggle, "SCRATCH_ROOT", root), patch.object(kaggle, "run_uvx_kaggle", side_effect=upload), \
+            patch.object(kaggle, "_dataset_state", side_effect=ready), \
+            patch.object(kaggle.os, "link", side_effect=exdev) as link:
+        kaggle.stage_and_upload_private_dataset(account="<KAGGLE_ACCOUNT_ALT>", slug="xvol", title="Xvol", files=[fixture],
+                                                rename_tar_to_bin=True)
+    assert link.call_count == 1
+    assert seen["names"] == ["dataset-metadata.json", "shard.tar.bin"], seen
+    assert seen["payload"] == b"cross-volume payload" and seen["linked"] is False
+    assert fixture.read_bytes() == b"cross-volume payload"
+    # Any other link failure still propagates.
+    with patch.object(kaggle, "SCRATCH_ROOT", root), patch.object(kaggle, "run_uvx_kaggle"), \
+            patch.object(kaggle, "_dataset_state", side_effect=[None]), \
+            patch.object(kaggle.os, "link", side_effect=OSError(errno.EPERM, "denied")):
+        try:
+            kaggle.stage_and_upload_private_dataset(account="<KAGGLE_ACCOUNT_ALT>", slug="xvol", title="Xvol", files=[fixture])
+            raise AssertionError("Non-EXDEV link errors must not be swallowed")
+        except OSError as exc:
+            assert exc.errno == errno.EPERM
+    print("PASS stage_and_upload_private_dataset copies instead of hard-linking on EXDEV and re-raises other errors")
+
+
+def _write_tree(base, spec):
+    for relative, text in spec.items():
+        path = base / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
+def test_resolve_input_file(root):
+    root.mkdir()
+    inputs = root / "input"
+    _write_tree(inputs, {
+        "ds-split/dev_split.json": "{}",
+        "ds-split/audio/dev_split.json": "decoy skipped directory",
+        "ds-clips/deploy_manifest_50.csv": "utt_id\n",
+        "kernel-arm-a/production/best_model.pt": "a",
+        "kernel-arm-b/production/best_model.pt": "b",
+        "twin-1/twin.json": "1",
+        "twin-2/twin.json": "2",
+        "shared/x/model.pt": "x1",
+        "other/y/model.pt": "y1",
+    })
+    resolve = train._resolve_input_file
+    assert train.resolve_input_file is resolve
+    # Bare filenames, including a decoy under a skipped ``audio`` directory.
+    assert resolve("dev_split.json", inputs) == (inputs / "ds-split/dev_split.json").resolve()
+    assert resolve(Path("deploy_manifest_50.csv"), str(inputs)) == (inputs / "ds-clips/deploy_manifest_50.csv").resolve()
+    # Hint skips the intermediate ``production`` directory and disambiguates the arms.
+    assert resolve("kernel-arm-a/best_model.pt", inputs) == (inputs / "kernel-arm-a/production/best_model.pt").resolve()
+    assert resolve("kernel-arm-b/best_model.pt", inputs).read_text() == "b"
+    assert resolve("kernel-arm-a/production/best_model.pt", inputs).read_text() == "a"
+    assert resolve("./kernel-arm-b/production/best_model.pt", inputs).read_text() == "b"
+    # An existing file wins even when the root holds lookalikes.
+    existing = root / "best_model.pt"
+    existing.write_text("local")
+    assert resolve(existing, inputs) == existing.resolve()
+    for raw, error in (
+        ("twin.json", ValueError),                    # ambiguous bare name
+        ("best_model.pt", ValueError),                # ambiguous bare name
+        ("production/best_model.pt", ValueError),     # ambiguous hint
+        ("missing.json", FileNotFoundError),
+        ("kernel-arm-c/best_model.pt", FileNotFoundError),
+        ("x/y/model.pt", FileNotFoundError),          # hint parts must appear in order
+        ("/foreign/root/kernel-arm-b/production/best_model.pt", FileNotFoundError),  # foreign prefix is not in the tree
+    ):
+        try:
+            resolve(raw, inputs)
+            raise AssertionError(f"{raw}: expected {error.__name__}")
+        except error:
+            pass
+    try:
+        resolve("dev_split.json", root / "no_such_root")
+        raise AssertionError("A missing input root must fail closed")
+    except FileNotFoundError:
+        pass
+    # train wiring: unset flags stay None for discovery fallbacks; "none" is cleared; lists are resolved.
+    args = SimpleNamespace(input_root=str(inputs), train_table=None, train_root_pool_table=None, dev_table=None,
+                           dev_channels_table=None, dev_split_json="dev_split.json", rir_bank=None, musan_bank=None,
+                           resume_from="none", train_codec_table=["twin-1/twin.json"])
+    train._resolve_args(args)
+    assert args.train_table is None and args.dev_table is None and args.resume_from is None
+    assert args.dev_split_json == str((inputs / "ds-split/dev_split.json").resolve())
+    assert args.train_codec_table == [str((inputs / "twin-1/twin.json").resolve())]
+    train._resolve_args(args)  # idempotent
+    assert args.dev_split_json == str((inputs / "ds-split/dev_split.json").resolve())
+    print("PASS _resolve_input_file resolves bare names and subpath hints and fails closed on ambiguous or missing files")
+
+
+def test_eval_dev_resolves_input_root(root):
+    root.mkdir()
+    clean, uploaded = _dev_bank_fixture(root)
+    inputs = root / "input"
+    inputs.mkdir()
+    shutil.copy2(root / "dev_clean_index.parquet", inputs / "dev_clean_index.parquet")
+    (inputs / "frozen").mkdir()
+    shutil.copy2(root / "dev_split.json", inputs / "frozen" / "dev_split.json")
+    shutil.copytree(uploaded, inputs / "dev-bank")
+    ckpts = {"ckpt_a": _ckpt(root, "ckpt_a", "sls_aasist", 1), "ckpt_b": _ckpt(root, "ckpt_b", "nes2net_x", 2)}
+    for arm, name in (("kernel-arm-a", "ckpt_a"), ("kernel-arm-b", "ckpt_b")):
+        (inputs / arm / "production").mkdir(parents=True)
+        shutil.copy2(ckpts[name], inputs / arm / "production" / "best_model.pt")
+    (inputs / "cal").mkdir()
+    shutil.copy2(root / "dev_split.json", inputs / "cal" / "unrelated.json")
+    (inputs / "cal" / "calibrator.json").write_text(json.dumps({
+        "model_names": ["ckpt_a", "ckpt_b"], "feature_names": ["ckpt_a", "ckpt_b"], "means": [0.1, -0.2],
+        "stds": [2.0, 4.0], "weights": [0.5, 0.4], "bias": 0.3, "method": "smoke", "score_direction": "higher_is_spoof",
+        "mil_alpha": {"ckpt_a": 0.15, "ckpt_b": 0.15}, "optimal_threshold": 0.64,
+    }))
+    digest_a = train.sha256_file(ckpts["ckpt_a"])
+    argv = [
+        "--input-root", str(inputs), "--dev-table", "dev_clean_index.parquet",
+        "--dev-channels-table", "dev_codec_shards.parquet", "--dev-split-json", "dev_split.json",
+        "--checkpoint", f"ckpt_a=kernel-arm-a/best_model.pt:{digest_a}", "--checkpoint", "ckpt_b=kernel-arm-b/best_model.pt",
+        "--calibrator-path", "calibrator.json", "--partition", "ckpt",
+        "--device", "cpu", "--num-workers", "0", "--eval-batch-size", "4",
+    ]
+    out = root / "eval_resolved"
+    with patch("transformers.AutoModel.from_pretrained", side_effect=_tiny_backbone):
+        report = eval_dev.main([*argv, "--out-dir", str(out)])
+    assert report["dev_rows"] == 8 and set(report["models"]) == {"ckpt_a", "ckpt_b", "fused"}
+    assert report["checkpoints"]["ckpt_a"]["sha256"] == digest_a
+    for name, arm in (("ckpt_a", "kernel-arm-a"), ("ckpt_b", "kernel-arm-b")):
+        assert report["checkpoints"][name]["path"].endswith(f"{arm}/production/best_model.pt"), report["checkpoints"][name]
+    assert report["dev_split_sha256"] == train.sha256_file(root / "dev_split.json")
+    assert report["calibrator"]["path"].endswith("cal/calibrator.json")
+    _wandb_complete(out)
+    # An ambiguous checkpoint hint fails closed before any scoring.
+    try:
+        eval_dev.main([*argv[:argv.index("--checkpoint")], "--checkpoint", "ckpt_a=best_model.pt",
+                       *argv[argv.index("--calibrator-path"):], "--out-dir", str(root / "eval_ambiguous")])
+        raise AssertionError("An ambiguous checkpoint name must be rejected")
+    except ValueError as exc:
+        assert "Ambiguous" in str(exc)
+    print("PASS eval_dev resolves dev tables, split, checkpoints and calibrator against --input-root")
+
+
+def test_deploy_bench_resolves_input_root(root):
+    root.mkdir()
+    inputs = root / "input"
+    clips = inputs / "ds-clips"
+    clips.mkdir(parents=True)
+    with patch("transformers.AutoModel.from_pretrained", side_effect=_tiny_backbone):
+        models = _models()
+        _different_adapters(models)
+        original_hash = deploy_bench.frozen_backbone_sha256(models["sls_aasist"].ssl.backbone)
+        digests = {}
+        for name, detector in models.items():
+            path = inputs / f"kernel-{name}" / "production" / "best_model.pt"
+            path.parent.mkdir(parents=True)
+            torch.save({
+                "score_direction": "higher_is_spoof", "version": 15, "arch": name, "exp_id": name,
+                "backbone": detector.backbone_name, "mode": detector.mode, "lora_r": 4,
+                "model_state_dict": trainable_state(detector),
+            }, path)
+            digests[name] = train.sha256_file(path)
+        names = list(models)
+        for index in range(2):
+            _flac(clips / f"bench_{index}.flac", index + 10, 4.0)
+        # Relative clip paths sit next to the resolved manifest, not next to the CLI argument.
+        (clips / "deploy_manifest_50.csv").write_text("utt_id,label,path\nclip0,0,bench_0.flac\nclip1,1,bench_1.flac\n")
+        (inputs / "cal").mkdir()
+        cal_path = inputs / "cal" / "calibrator.json"
+        cal_path.write_text(json.dumps({
+            "model_names": names, "feature_names": names, "means": [0.0] * 3, "stds": [1.0] * 3,
+            "weights": [0.5, 0.4, 0.3], "bias": 0.0, "score_direction": "higher_is_spoof",
+            "mil_alpha": {"mhfa_disp": 0.0, "sls_aasist": .15, "nes2net_x": .15},
+        }))
+        out = root / "production"
+        result = deploy_bench.main([
+            "--manifest", "deploy_manifest_50.csv", "--input-root", str(inputs), "--out-dir", str(out),
+            "--calibrator-path", "calibrator.json", "--calibrator-sha256", train.sha256_file(cal_path),
+            *[arg for name in names for arg in ("--checkpoint", f"{name}=kernel-{name}/best_model.pt",
+                                                "--checkpoint-sha256", f"{name}={digests[name]}")],
+            "--expected-base-sha256", original_hash, "--device", "cpu", "--warmup", "1", "--clips-per-run", "2",
+            "--runs", "2",
+        ])
+        assert result["status"] == "completed" and set(result["variants"]) == set(deploy_bench.VARIANTS)
+        assert result["manifest"] == str((clips / "deploy_manifest_50.csv").resolve())
+        assert all(row["passes_score_parity"] and row["error_count"] == 0 for row in result["variants"].values())
+        _wandb_complete(out)
+        _complete(out)
+        # Explicit --checkpoint paths fail closed instead of falling back to V14 discovery.
+        try:
+            deploy_bench.main([
+                "--manifest", "deploy_manifest_50.csv", "--input-root", str(inputs), "--out-dir", str(root / "missing"),
+                "--calibrator-path", "calibrator.json", "--calibrator-sha256", train.sha256_file(cal_path),
+                "--checkpoint", "mhfa_disp=kernel-nope/best_model.pt",
+                "--device", "cpu", "--warmup", "1", "--clips-per-run", "2", "--runs", "1",
+            ])
+            raise AssertionError("An unresolvable explicit checkpoint must fail")
+        except FileNotFoundError:
+            pass
+    print("PASS deploy_bench resolves manifest, calibrator and checkpoints against --input-root with clips next to the manifest")
+
+
 def _read_json_lines(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
@@ -1072,6 +1282,10 @@ def main():
         test_corrupt_audio(root / "corruption")
         test_shared_parity_and_deploy(root / "deployment")
         test_kaggle_packager(root / "kaggle")
+        test_exdev_link_fallback(root / "exdev")
+        test_resolve_input_file(root / "resolve")
+        test_eval_dev_resolves_input_root(root / "eval_resolve")
+        test_deploy_bench_resolves_input_root(root / "deploy_resolve")
     print("V15 TRAIN SMOKE PASSED")
 
 

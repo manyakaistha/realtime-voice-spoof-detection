@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import ctypes
 from ctypes.util import find_library
 from dataclasses import asdict, dataclass
@@ -23,6 +24,8 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from time import perf_counter
 from typing import Iterable
 
@@ -136,13 +139,17 @@ def under_root(path: Path) -> Path:
 
 def _run(*args: object, timeout: int = 90, **options) -> subprocess.CompletedProcess:
     command = [str(arg) for arg in args]
-    try:
-        return subprocess.run(command, capture_output=True, check=True, timeout=timeout, **options)
-    except subprocess.CalledProcessError as error:
-        stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else error.stderr
-        raise RuntimeError(f"{command[0]} exited {error.returncode}: {stderr.strip()}") from error
-    except (OSError, subprocess.TimeoutExpired) as error:
-        raise RuntimeError(f"{command[0]} failed: {error}") from error
+    for attempt in range(3):
+        try:
+            return subprocess.run(command, capture_output=True, check=True, timeout=timeout, **options)
+        except subprocess.CalledProcessError as error:
+            if error.returncode < 0 and attempt < 2:
+                time.sleep(0.2 * (attempt + 1))
+                continue
+            stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else error.stderr
+            raise RuntimeError(f"{command[0]} exited {error.returncode}: {stderr.strip()}") from error
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise RuntimeError(f"{command[0]} failed: {error}") from error
 
 
 @cache
@@ -174,7 +181,7 @@ def _require_ffmpeg_encoder(encoder: str) -> str:
 
 
 def _ffmpeg(*args: object, **options) -> subprocess.CompletedProcess:
-    return _run(_tool("ffmpeg"), "-nostdin", "-hide_banner", "-loglevel", "error",
+    return _run(_tool("ffmpeg"), "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
                 "-threads", "1", *args, **options)
 
 
@@ -400,6 +407,8 @@ AMR_SPECS = {
     "C09": AmrSpec("libopencore_amrnb", "amr_nb", "opencore-amrnb", "Encoder_Interface", 8000,
                    b"#!AMR\n", (13, 14, 16, 18, 20, 21, 27, 32), 80),
 }
+_AMR_LOCK = threading.Lock()
+DSP_PARALLEL_FAMILIES = frozenset({"C01", "C02", "C03", "C05", "C06", "C08", "C09", "C10"})
 
 
 @cache
@@ -465,21 +474,22 @@ def _amr_roundtrip(wave: np.ndarray, family: str, q: int, scratch: Path) -> tupl
                 "-frames:a", frames, "-f", "amr", encoded,
                 input=pcm.tobytes())
     else:
-        state = init() if spec.rate == SR else init(0)
-        if not state:
-            raise RuntimeError(f"{spec.encoder} failed to allocate an encoder")
-        try:
-            with encoded.open("xb") as file:
-                file.write(spec.magic)
-                output = (ctypes.c_ubyte * 64)()
-                for frame in pcm.reshape(-1, spec.frame_samples):
-                    speech = frame.ctypes.data_as(ctypes.POINTER(ctypes.c_short))
-                    size = encode(state, mode, speech, output, 0)
-                    if size != spec.frame_sizes[mode] or (output[0] >> 3) & 0x0F != mode:
-                        raise RuntimeError(f"{spec.encoder} returned invalid mode {mode} frame")
-                    file.write(bytes(output[:size]))
-        finally:
-            exit_state(state)
+        with _AMR_LOCK:
+            state = init() if spec.rate == SR else init(0)
+            if not state:
+                raise RuntimeError(f"{spec.encoder} failed to allocate an encoder")
+            try:
+                with encoded.open("xb") as file:
+                    file.write(spec.magic)
+                    output = (ctypes.c_ubyte * 64)()
+                    for frame in pcm.reshape(-1, spec.frame_samples):
+                        speech = frame.ctypes.data_as(ctypes.POINTER(ctypes.c_short))
+                        size = encode(state, mode, speech, output, 0)
+                        if size != spec.frame_sizes[mode] or (output[0] >> 3) & 0x0F != mode:
+                            raise RuntimeError(f"{spec.encoder} returned invalid mode {mode} frame")
+                        file.write(bytes(output[:size]))
+            finally:
+                exit_state(state)
     modes = _amr_frame_modes(encoded.read_bytes(), spec, mode, frames)
     stream = _stream(_probe(encoded), spec.codec, spec.rate)
     decoded = _align(_decode_ffmpeg(encoded), len(wave), delay=spec.delay_16k)
@@ -1059,15 +1069,24 @@ class Timing:
         return {**asdict(self), "utts_per_sec": self.views / self.seconds}
 
 
+def _timed_roundtrip(runner: CodecRunner, inputs: list[tuple[str, np.ndarray]],
+                    condition: Condition) -> tuple[list[tuple[np.ndarray, dict]], float]:
+    start = perf_counter()
+    return runner.roundtrip_batch(inputs, condition), perf_counter() - start
+
+
 def _build_split(stage: Path, data_root: Path, split: str, pairs: list, recipes: list[Condition],
                  n_views: int, seed: int, batch_pairs: int, runner: CodecRunner, timings: dict,
-                 *, plan=None, partition_of: dict[str, tuple[str, int]] | None = None):
+                 *, plan=None, partition_of: dict[str, tuple[str, int]] | None = None,
+                 dsp_workers: int = 1):
     """Render and index one split. `plan` yields one recipe list per pair (default: one global schedule);
     `partition_of` maps every utt_id to (dev_partition, cal_fold) and tags each index row."""
     plan = _schedule(len(pairs), recipes, n_views, seed) if plan is None else iter(plan)
     writer = TarShardWriter(stage / "shards", f"{split}_codec", base_dir=stage)
     clean_writer = TarShardWriter(stage / "shards", "dev_clean", base_dir=stage) if split == "dev" else None
     rows, clean = [], []
+    split_start = perf_counter()
+    executor = ThreadPoolExecutor(max_workers=dsp_workers) if dsp_workers > 1 else None
 
     def tag(row: dict) -> dict:
         if partition_of is None:
@@ -1091,17 +1110,42 @@ def _build_split(stage: Path, data_root: Path, split: str, pairs: list, recipes:
                         clean.append(tag(_write_view(clean_writer, source, frames, waves[source.utt_id],
                                                      _clean_metadata())))
                         timings["clean"].record(perf_counter() - start, 1)
-            for recipe, jobs_for_recipe in jobs.items():
-                inputs = [(source.utt_id, waves[source.utt_id]) for source, _ in jobs_for_recipe]
-                start = perf_counter()
+            batch_items = [
+                (recipe, jobs_for_recipe, [(source.utt_id, waves[source.utt_id]) for source, _ in jobs_for_recipe])
+                for recipe, jobs_for_recipe in jobs.items()
+            ]
+            futures = {}
+            if executor is not None:
+                for index, (recipe, _, inputs) in enumerate(batch_items):
+                    if recipe.codec_family in DSP_PARALLEL_FAMILIES:
+                        futures[index] = executor.submit(_timed_roundtrip, runner, inputs, recipe)
+            dsp_results = {}
+            for index, future in futures.items():
+                recipe, _, inputs = batch_items[index]
                 try:
-                    decoded = runner.roundtrip_batch(inputs, recipe)
+                    dsp_results[index] = future.result()
+                except (ValueError, RuntimeError) as error:
+                    raise RuntimeError(f"{split} {recipe.key}, sources {[utt for utt, _ in inputs]}: {error}") from error
+            for index, (recipe, jobs_for_recipe, inputs) in enumerate(batch_items):
+                try:
+                    if index in dsp_results:
+                        decoded, elapsed = dsp_results[index]
+                    else:
+                        decoded, elapsed = _timed_roundtrip(runner, inputs, recipe)
                     for (source, frames), (wave, meta) in zip(jobs_for_recipe, decoded, strict=True):
                         rows.append(tag(_write_view(writer, source, frames, wave, meta)))
                 except (ValueError, RuntimeError) as error:
                     raise RuntimeError(f"{split} {recipe.key}, sources {[utt for utt, _ in inputs]}: {error}") from error
-                timings[recipe.codec_family].record(perf_counter() - start, len(inputs))
+                timings[recipe.codec_family].record(elapsed, len(inputs))
+            if len(pairs) > batch_pairs:
+                print(
+                    f"{split}: rendered {min(begin + batch_pairs, len(pairs))}/{len(pairs)} pairs "
+                    f"({len(rows)} codec views, {perf_counter() - split_start:.1f}s)",
+                    flush=True,
+                )
     finally:
+        if executor is not None:
+            executor.shutdown(wait=True, cancel_futures=True)
         writer.close()
         if clean_writer:
             clean_writer.close()
@@ -1329,7 +1373,7 @@ def build_codec_bank(
     n_views: int = 1, max_dev_rows: int = 12000, train_subset_frac: float = 1.0, pilot_per_class: int = 10,
     seed: int = 2026, encodec_device: str = "cpu", allow_amrnb_q3_proxy: bool = False,
     include_held_neural: bool = False, batch_pairs: int = 8, scratch: Path = TMP_ROOT,
-    dev_split_json: Path | None = None,
+    dev_split_json: Path | None = None, dsp_workers: int = 1,
 ) -> dict:
     """Stage a complete bank beside the destination, then publish by atomic rename.
 
@@ -1337,8 +1381,14 @@ def build_codec_bank(
     `ckpt` (dev_2400_panel) and `cal_0`..`cal_4` (dev_cal_folds), each tagged in every index row."""
     if mode not in {"pilot", "train", "dev"}:
         raise ValueError(f"Unknown build mode {mode}")
-    if not 1 <= n_views or not 0 < train_subset_frac <= 1 or not 1 <= batch_pairs or max_dev_rows < 2:
-        raise ValueError("Invalid view count, train fraction, batch size or dev cap")
+    if (
+        not 1 <= n_views
+        or not 0 < train_subset_frac <= 1
+        or not 1 <= batch_pairs
+        or not 1 <= dsp_workers
+        or max_dev_rows < 2
+    ):
+        raise ValueError("Invalid view count, train fraction, batch size, dsp_workers or dev cap")
     if include_held_neural and mode == "train":
         raise ValueError("Held neural codecs are reserved for dev")
     dev_split_data = dev_split_sha256 = None
@@ -1419,7 +1469,7 @@ def build_codec_bank(
                                                        for count, spec_seed in spec),
                            "partition_of": partition_of}
             splits[split] = _build_split(stage, data_root, split, pairs, recipes, views, seed,
-                                         batch_pairs, runner, timings, **options)
+                                         batch_pairs, runner, timings, dsp_workers=dsp_workers, **options)
         if dev_split_json is not None:
             splits["dev"].update(dev_split_json=str(dev_split_json), dev_split_sha256=dev_split_sha256)
         if mode == "train":
@@ -1478,6 +1528,7 @@ def main() -> None:
     parser.add_argument("--allow-amrnb-q3-proxy", action="store_true")
     parser.add_argument("--include-held-neural", action="store_true")
     parser.add_argument("--batch-pairs", type=int, default=8)
+    parser.add_argument("--dsp-workers", type=int, default=1)
     parser.add_argument("--dev-split-json", type=Path, default=None,
                         help="dev_split.json with dev_2400_panel (ckpt) and dev_cal_folds (cal_0..cal_4); dev mode only")
     parser.add_argument("--torch-threads", type=int, default=4)

@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import base64
 import csv
+import errno
 import fcntl
 import hashlib
 import io
@@ -11,6 +12,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import threading
 import time
@@ -368,7 +370,7 @@ try:
     with api.build_kaggle_client() as client:
         dataset = client.datasets.dataset_api_client.get_dataset(request)
 except HTTPError as exc:
-    if exc.response.status_code != 404:
+    if exc.response is None or exc.response.status_code not in (403, 404):
         raise
     print("null")
 else:
@@ -417,7 +419,13 @@ def stage_and_upload_private_dataset(*, account, slug, title, files, stage_dir=N
                 staged_name = f"{name}.bin" if rename_tar_to_bin and name.endswith(".tar") else name
                 if (stage / staged_name).exists():
                     raise ValueError(f"Stage name collision after .tar -> .tar.bin rename: {staged_name!r}")
-                os.link(source, stage / staged_name)
+                try:
+                    os.link(source, stage / staged_name)
+                except OSError as exc:
+                    if exc.errno != errno.EXDEV:
+                        raise
+                    # Cross-volume staging cannot hard-link; fall back to a real copy.
+                    shutil.copy2(source, stage / staged_name)
             _atomic_json(stage / "dataset-metadata.json", {
                 "id": kernel, "title": title, "licenses": [{"name": license_name}], "isPrivate": True,
             })

@@ -1,0 +1,77 @@
+{
+  "artifact_dir": "<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step2a/v15-step2a-deploy-bench",
+  "charged_gpu_hours": 0.0965,
+  "deploy_bench_summary": {
+    "device": "cuda:0",
+    "resident_backbone_dtype": "float16",
+    "shared_xlsr_parity": {
+      "base_sha256": "12cf3c8a5f0b684add6c8301cc4ece4ea7cf1887b4c1c8c68f4bc2accbdd1131",
+      "deployed_max_abs_diff_vs_separate": 0.0,
+      "fp32_max_abs_score_diff_per_head": {
+        "aasist": 0.0,
+        "nes2net": 0.0
+      }
+    },
+    "status": "completed",
+    "variants": {
+      "default_trio_fp16": {
+        "error_count": 0,
+        "fusion": "frozen_calibrator",
+        "mean_ms": 162.37299126000016,
+        "median_cold_start_load_sec": 3.1709638109999787,
+        "median_run_p95_ms": 167.58714094998766,
+        "p95_ms": 176.64533349998803,
+        "passes_release_gate": false,
+        "passes_score_parity": true,
+        "peak_allocated_gb_dec": 2.048370688,
+        "peak_allocated_gib": 1.907693862915039,
+        "peak_reserved_gb_dec": 2.11812352,
+        "run_p95_range_ms": [
+          165.08725514999867,
+          176.64533349998803
+        ]
+      },
+      "duo_fp16": {
+        "error_count": 0,
+        "fusion": "trio_weight_projection",
+        "mean_ms": 107.51924497199934,
+        "median_cold_start_load_sec": 2.2033141210000053,
+        "median_run_p95_ms": 111.55871684998147,
+        "p95_ms": 114.00591670001177,
+        "passes_release_gate": true,
+        "passes_score_parity": true,
+        "peak_allocated_gb_dec": 1.400132096,
+        "peak_allocated_gib": 1.3039746284484863,
+        "peak_reserved_gb_dec": 1.472200704,
+        "run_p95_range_ms": [
+          109.26551244999132,
+          114.00591670001177
+        ]
+      },
+      "shared_xlsr_trio_fp16": {
+        "error_count": 0,
+        "fusion": "frozen_calibrator",
+        "mean_ms": 159.41845946399985,
+        "median_cold_start_load_sec": 9.496509229999958,
+        "median_run_p95_ms": 168.70475310001325,
+        "p95_ms": 179.6335109000182,
+        "passes_release_gate": true,
+        "passes_score_parity": true,
+        "peak_allocated_gb_dec": 1.448467456,
+        "peak_allocated_gib": 1.3489904403686523,
+        "peak_reserved_gb_dec": 1.516240896,
+        "run_p95_range_ms": [
+          159.95464680003693,
+          179.6335109000182
+        ]
+      }
+    }
+  },
+  "exp_id": "v15-step2a-deploy-bench",
+  "kaggle_account": "<KAGGLE_ACCOUNT_ALT>",
+  "kaggle_slug": "v15-step2a-deploy-bench",
+  "timestamp": "2026-12-03T18:11:19.615405+00:00",
+  "version": 15,
+  "wall_minutes": 5.781998501816667,
+  "wandb_run_id": "5gejgt8y"
+}

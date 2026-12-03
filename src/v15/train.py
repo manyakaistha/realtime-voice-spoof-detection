@@ -389,6 +389,76 @@ def _discover_named(root, names, required=False):
     return candidates[0] if candidates else None
 
 
+_RESOLVE_SKIP_DIRS = frozenset({"audio", "shards", "__pycache__", "wandb"})
+
+
+def _is_subsequence(needles, haystack):
+    iterator = iter(haystack)
+    return all(any(item == needle for item in iterator) for needle in needles)
+
+
+def _resolve_input_file(raw_path, input_root):
+    """Resolve a CLI file argument that may point at another machine's layout under ``input_root``.
+
+    An existing file wins. Otherwise ``input_root`` is searched by filename; a path hint such as
+    ``arm-a/best_model.pt`` must match the candidate's directories in order, tolerating intermediate
+    folders (``arm-a/production/best_model.pt``). Ambiguous matches fail closed.
+    """
+    path = Path(raw_path)
+    try:
+        if path.is_file():
+            return path.resolve()
+    except OSError:
+        pass
+    root = Path(input_root).resolve() if input_root else None
+    if root is None or not root.is_dir():
+        raise FileNotFoundError(f"Input file not found: {raw_path} (input root {input_root!r} is not a directory)")
+    hint = [part for part in path.parts if part not in ("/", ".", "..", "")]
+    if not hint or not path.name:
+        raise FileNotFoundError(f"Input file not found: {raw_path}")
+    candidates = []
+    for directory, subdirs, files in os.walk(root):
+        subdirs[:] = sorted(name for name in subdirs if name not in _RESOLVE_SKIP_DIRS)
+        if path.name in files:
+            candidate = Path(directory) / path.name
+            if candidate.is_file():
+                candidates.append(candidate)
+    if len(hint) > 1:
+        clean = "/".join(hint)
+        exact = [cand for cand in candidates if cand.as_posix().endswith("/" + clean)]
+        matches = exact or [cand for cand in candidates if _is_subsequence(hint[:-1], cand.parts[:-1])]
+    else:
+        matches = candidates
+    if not matches:
+        raise FileNotFoundError(f"Input file not found: {raw_path} (searched {root})")
+    if len(matches) > 1:
+        raise ValueError(f"Ambiguous input file {raw_path!r} under {root}: {sorted(map(str, matches))}")
+    return matches[0].resolve()
+
+
+resolve_input_file = _resolve_input_file
+
+
+def _resolve_optional(value, input_root):
+    if value is None or str(value).strip().lower() in ("", "none"):
+        return None
+    return str(_resolve_input_file(value, input_root))
+
+
+def _resolve_args(args):
+    """Resolve every file-valued train argument in place; unset (``None``) flags keep discovery fallbacks."""
+    root = getattr(args, "input_root", None)
+    for name in ("train_table", "train_root_pool_table", "dev_table", "dev_channels_table", "dev_split_json",
+                 "rir_bank", "musan_bank", "resume_from"):
+        value = getattr(args, name, None)
+        if value is not None:
+            setattr(args, name, _resolve_optional(value, root))
+    tables = getattr(args, "train_codec_table", None)
+    if tables:
+        args.train_codec_table = [str(_resolve_input_file(value, root)) for value in tables]
+    return args
+
+
 def _read_id_list(values):
     if not values:
         return set()
@@ -427,7 +497,7 @@ def _read_id_list(values):
 
 def _panel_speakers(args):
     explicit = _read_id_list(args.dev_ckpt_speakers)
-    split_path = args.dev_split_json
+    split_path = _resolve_optional(args.dev_split_json, args.input_root)
     if not split_path:
         split_path = _discover_named(args.input_root, ("dev_split.json", "v15_dev_split.json"))
     if not split_path:
@@ -453,6 +523,7 @@ def _panel_speakers(args):
 
 
 def _load_inputs(args):
+    _resolve_args(args)
     caches = _discover_cache_files(args.input_root)
     train_path = args.train_table or caches.get("full_train_index.parquet")
     verified_dev = args.dev_table or _discover_named(args.input_root, ("dev_clean_index.parquet",))
@@ -977,6 +1048,7 @@ def main(argv=None):
         parser.error("--max-wall-minutes must be a finite value >= 0 (0 disables the limit)")
     if args.throughput_pilot_steps is not None and not 1 <= args.throughput_pilot_steps <= math.ceil(2 * args.spoof_per_epoch / args.batch_size):
         parser.error("--throughput-pilot-steps must fit within one scheduled epoch")
+    _resolve_args(args)
     val_epochs = {int(item) for item in args.val_epochs.split(",") if item.strip()}
     if any(epoch < 1 for epoch in val_epochs):
         parser.error("--val-epochs must contain positive epoch numbers")

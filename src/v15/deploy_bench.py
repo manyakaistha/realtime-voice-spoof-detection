@@ -31,7 +31,10 @@ from src.v14.models import build_detector, load_trainable_state
 from src.v14.models.backbone_utils import resolve_backbone_name
 from src.v14.train import choose_device
 
-from .train import SCRATCH_ROOT, _complete, _memory_peaks, finish_offline_run, init_offline_run, sha256_file, write_json
+from .train import (
+    SCRATCH_ROOT, _complete, _memory_peaks, _resolve_input_file, finish_offline_run, init_offline_run, sha256_file,
+    write_json,
+)
 
 try:
     from . import config
@@ -399,9 +402,13 @@ def run_deploy_benchmark(
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise FileExistsError(f"Expected an empty output directory, got {out}")
+    if calibrator_path:
+        calibrator_path = _resolve_input_file(calibrator_path, input_root)
+    if duo_calibrator_path:
+        duo_calibrator_path = _resolve_input_file(duo_calibrator_path, input_root)
     cal_path = calibrator_path or getattr(config, "V14_CALIBRATOR_PATH", None)
     cal, cal_hash = _load_fusion(cal_path, calibrator_sha256 or getattr(config, "V14_CALIBRATOR_SHA256", None))
-    manifest = Path(manifest).resolve()
+    manifest = _resolve_input_file(manifest, input_root)
     catalog = _manifest_samples(manifest, clips_per_run)
     selected = catalog[:clips_per_run]
     labels = np.asarray([row[1] for row in selected])
@@ -438,9 +445,12 @@ def run_deploy_benchmark(
             raise ValueError("The primary calibrator must contain the three deployment members")
         for name in all_names:
             spec = specs.get(name, {})
-            path = Path(paths.get(name, Path(cache) / name / "best_model.pt"))
-            if not path.is_file():
-                path = _discover_checkpoint(Path(input_root), spec.get("kernel_slug", name))
+            if name in paths:
+                path = _resolve_input_file(paths[name], input_root)
+            else:
+                path = Path(cache) / name / "best_model.pt"
+                if not path.is_file():
+                    path = _discover_checkpoint(Path(input_root), spec.get("kernel_slug", name))
             resolved_paths[name] = path
             records[name], checkpoint_hashes[name] = _read_checkpoint(
                 path, pinned.get(name, spec.get("ckpt_sha256")), name,

@@ -356,6 +356,82 @@ def test_dev_split(scratch: Path) -> None:
     print("PASS dev split with a combined recipe schedule: partition tags, dual-class ckpt, verifier accepts")
 
 
+def test_run_signal_retry(scratch: Path) -> None:
+    import signal
+
+    marker_recover = scratch / "retry_recover.count"
+    script_recover = (
+        "import os, pathlib, signal; "
+        f"p = pathlib.Path({str(marker_recover)!r}); "
+        "n = int(p.read_text()) + 1 if p.exists() else 1; "
+        "p.write_text(str(n)); "
+        "os.kill(os.getpid(), signal.SIGKILL) if n == 1 else print('OK')"
+    )
+    res = bank._run(sys.executable, "-c", script_recover, text=True)
+    assert res.stdout.strip() == "OK" and marker_recover.read_text() == "2"
+
+    marker_exhaust = scratch / "retry_exhaust.count"
+    script_exhaust = (
+        "import os, pathlib, signal; "
+        f"p = pathlib.Path({str(marker_exhaust)!r}); "
+        "n = int(p.read_text()) + 1 if p.exists() else 1; "
+        "p.write_text(str(n)); "
+        "os.kill(os.getpid(), signal.SIGKILL)"
+    )
+    try:
+        bank._run(sys.executable, "-c", script_exhaust, text=True)
+    except RuntimeError as error:
+        assert "exited -" in str(error) and marker_exhaust.read_text() == "3"
+    else:
+        raise AssertionError("Expected exhausted signal retry to raise RuntimeError")
+
+    marker_pos = scratch / "retry_pos.count"
+    script_pos = (
+        "import pathlib, sys; "
+        f"p = pathlib.Path({str(marker_pos)!r}); "
+        "n = int(p.read_text()) + 1 if p.exists() else 1; "
+        "p.write_text(str(n)); "
+        "sys.exit(1)"
+    )
+    try:
+        bank._run(sys.executable, "-c", script_pos, text=True)
+    except RuntimeError as error:
+        assert "exited 1" in str(error) and marker_pos.read_text() == "1"
+    else:
+        raise AssertionError("Expected positive exit code to fail immediately")
+    print("PASS _run retries negative signal exits up to 3x and never retries positive exits")
+
+
+def test_parallel_dsp_determinism(scratch: Path) -> None:
+    det = scratch / "parallel_dsp_det"
+    det.mkdir(parents=True, exist_ok=True)
+    fixture, split_path, _ = _dev_split_fixture(det)
+    serial = det / "serial"
+    parallel = det / "parallel"
+    m_serial = bank.build_codec_bank(
+        serial, mode="dev", data_root=fixture, n_views=12, max_dev_rows=156,
+        batch_pairs=4, dsp_workers=1, scratch=scratch, dev_split_json=split_path,
+    )
+    m_parallel = bank.build_codec_bank(
+        parallel, mode="dev", data_root=fixture, n_views=12, max_dev_rows=156,
+        batch_pairs=4, dsp_workers=4, scratch=scratch, dev_split_json=split_path,
+    )
+    assert m_serial["files"] == m_parallel["files"], (
+        f"Hash mismatch between serial and parallel DSP: {m_serial['files']} vs {m_parallel['files']}"
+    )
+    assert verify_codec_bank(serial)["status"] == "verified"
+    assert verify_codec_bank(parallel)["status"] == "verified"
+    _expect_failure(
+        lambda: bank.build_codec_bank(
+            det / "invalid_workers", mode="dev", data_root=fixture, n_views=12, max_dev_rows=156,
+            dsp_workers=0, scratch=scratch, dev_split_json=split_path,
+        ),
+        "dsp_workers",
+        "accepted dsp_workers=0",
+    )
+    print("PASS dsp_workers=4 produces bit-identical tar/parquet SHAs to dsp_workers=1")
+
+
 def main() -> None:
     sys.stdout.reconfigure(line_buffering=True)
     torch.set_num_threads(4)
@@ -364,12 +440,14 @@ def main() -> None:
         scratch = Path(temp)
         wave = bank.read_source_flac(bank.DATA_ROOT / bank.AUDIO_DIRS["train"] / f"{UTT_ID}.flac")
         runner = bank.CodecRunner(scratch=scratch, allow_amrnb_q3_proxy=True)
+        test_run_signal_retry(scratch)
         test_official_codecs(wave, runner)
         test_parity(wave)
         test_held(wave, scratch)
         test_bad_input(wave, scratch)
         test_bank(scratch)
         test_dev_split(scratch)
+        test_parallel_dsp_determinism(scratch)
     print("PASS V15 codec smoke")
 
 

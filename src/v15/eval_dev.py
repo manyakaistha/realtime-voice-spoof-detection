@@ -26,7 +26,8 @@ from src.v14.train import (
 from .config import OPERATIONAL_MIL_ALPHA, REPO_ROOT, V14_FROZEN_SPECS
 from .train import (
     _canonical_identity, _complete, _discover_named, _memory_peaks, _portable_table, _readout_report,
-    _validate, finish_offline_run, init_offline_run, sha256_file, write_json,
+    _resolve_input_file, _resolve_optional, _validate, finish_offline_run, init_offline_run, sha256_file,
+    write_json,
 )
 
 _SHA256 = re.compile(r"[0-9a-fA-F]{64}")
@@ -106,8 +107,22 @@ def _check_existing_partition_columns(original, frame, name):
             raise ValueError(f"{name}: cal_fold column disagrees with the frozen dev split")
 
 
+def _resolve_args(args):
+    """Resolve file-valued arguments against ``--input-root`` in place (idempotent)."""
+    root = args.input_root
+    for name in ("dev_table", "dev_split_json", "calibrator_path"):
+        value = getattr(args, name, None)
+        if value is not None:
+            setattr(args, name, _resolve_optional(value, root))
+    channels = getattr(args, "dev_channels_table", None)
+    if channels is not None and str(channels).lower() != "none":
+        args.dev_channels_table = _resolve_optional(channels, root)
+    return args
+
+
 def load_dev_frame(args):
     """Clean plus coded dev rows with ``codec_id = condition`` and verified frozen-split partitions."""
+    _resolve_args(args)
     clean_path = args.dev_table or _discover_named(args.input_root, ("dev_clean_index.parquet",), required=True)
     channels_path = None
     if not args.clean_only and (args.dev_channels_table or "").lower() != "none":
@@ -284,6 +299,8 @@ def main(argv=None):
         specs = parse_checkpoint_specs(args.checkpoint)
     except ValueError as exc:
         parser.error(str(exc))
+    _resolve_args(args)
+    specs = {name: (_resolve_input_file(path, args.input_root), expected) for name, (path, expected) in specs.items()}
 
     rank, world_size, local_rank = setup_distributed()
     device = torch.device("cuda", local_rank) if world_size > 1 else choose_device(args.device)

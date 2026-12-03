@@ -1,8 +1,11 @@
-# V15 Progress Capsule — End of Phase 1 (Zero Kaggle GPU Spend)
+# V15 Progress Capsule — Step 2a In Progress (`shared_xlsr_trio_fp16` Adopted)
 
 - **Repo Root:** `<REPO_ROOT>`
 - **Scratch / Artifact Root:** `<EXTERNAL_VOLUME> volume/v15`
 - **Phase 1 Status:** **COMPLETE & VERIFIED** (Zero Kaggle GPU hours spent)
+- **Step 2a Status:** `deploy_bench` **COMPLETE** (`shared_xlsr_trio_fp16` adopted); `v15-step2a-train-pilot-r2` **`QUEUED`** (pushed `2026-12-03T19:19:31Z`; 45m queue gate `20:04:31Z`)
+- **Local Bank Status:** `codec_bank_dev_12k` + `verify_codecs` rebuilding (`512/3000` pairs at `551.5s`, logging to `<EXTERNAL_VOLUME> volume/v15/logs/codec_bank_dev_12k.log`)
+- **Smokes Verified:** `v15_train_smoke.py`, `v15_codec_smoke.py`, `v15_analysis_smoke.py`, `v15_step5_6_smoke.py` all PASS (`exit 0`)
 - **Ledger:** [experiments.tsv](file://<REPO_ROOT>/experiments/v15/experiments.tsv)
 - **Quota Log:** [quota_log.jsonl](file://<REPO_ROOT>/experiments/v15/quota_log.jsonl)
 
@@ -26,13 +29,13 @@
 
 ---
 
-## 2. Live Kaggle Quota (`phase1_complete`) & Reserve Posture
-Queried read-only on `2026-12-03T17:32Z` (`0.0` GPU hours spent in Phase 1):
-- **`<KAGGLE_ACCOUNT_ALT>`:** `used = 32.15 h`, `allowed = 45.0 h`, **`remaining = 12.85 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
-  - With `1.00 h` reserve -> `11.85 h` usable. Planned Step 2a (`0.40 h`) + Step 2 (`1.50 h`) + Step 3 (`1.50 h`) + Step 4 (`5.80 h`) + F1 (`1.75 h`) = `10.95 h` (`0.90 h` margin).
-- **`<ACCOUNT_SLUG>`:** `used = 39.17 h`, `allowed = 45.0 h`, **`remaining = 5.83 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
+## 2. Live Kaggle Quota (`2026-12-03T19:31Z`) & Reserve Posture
+- **`<KAGGLE_ACCOUNT_ALT>`:** `used = 32.24 h` (`116,081.796 s`), `allowed = 45.0 h`, **`remaining = 12.76 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
+  - Step 2a `deploy_bench` charged **`0.0965 h`** (`5.78 min` wall on 1×T4, `~1.00×` billing); `v15-step2a-train-pilot` deleted cleanly from queue (`0` charge, `0.0 h` reserved); `v15-step2a-train-pilot-r2` pushed (`0.20 h` planned cap).
+  - With `1.00 h` reserve -> `11.76 h` usable (`11.46 h` projected remaining before Step 2 if r2 uses `<= 0.30 h`; 2×T4 billing ratio awaiting `v15-step2a-train-pilot-r2`).
+- **`<ACCOUNT_SLUG>`:** `used = 39.17 h` (`141,008.827 s`), `allowed = 45.0 h`, **`remaining = 5.83 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
   - With `1.00 h` reserve -> `4.83 h` usable. Planned Step 6 confirmation (`1.25 + 1.75 + 0.80 + 0.80 = 4.60 h`) leaves `0.23 h` (`13.8 min`) margin.
-- **Pay-to-scale Mitigation:** `src/v15/train.py` now supports `--max-wall-minutes` synchronized DDP self-termination (`wall_limit_reached`) and `--resume-from`. Step 2a **must** verify actual Kaggle 2×T4 charged-quota increment vs wall time before launching Steps 2–4.
+- **Pay-to-scale Mitigation:** `src/v15/train.py` supports `--max-wall-minutes` synchronized DDP self-termination (`wall_limit_reached`) and `--resume-from`. Step 2a (`v15-step2a-train-pilot-r2`) **must** verify actual Kaggle 2×T4 charged-quota increment vs wall time before launching Steps 2–4.
 
 ---
 
@@ -46,10 +49,10 @@ Queried read-only on `2026-12-03T17:32Z` (`0.0` GPU hours spent in Phase 1):
 - **Weight-Only FP16 Residency Totals (`preregistration.json`):**
   - `three_separate_models.fp16`: **`1.93948 GB`** decimal (`1.80628 GiB`) -> `< 61 MB` margin under `2.0 GB` decimal limit before activations.
   - `two_backbones_shared_xlsr.fp16`: **`1.30860 GB`** decimal (`1.21873 GiB`) -> `~691 MB` headroom.
-- **Local CPU Parity ([deploy_bench.json](file://<EXTERNAL_VOLUME>), 6 real >=4s dev FLACs, 2 warmups, 1 run):**
-  - `SharedXLSRDualHead` `base_sha256`: `12cf3c8a5f0b684add6c8301cc4ece4ea7cf1887b4c1c8c68f4bc2accbdd1131`.
-  - `fp32_max_abs_score_diff_per_head`: `aasist = 0.0`, `nes2net = 0.0`; `deployed_max_abs_diff_vs_separate = 0.0`.
-  - Both `default_trio_fp16` (`mean=737.61ms`, `p95=752.64ms`) and `shared_xlsr_trio_fp16` (`mean=731.18ms`, `p95=741.44ms`) achieved `fused_max_abs_diff = 0.0`, `passes_score_parity = true`, `error_count = 0` (`passes_release_gate = false` on CPU as expected).
+- **Step 2a T4 FP16 `deploy_bench` (`<KAGGLE_ACCOUNT_ALT>/v15-step2a-deploy-bench`, `5gejgt8y`, `0.0965 h` charged, `5.78 min` wall):**
+  - **`shared_xlsr_trio_fp16` (`ADOPTED`):** `p95 = 179.63 ms` (`<= 250 ms`), `mean = 159.42 ms`, `peak_allocated = 1.4485 GB` dec (`1.3490 GiB <= 2.0 GB`), `peak_reserved = 1.5162 GB` dec, `score_parity_diff = 0.0`, `error_count = 0`, `passes_release_gate = true`.
+  - `default_trio_fp16`: **FAILED VRAM** (`peak_allocated = 2.0484 GB` dec `> 2.0 GB`, `p95 = 176.65 ms`, `error_count = 0`).
+  - `duo_fp16`: **PASS** (`p95 = 114.01 ms`, `peak_allocated = 1.4001 GB` dec, `error_count = 0`).
 
 ---
 
@@ -77,10 +80,7 @@ Queried read-only on `2026-12-03T17:32Z` (`0.0` GPU hours spent in Phase 1):
 - Verbatim audit: [phase1_hydrogen_mkjio_audit.md](file://<REPO_ROOT>/experiments/v15/audits/phase1_hydrogen_mkjio_audit.md) (**CONDITIONAL GO**).
 - Complete fix & verification mapping: [phase1_hydrogen_resolution.md](file://<REPO_ROOT>/experiments/v15/audits/phase1_hydrogen_resolution.md).
 
-**Before spending any Phase 2 Kaggle GPU hours (`<KAGGLE_ACCOUNT_ALT>`):**
-1. Build full local `dev` bank (`12,000` rows, `--dev-split-json experiments/v15/dev_split.json --encodec-device mps`) + verified `train` bank (`25%` `9,398` roots or full `37,594` roots) on Secondary volume and verify via `src.v15.verify_codecs`.
-2. Stage private datasets on `<KAGGLE_ACCOUNT_ALT>`:
-   - `v14-frozen-trio-v15` (3 SHA-verified V14 checkpoints + `stage4_calibrator_frozen.json` + 50+ `>= 4.0s` dev FLACs & manifest) for Step 2a `deploy_bench` + `eval_dev`.
-   - Verified dev codec bank (`dev_codec_000.tar.bin`, etc.) + train codec bank + `rir_bank.pt` / `musan_bank.pt` via `kaggle_ops_v15.stage_codec_bank_dataset`.
-3. Launch **Step 2a (`<= 0.40 h`, `<KAGGLE_ACCOUNT_ALT>`)**: verify `.tar.bin` random `os.pread` reads work cleanly on Kaggle Linux, measure actual 2×T4 quota billing rate vs wall clock, benchmark T4 FP16 latency/VRAM across `default_trio_fp16` / `shared_xlsr_trio_fp16` / `duo_fp16`, and benchmark `--batch-size 64 --accum-steps 2` vs `--batch-size 32` (`--grad-ckpt --paired-pcl`, `--throughput-pilot-steps >= 2`).
-4. **Decision gates needed after Step 2a:** Choose deploy configuration (`shared_xlsr_trio_fp16` vs `default_trio_fp16` vs `duo_fp16`), confirm Step 3 local batch size & `--max-wall-minutes`, and coordinate `--train-root-pool-table` + `--pilot-subset-frac` (`1.0` if 25% bank, `0.25` if 100% bank) identically on both `legacy_control` and `v15_treatment`.
+**Active Phase 2 Actions & Next Gates:**
+1. Finish `codec_bank_dev_12k` + `verify_codecs`, stage `<KAGGLE_ACCOUNT_ALT>/v15-dev-bank-12k`, then launch local `codec_bank_train_full` + `verify_codecs` (`>= 20 GiB` free verified).
+2. Collect `<KAGGLE_ACCOUNT_ALT>/v15-step2a-train-pilot-r2` when `COMPLETE` (or evaluate at 45m queue limit `2026-12-03T20:04:31Z`) to lock the 2×T4 charged-to-wall billing ratio, `--batch-size`, `--max-wall-minutes`, and Steps 2–4 quota forecast before launching Step 2/3/4.
+3. Pass `--corrupt-root-list T_0000000502` to every Step 3 and Step 4 training run; lock `shared_xlsr_trio_fp16` as the deploy graph.
