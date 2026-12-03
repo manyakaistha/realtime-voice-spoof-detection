@@ -574,8 +574,10 @@ def _encodec_model(device: str):
     return EncodecModel.encodec_model_24khz(repository=checkpoint.parent).eval().to(device, dtype=torch.float32)
 
 
-def _neural_batches(waves: list[np.ndarray], hop: int):
+def _neural_batches(waves: list[np.ndarray], hop: int, max_batch: int = 2):
     """Pad to the codec frame boundary and batch clips sharing that boundary."""
+    if max_batch < 1:
+        raise ValueError(f"max_batch must be >= 1, got {max_batch}")
     groups = defaultdict(list)
     for index, wave in enumerate(waves):
         tensor = AF.resample(torch.from_numpy(wave), SR, 24000)
@@ -583,7 +585,9 @@ def _neural_batches(waves: list[np.ndarray], hop: int):
         tensor = torch.nn.functional.pad(tensor, (0, length - tensor.numel()))
         groups[length].append((index, tensor))
     for group in groups.values():
-        yield [index for index, _ in group], torch.stack([tensor for _, tensor in group]).unsqueeze(1)
+        for start in range(0, len(group), max_batch):
+            chunk = group[start:start + max_batch]
+            yield [index for index, _ in chunk], torch.stack([tensor for _, tensor in chunk]).unsqueeze(1)
 
 
 @torch.inference_mode()
@@ -602,6 +606,10 @@ def _encodec_batch(waves: list[np.ndarray], bitrate: float, device: str) -> list
         for index, channel in zip(indices, decoded[:, 0]):
             decoded_16k = AF.resample(channel, 24000, SR).numpy()
             restored[index] = _align(decoded_16k, len(waves[index]))
+        del batch, frames, decoded
+        if device == "mps":
+            torch.mps.synchronize()
+            torch.mps.empty_cache()
     return restored
 
 
