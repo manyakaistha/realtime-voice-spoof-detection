@@ -1,0 +1,74 @@
+{
+  "artifact_dir": "<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step2a/v15-step2a-train-pilot-r5",
+  "best_selection_min_dcf": 0.08333333333333333,
+  "charged_gpu_hours": 0.037134,
+  "charged_to_wall_ratio": 1.0042,
+  "config_sha256": "b0fad82d8ed8fa6e",
+  "dev_utt_rows": 24,
+  "ema_updates": 4,
+  "exp_id": "v15-step2a-train-pilot-r5",
+  "git_sha": "fac2717",
+  "io_error_count": 0,
+  "kaggle_account": "<KAGGLE_ACCOUNT_ALT>",
+  "kaggle_slug": "v15-step2a-train-pilot-r5",
+  "lora_delta_norm": 0.006978069643891003,
+  "parent_exp_id": "v15-step2a-train-pilot-r4",
+  "peak_allocated_gb_dec": 11.314795008,
+  "peak_allocated_gib": 10.537724018096924,
+  "peak_reserved_gb_dec": 13.436452864,
+  "status": "PASS_BS32_ACCUM2",
+  "throughput_pilot": {
+    "data_stall_pct": 13.886292122194178,
+    "examples": 128,
+    "nvidia_smi_gpu_utilization_pct": [
+      {
+        "0": 0.0,
+        "1": 15.0
+      },
+      {
+        "0": 0.0,
+        "1": 100.0
+      },
+      {
+        "0": 28.0,
+        "1": 100.0
+      },
+      {
+        "0": 69.0,
+        "1": 100.0
+      },
+      {
+        "0": 18.0,
+        "1": 39.0
+      },
+      {
+        "0": 100.0,
+        "1": 100.0
+      },
+      {
+        "0": 100.0,
+        "1": 100.0
+      },
+      {
+        "0": 98.0,
+        "1": 100.0
+      }
+    ],
+    "optimizer_steps": 4,
+    "peak_allocated_gb_dec": 11.314795008,
+    "peak_allocated_gib": 10.537724018096924,
+    "peak_reserved_gb_dec": 13.436452864,
+    "peak_reserved_gib": 12.513671875,
+    "startup_sec": 88.90834158200002,
+    "train_wall_sec": 17.58132851099998,
+    "usable_examples_per_sec": 7.280450957953216,
+    "validation_sec": 1.4153900229999863,
+    "wall_sec": 100.76133806300001
+  },
+  "timestamp": "2026-12-03T21:44:52.016320+00:00",
+  "train_loss_epoch1": 0.9110454246401787,
+  "version": 15,
+  "wall_minutes": 2.2186,
+  "wandb_dir": "<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step2a/v15-step2a-train-pilot-r5/wandb/offline-run-20261203_211724-aowl02lq",
+  "wandb_run_id": "aowl02lq"
+}

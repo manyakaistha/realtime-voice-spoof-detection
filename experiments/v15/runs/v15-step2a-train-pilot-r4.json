@@ -1,0 +1,19 @@
+{
+  "charged_gpu_hours": 0.0351,
+  "charged_to_wall_ratio": 1.004,
+  "config_sha256": "b0fad82d8ed8fa6e",
+  "error": "CUDA out of memory at --batch-size 64 --paired-pcl (14.19 GiB / 14.56 GiB T4)",
+  "exp_id": "v15-step2a-train-pilot-r4",
+  "git_sha": "fac2717",
+  "io_error_count": 0,
+  "kaggle_account": "<KAGGLE_ACCOUNT_ALT>",
+  "kaggle_slug": "v15-step2a-train-pilot-r4",
+  "parent_exp_id": "v15-step2a-train-pilot-r3",
+  "peak_vram_gb_dec": 15.24,
+  "status": "ERROR",
+  "timestamp": "2026-12-03T21:15:13.304596+00:00",
+  "version": 15,
+  "wall_minutes": 2.098,
+  "wandb_dir": "<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step2a/v15-step2a-train-pilot-r4/wandb/offline-run-20261203_205546-h8c717nn",
+  "wandb_run_id": "h8c717nn"
+}

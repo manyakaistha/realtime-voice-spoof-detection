@@ -1,10 +1,10 @@
-# V15 Progress Capsule — Step 2a In Progress (`shared_xlsr_trio_fp16` Adopted)
+# V15 Progress Capsule — Step 2a COMPLETE, Launching Step 2
 
 - **Repo Root:** `<REPO_ROOT>`
 - **Scratch / Artifact Root:** `<EXTERNAL_VOLUME> volume/v15`
 - **Phase 1 Status:** **COMPLETE & VERIFIED** (Zero Kaggle GPU hours spent)
-- **Step 2a Status:** `deploy_bench` **COMPLETE** (`shared_xlsr_trio_fp16` adopted); `v15-step2a-train-pilot-r2` **KAGGLE CAPACITY / QUEUE LIMIT** (`QUEUED` > 45 min since `2026-12-03T19:19:31Z`, checked `2026-12-03T20:04:52Z`, `0.0 h` reserved)
-- **Local Bank Status:** `codec_bank_dev_12k` + `verify_codecs` rebuilding (`1920/3000` pairs at `2566.7s`, logging to `<EXTERNAL_VOLUME> volume/v15/logs/codec_bank_dev_12k.log`)
+- **Step 2a Status:** **COMPLETE (`PASS_BS32_ACCUM2`)** — `deploy_bench` adopted `shared_xlsr_trio_fp16` (`179.63 ms` p95, `1.4485 GB` dec); `v15-step2a-train-pilot-r5` (`--batch-size 32 --accum-steps 2`) passed (`7.28 ex/s`, `10.54 GiB` peak alloc, `io_error_count=0`, `1.0042×` 2×T4 billing ratio).
+- **Local Bank Status:** `codec_bank_dev_12k` **VERIFIED** (`12,000` rows) & staged as `<KAGGLE_ACCOUNT_ALT>/v15-dev-bank-12k`; `codec_bank_train_full` failed MPS OOM at `2304/18797` pairs (re-plan needed); `stage_v14_legacy_cache` (`task-224`) downloading/staging legacy caches.
 - **Smokes Verified:** `v15_train_smoke.py`, `v15_codec_smoke.py`, `v15_analysis_smoke.py`, `v15_step5_6_smoke.py` all PASS (`exit 0`)
 - **Ledger:** [experiments.tsv](file://<REPO_ROOT>/experiments/v15/experiments.tsv)
 - **Quota Log:** [quota_log.jsonl](file://<REPO_ROOT>/experiments/v15/quota_log.jsonl)
@@ -29,13 +29,13 @@
 
 ---
 
-## 2. Live Kaggle Quota (`2026-12-03T19:31Z`) & Reserve Posture
-- **`<KAGGLE_ACCOUNT_ALT>`:** `used = 32.24 h` (`116,081.796 s`), `allowed = 45.0 h`, **`remaining = 12.76 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
-  - Step 2a `deploy_bench` charged **`0.0965 h`** (`5.78 min` wall on 1×T4, `~1.00×` billing); `v15-step2a-train-pilot` deleted cleanly from queue (`0` charge, `0.0 h` reserved); `v15-step2a-train-pilot-r2` pushed (`0.20 h` planned cap).
-  - With `1.00 h` reserve -> `11.76 h` usable (`11.46 h` projected remaining before Step 2 if r2 uses `<= 0.30 h`; 2×T4 billing ratio awaiting `v15-step2a-train-pilot-r2`).
+## 2. Live Kaggle Quota (`2026-12-03T21:43Z`) & Reserve Posture
+- **`<KAGGLE_ACCOUNT_ALT>`:** `used = 32.33 h` (`116,404.049 s`), `allowed = 45.0 h`, **`remaining = 12.67 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
+  - Step 2a total spend: `deploy_bench` (`0.0965 h`) + `r3` (`0.0173 h`, missing index diagnostic) + `r4` (`0.0351 h`, `bs=64` OOM diagnostic) + `r5` (`0.0371 h`, `bs=32` PASS) = **`0.1860 h`** (`<= 0.40 h` shared Step 2a/5 cap).
+  - Verified 2×T4 DDP charged-to-wall billing ratio: **`1.004×`** (`r4`: `1.004×`; `r5`: `133.681s / 133.117s = 1.0042×`), leaving **`11.67 h` usable** above the `1.00 h` reserve.
 - **`<ACCOUNT_SLUG>`:** `used = 39.17 h` (`141,008.827 s`), `allowed = 45.0 h`, **`remaining = 5.83 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
   - With `1.00 h` reserve -> `4.83 h` usable. Planned Step 6 confirmation (`1.25 + 1.75 + 0.80 + 0.80 = 4.60 h`) leaves `0.23 h` (`13.8 min`) margin.
-- **Pay-to-scale Mitigation:** `src/v15/train.py` supports `--max-wall-minutes` synchronized DDP self-termination (`wall_limit_reached`) and `--resume-from`. Step 2a (`v15-step2a-train-pilot-r2`) **must** verify actual Kaggle 2×T4 charged-quota increment vs wall time before launching Steps 2–4.
+- **Pay-to-scale Mitigation:** `src/v15/train.py` supports `--max-wall-minutes` synchronized DDP self-termination (`wall_limit_reached`) and `--resume-from`. Dropping `kernel_sources` unblocked Kaggle scheduling; all Step 2–4 assets are staged as private datasets.
 
 ---
 
@@ -80,7 +80,8 @@
 - Verbatim audit: [phase1_hydrogen_mkjio_audit.md](file://<REPO_ROOT>/experiments/v15/audits/phase1_hydrogen_mkjio_audit.md) (**CONDITIONAL GO**).
 - Complete fix & verification mapping: [phase1_hydrogen_resolution.md](file://<REPO_ROOT>/experiments/v15/audits/phase1_hydrogen_resolution.md).
 
-- Active Jobs & Capacity Limit (`2026-12-03T20:04Z`): `<KAGGLE_ACCOUNT_ALT>/v15-step2a-train-pilot` deleted cleanly (`0` charge, `0.0 h` reserved); `<KAGGLE_ACCOUNT_ALT>/v15-step2a-train-pilot-r2` pushed `19:19:31Z` (`0.20 h` planned cap) remained **`QUEUED` past 45 min** (`20:04:52Z`, `0.0 h` reserved -> Kaggle `NvidiaTeslaT4` / `kernel_sources` queue/capacity block recorded; awaiting plan decision on dropping `kernel_sources` for throughput-only `r3` vs continuing local bank builds while queued).
-- Local `codec_bank_dev_12k` + `verify_codecs` running cleanly (`1920/3000` pairs at `2566.7s`).
-- All 4 V15 smoke tests (`v15_train_smoke.py`, `v15_codec_smoke.py`, `v15_analysis_smoke.py`, `v15_step5_6_smoke.py`) verified passing (`exit 0`, committed at `fbb39bc`).
-- Next: finish `codec_bank_dev_12k` -> stage `<KAGGLE_ACCOUNT_ALT>/v15-dev-bank-12k` -> build `codec_bank_train_full` locally; resolve Step 2a train pilot launch/wait decision before spending Step 2–4 quota.
+- **Step 2a (`r5`) `PASS_BS32_ACCUM2` (`<KAGGLE_ACCOUNT_ALT>/v15-step2a-train-pilot-r5`, `aowl02lq`, `0.0371 h` charged, `2.22 min` wall):**
+  - `--batch-size 32 --accum-steps 2 --grad-ckpt --paired-pcl` passed on 2×T4 DDP (`io_error_count=0`, `4` opt steps / `128` ex at `7.280 ex/s`, `13.89%` data stall, `peak_allocated = 10.538 GiB / 11.315 GB dec`, `peak_reserved = 12.514 GiB`, `loss = 0.9110`, `24` `.tar.bin` dev utts finite, `ratio = 1.0042×`).
+  - `r4` (`--batch-size 64 --paired-pcl`) proved OOM (`14.19 GiB / 14.56 GiB`). Step 3/4 locked to `--batch-size 32 --accum-steps 2`.
+- **Staged Private Datasets (`<KAGGLE_ACCOUNT_ALT>`):** `v15-frozen-trio-assets`, `v15-smoke-dev-bank`, `v15-train-index-and-banks` (`full_train_index.parquet`, `rir_bank.pt`, `musan_bank.pt`), `v15-dev-bank-12k` (`12,000` verified rows, `1.5 GB`, `ckpt` + `cal_0..cal_4`). `task-224` staging `v15-legacy-cpu-cache` + `v15-legacy-gpu-cache`; `codec_bank_train_full` hit MPS OOM at `2304/18797` pairs (re-plan to fix MPS OOM / use CPU).
+- **Next:** Launch Step 2 (`<KAGGLE_ACCOUNT_ALT>/v15-step2-dev-controls`, `eval_dev` on `v15-dev-bank-12k`), then re-plan `codec_bank_train_full` fix + Step 3/4 wall caps.
