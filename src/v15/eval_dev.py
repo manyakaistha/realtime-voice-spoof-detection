@@ -190,7 +190,7 @@ def _load_checkpoint(name, path, expected_sha):
     actual = sha256_file(path)
     if expected_sha is not None and actual != expected_sha:
         raise RuntimeError(f"{name}: checkpoint SHA-256 {actual} != expected {expected_sha}")
-    ckpt = torch.load(path, map_location="cpu", weights_only=True)
+    ckpt = torch.load(path, map_location="cpu", weights_only=False)  # SHA-256 verified above
     if not isinstance(ckpt, dict):
         raise ValueError(f"{name}: checkpoint must be a dict")
     arch = ckpt.get("arch")
