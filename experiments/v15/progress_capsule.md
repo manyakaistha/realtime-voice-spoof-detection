@@ -1,11 +1,10 @@
-# V15 Progress Capsule — Step 2a COMPLETE, Launching Step 2
+# V15 Progress Capsule — Step 2 & Step 3 Prerequisites READY
 
 - **Repo Root:** `<REPO_ROOT>`
 - **Scratch / Artifact Root:** `<EXTERNAL_VOLUME> volume/v15`
-- **Phase 1 Status:** **COMPLETE & VERIFIED** (Zero Kaggle GPU hours spent)
-- **Step 2a Status:** **COMPLETE (`PASS_BS32_ACCUM2`)** — `deploy_bench` adopted `shared_xlsr_trio_fp16` (`179.63 ms` p95, `1.4485 GB` dec); `v15-step2a-train-pilot-r5` (`--batch-size 32 --accum-steps 2`) passed (`7.28 ex/s`, `10.54 GiB` peak alloc, `io_error_count=0`, `1.0042×` 2×T4 billing ratio).
-- **Local Bank Status:** `codec_bank_dev_12k` **VERIFIED** (`12,000` rows) & staged as `<KAGGLE_ACCOUNT_ALT>/v15-dev-bank-12k`; `codec_bank_train_full` failed MPS OOM at `2304/18797` pairs (re-plan needed); `stage_v14_legacy_cache` (`task-224`) downloading/staging legacy caches.
-- **Smokes Verified:** `v15_train_smoke.py`, `v15_codec_smoke.py`, `v15_analysis_smoke.py`, `v15_step5_6_smoke.py` all PASS (`exit 0`)
+- **Phase 1 & Step 2a:** **COMPLETE & VERIFIED** (`shared_xlsr_trio_fp16` adopted; `--batch-size 32 --accum-steps 2` passed at `1.0042×` 2×T4 billing)
+- **Step 2 Status:** **COMPLETE (`PASS_CONTROLS`)** — `v15-step2-dev-controls-r2` (`gempfxh9`) scored all `12,000` dev rows across all `14` conditions & `6` partitions (`34.62 min` wall, `0.5772 h` charged); `analyze_dev --mode controls` finished.
+- **Step 3 Prerequisites:** **ALL READY** (`<KAGGLE_ACCOUNT_ALT>/v15-train-bank-25pct`, `<KAGGLE_ACCOUNT_ALT>/v15-legacy-cpu-cache`, `<KAGGLE_ACCOUNT_ALT>/v15-legacy-gpu-cache`, `<KAGGLE_ACCOUNT_ALT>/v15-train-index-and-banks`, `<KAGGLE_ACCOUNT_ALT>/v15-dev-bank-12k`, `<KAGGLE_ACCOUNT_ALT>/v15-frozen-trio-assets`).
 - **Ledger:** [experiments.tsv](file://<REPO_ROOT>/experiments/v15/experiments.tsv)
 - **Quota Log:** [quota_log.jsonl](file://<REPO_ROOT>/experiments/v15/quota_log.jsonl)
 
@@ -29,13 +28,12 @@
 
 ---
 
-## 2. Live Kaggle Quota (`2026-12-03T21:43Z`) & Reserve Posture
-- **`<KAGGLE_ACCOUNT_ALT>`:** `used = 32.33 h` (`116,404.049 s`), `allowed = 45.0 h`, **`remaining = 12.67 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
-  - Step 2a total spend: `deploy_bench` (`0.0965 h`) + `r3` (`0.0173 h`, missing index diagnostic) + `r4` (`0.0351 h`, `bs=64` OOM diagnostic) + `r5` (`0.0371 h`, `bs=32` PASS) = **`0.1860 h`** (`<= 0.40 h` shared Step 2a/5 cap).
-  - Verified 2×T4 DDP charged-to-wall billing ratio: **`1.004×`** (`r4`: `1.004×`; `r5`: `133.681s / 133.117s = 1.0042×`), leaving **`11.67 h` usable** above the `1.00 h` reserve.
-- **`<ACCOUNT_SLUG>`:** `used = 39.17 h` (`141,008.827 s`), `allowed = 45.0 h`, **`remaining = 5.83 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
-  - With `1.00 h` reserve -> `4.83 h` usable. Planned Step 6 confirmation (`1.25 + 1.75 + 0.80 + 0.80 = 4.60 h`) leaves `0.23 h` (`13.8 min`) margin.
-- **Pay-to-scale Mitigation:** `src/v15/train.py` supports `--max-wall-minutes` synchronized DDP self-termination (`wall_limit_reached`) and `--resume-from`. Dropping `kernel_sources` unblocked Kaggle scheduling; all Step 2–4 assets are staged as private datasets.
+## 2. Live Kaggle Quota (`2026-12-03T22:34Z`) & Reserve Posture
+- **`<KAGGLE_ACCOUNT_ALT>`:** `used = 32.93 h` (`118,548.136 s`), `allowed = 45.0 h`, **`remaining = 12.07 h`**, `reserved = 0.0 h`, `pay_to_scale = true`.
+  - Step 2 total spend: `v15-step2-dev-controls` (`0.0184 h`, PyTorch 2.6 `weights_only` diagnostic, fixed `756467d`) + `v15-step2-dev-controls-r2` (`0.5772 h`, `34.62 min` wall, `1.0003×` ratio) = **`0.5956 h`** (`0.9044 h` remaining of Step 2's `1.50 h` pre/post shared cap).
+  - **`11.07 h` usable** above the `1.00 h` reserve (vs planned Steps 3 + 4 + Step 2-post + Step 5 + F1 = `~1.50 + 5.80 + 0.60 + 0.21 + 1.75 = 9.86 h`).
+- **`<ACCOUNT_SLUG>`:** `used = 39.17 h` (`141,008.827 s`), `allowed = 45.0 h`, **`remaining = 5.83 h`**, `reserved = 0.0 h`, `pay_to_scale = true` (`4.83 h` usable above `1.00 h` reserve; Step 6 planned `4.60 h`).
+- **Pay-to-scale Mitigation:** `src/v15/train.py` supports `--max-wall-minutes` synchronized DDP self-termination and `--resume-from`. All Step 2–4 assets are staged as private datasets (`kernel_sources=[]`).
 
 ---
 
@@ -80,8 +78,11 @@
 - Verbatim audit: [phase1_hydrogen_mkjio_audit.md](file://<REPO_ROOT>/experiments/v15/audits/phase1_hydrogen_mkjio_audit.md) (**CONDITIONAL GO**).
 - Complete fix & verification mapping: [phase1_hydrogen_resolution.md](file://<REPO_ROOT>/experiments/v15/audits/phase1_hydrogen_resolution.md).
 
-- **Step 2a (`r5`) `PASS_BS32_ACCUM2` (`<KAGGLE_ACCOUNT_ALT>/v15-step2a-train-pilot-r5`, `aowl02lq`, `0.0371 h` charged, `2.22 min` wall):**
-  - `--batch-size 32 --accum-steps 2 --grad-ckpt --paired-pcl` passed on 2×T4 DDP (`io_error_count=0`, `4` opt steps / `128` ex at `7.280 ex/s`, `13.89%` data stall, `peak_allocated = 10.538 GiB / 11.315 GB dec`, `peak_reserved = 12.514 GiB`, `loss = 0.9110`, `24` `.tar.bin` dev utts finite, `ratio = 1.0042×`).
-  - `r4` (`--batch-size 64 --paired-pcl`) proved OOM (`14.19 GiB / 14.56 GiB`). Step 3/4 locked to `--batch-size 32 --accum-steps 2`.
-- **Staged Private Datasets (`<KAGGLE_ACCOUNT_ALT>`):** `v15-frozen-trio-assets`, `v15-smoke-dev-bank`, `v15-train-index-and-banks` (`full_train_index.parquet`, `rir_bank.pt`, `musan_bank.pt`), `v15-dev-bank-12k` (`12,000` verified rows, `1.5 GB`, `ckpt` + `cal_0..cal_4`). `task-224` staging `v15-legacy-cpu-cache` + `v15-legacy-gpu-cache`; `codec_bank_train_full` hit MPS OOM at `2304/18797` pairs (re-plan to fix MPS OOM / use CPU).
-- **Next:** Launch Step 2 (`<KAGGLE_ACCOUNT_ALT>/v15-step2-dev-controls`, `eval_dev` on `v15-dev-bank-12k`), then re-plan `codec_bank_train_full` fix + Step 3/4 wall caps.
+- **Step 2 Dev Controls (`<KAGGLE_ACCOUNT_ALT>/v15-step2-dev-controls-r2`, `gempfxh9`, `0.5772 h` charged, `34.62 min` wall, `peak_allocated=5.83 GB` dec):**
+  - **Fused (`12,000` rows):** `overall min_dcf = 0.12070`, `EER = 4.300%`, `act_dcf = 0.13070`, `cllr = 0.24320`, `ckpt selection_min_dcf = 0.03872`, `cal min_dcf = 0.11994`.
+  - **Members overall `min_dcf` (`EER`):** `xlsr-aasist = 0.12572` (`4.450%`), `wavlm-mhfa = 0.13117` (`4.750%`), `xlsr-nes2net-hard = 0.13998` (`4.950%`).
+  - **Fused `per_condition_min_dcf`:** `clean = 0.01513`, **`C04 = 0.10476`**, **`C07 = 0.14120`**, **`C08 = 0.08326`**, **`C10 = 0.04310`** (macro = **`0.09308`**), `C11_proxy = 0.25110`, `dac = 0.01718`, `mimi = 0.28678`.
+  - **`analyze_dev --mode controls` (`cal_0..cal_4`):** `C04` paired attribution shows `err_clean=0.00575 -> err_coded=0.06897` on BF (`11` harmful `0->1` crossings, `sd` `0.183 -> 0.799`) and `-2.3165` mean spoof score displacement; incremental location transport `-0.00230` (`95% CI [-0.0721, +0.0584]`). Tandem interaction `INCONCLUSIVE_LOW_SUPPORT` (`n_quad_roots=0` under 1 view/root).
+- **Staged Private Datasets (`<KAGGLE_ACCOUNT_ALT>`, all `isPrivate=true`, `status=ready`):**
+  - `v15-frozen-trio-assets`, `v15-smoke-dev-bank`, `v15-train-index-and-banks`, `v15-dev-bank-12k` (`12,000` rows), **`v15-train-bank-25pct`** (`9,398` coded views / `4,699` roots/class, built CPU in `1,132s`, `4182068`), **`v15-legacy-cpu-cache`** (`18` `.tar.bin` shards + `train_ffmpeg_shards.parquet`, SHA-verified), **`v15-legacy-gpu-cache`** (`6` `.tar.bin` shards + `train_gpu_cache_index.parquet`, SHA-verified).
+- **Next:** Hand back to lock & launch Step 3 (`legacy_control` vs `v15_treatment` on `v15-train-bank-25pct`, `--batch-size 32 --accum-steps 2`, `--corrupt-root-list T_0000000502`) alongside CPU `codec_bank_train_full` build (`~75-90 min`) for Step 4.
