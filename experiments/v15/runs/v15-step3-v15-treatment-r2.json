@@ -1,0 +1,312 @@
+{
+  "arm_policy": "v15_treatment",
+  "artifact_dir": "<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step3/v15-step3-v15-treatment-r2",
+  "best_epoch": 4,
+  "best_selection_min_dcf": 0.11701380155652029,
+  "charged_gpu_hours": 0.3901,
+  "charged_to_wall_ratio": 1.0005,
+  "ckpt_epoch_progression": {
+    "1": {
+      "C04": 0.531578947368421,
+      "C07": 0.4396551724137931,
+      "C08": 0.8379310344827586,
+      "C10": 0.4741379310344827,
+      "C11_proxy": 0.9,
+      "clean": 0.5127005347593583,
+      "dac": 0.5649122807017544,
+      "loss": 0.665814886212349,
+      "macro4_min_dcf": 0.5708257713248639,
+      "mimi": 0.3789473684210526,
+      "selection_min_dcf": 0.5044563119881487
+    },
+    "3": {
+      "C04": 0.243859649122807,
+      "C07": 0.28275862068965507,
+      "C08": 0.37413793103448273,
+      "C10": 0.15172413793103443,
+      "C11_proxy": 0.6754385964912281,
+      "clean": 0.11965240641711229,
+      "dac": 0.1350877192982456,
+      "loss": 0.21456977852185566,
+      "macro4_min_dcf": 0.26312008469449477,
+      "mimi": 0.2771929824561403,
+      "selection_min_dcf": 0.16153201668704534
+    },
+    "4": {
+      "C04": 0.22456140350877196,
+      "C07": 0.21551724137931033,
+      "C08": 0.2551724137931035,
+      "C10": 0.08620689655172409,
+      "C11_proxy": 0.6105263157894737,
+      "clean": 0.07794117647058825,
+      "dac": 0.06842105263157894,
+      "loss": 0.2108970641295115,
+      "macro4_min_dcf": 0.19536448880822746,
+      "mimi": 0.2947368421052632,
+      "selection_min_dcf": 0.11701380155652029
+    }
+  },
+  "ckpt_sha256": "4b345a0bfb8750d1ba84c60d28734fc34c72de24562fd00141fce8b776cabe3c",
+  "completed_epochs": 4,
+  "config_sha256": "6816f809b2d2ad59",
+  "exp_id": "v15-step3-v15-treatment-r2",
+  "exposure_by_epoch": {
+    "1": {
+      "bona_fide": {
+        "examples": 3000,
+        "fir_triggered_steps": 0,
+        "io_error_count": 0,
+        "per_codec_family_counts": {
+          "C01": 166,
+          "C02": 153,
+          "C03": 148,
+          "C04": 167,
+          "C05": 160,
+          "C06": 160,
+          "C07": 170,
+          "C08": 165,
+          "C09": 148,
+          "C10": 155
+        },
+        "planned_cached_rate": 0.5306666666666666,
+        "realized_cached_rate": 0.5306666666666666,
+        "realized_gpu_aug_rate": 0.6683333333333333
+      },
+      "fir_triggered_steps": 0,
+      "spoof": {
+        "examples": 3000,
+        "fir_triggered_steps": 0,
+        "io_error_count": 0,
+        "per_codec_family_counts": {
+          "C01": 177,
+          "C02": 161,
+          "C03": 169,
+          "C04": 166,
+          "C05": 172,
+          "C06": 160,
+          "C07": 167,
+          "C08": 153,
+          "C09": 172,
+          "C10": 169
+        },
+        "planned_cached_rate": 0.5553333333333333,
+        "realized_cached_rate": 0.5553333333333333,
+        "realized_gpu_aug_rate": 0.6636666666666666
+      }
+    },
+    "2": {
+      "bona_fide": {
+        "examples": 3000,
+        "fir_triggered_steps": 0,
+        "io_error_count": 0,
+        "per_codec_family_counts": {
+          "C01": 151,
+          "C02": 174,
+          "C03": 175,
+          "C04": 171,
+          "C05": 168,
+          "C06": 178,
+          "C07": 169,
+          "C08": 148,
+          "C09": 175,
+          "C10": 168
+        },
+        "planned_cached_rate": 0.559,
+        "realized_cached_rate": 0.559,
+        "realized_gpu_aug_rate": 0.6713333333333333
+      },
+      "fir_triggered_steps": 0,
+      "spoof": {
+        "examples": 3000,
+        "fir_triggered_steps": 0,
+        "io_error_count": 0,
+        "per_codec_family_counts": {
+          "C01": 149,
+          "C02": 153,
+          "C03": 178,
+          "C04": 143,
+          "C05": 176,
+          "C06": 182,
+          "C07": 171,
+          "C08": 173,
+          "C09": 163,
+          "C10": 172
+        },
+        "planned_cached_rate": 0.5533333333333333,
+        "realized_cached_rate": 0.5533333333333333,
+        "realized_gpu_aug_rate": 0.6636666666666666
+      }
+    },
+    "3": {
+      "bona_fide": {
+        "examples": 3000,
+        "fir_triggered_steps": 0,
+        "io_error_count": 0,
+        "per_codec_family_counts": {
+          "C01": 155,
+          "C02": 149,
+          "C03": 164,
+          "C04": 148,
+          "C05": 164,
+          "C06": 166,
+          "C07": 163,
+          "C08": 158,
+          "C09": 167,
+          "C10": 159
+        },
+        "planned_cached_rate": 0.531,
+        "realized_cached_rate": 0.531,
+        "realized_gpu_aug_rate": 0.681
+      },
+      "fir_triggered_steps": 0,
+      "spoof": {
+        "examples": 3000,
+        "fir_triggered_steps": 0,
+        "io_error_count": 0,
+        "per_codec_family_counts": {
+          "C01": 164,
+          "C02": 164,
+          "C03": 166,
+          "C04": 183,
+          "C05": 151,
+          "C06": 165,
+          "C07": 168,
+          "C08": 163,
+          "C09": 160,
+          "C10": 173
+        },
+        "planned_cached_rate": 0.5523333333333333,
+        "realized_cached_rate": 0.5523333333333333,
+        "realized_gpu_aug_rate": 0.6733333333333333
+      }
+    },
+    "4": {
+      "bona_fide": {
+        "examples": 3000,
+        "fir_triggered_steps": 24,
+        "io_error_count": 0,
+        "per_codec_family_counts": {
+          "C01": 165,
+          "C02": 190,
+          "C03": 165,
+          "C04": 160,
+          "C05": 152,
+          "C06": 163,
+          "C07": 184,
+          "C08": 161,
+          "C09": 168,
+          "C10": 153
+        },
+        "planned_cached_rate": 0.5536666666666666,
+        "realized_cached_rate": 0.5536666666666666,
+        "realized_gpu_aug_rate": 0.6733333333333333
+      },
+      "fir_triggered_steps": 24,
+      "spoof": {
+        "examples": 3000,
+        "fir_triggered_steps": 24,
+        "io_error_count": 0,
+        "per_codec_family_counts": {
+          "C01": 154,
+          "C02": 178,
+          "C03": 140,
+          "C04": 178,
+          "C05": 182,
+          "C06": 153,
+          "C07": 161,
+          "C08": 169,
+          "C09": 156,
+          "C10": 166
+        },
+        "planned_cached_rate": 0.5456666666666666,
+        "realized_cached_rate": 0.5456666666666666,
+        "realized_gpu_aug_rate": 0.6626666666666666
+      }
+    }
+  },
+  "git_sha": "5e9bc19",
+  "io_error_count": 0,
+  "kaggle_account": "<KAGGLE_ACCOUNT_ALT>",
+  "kaggle_slug": "v15-step3-v15-treatment-r2",
+  "optimizer_steps": 376,
+  "overall_12k": {
+    "act_dcf": 0.758,
+    "cllr": 0.662293091452891,
+    "eer": 0.06433333333333334,
+    "equal_attack_macro_min_dcf": 0.052532956529143714,
+    "equal_condition_macro_min_dcf": 0.17712989658389913,
+    "min_dcf": 0.1778166666666667,
+    "n_rows": 12000,
+    "n_utterances": 6000,
+    "per_attack": {
+      "A09": {
+        "eer": 0.0036666666666666666,
+        "min_dcf": 0.008866666666666667,
+        "n": 379
+      },
+      "A10": {
+        "eer": 0.003,
+        "min_dcf": 0.00833852242744067,
+        "n": 379
+      },
+      "A11": {
+        "eer": 0.03666666666666667,
+        "min_dcf": 0.10119858156028363,
+        "n": 376
+      },
+      "A12": {
+        "eer": 0.021390374331550777,
+        "min_dcf": 0.041797504456327975,
+        "n": 374
+      },
+      "A13": {
+        "eer": 0.0536193029490617,
+        "min_dcf": 0.1468241286863271,
+        "n": 373
+      },
+      "A14": {
+        "eer": 0.0,
+        "min_dcf": 0.0,
+        "n": 373
+      },
+      "A15": {
+        "eer": 0.03666666666666667,
+        "min_dcf": 0.10422394995531727,
+        "n": 373
+      },
+      "A16": {
+        "eer": 0.0033333333333333335,
+        "min_dcf": 0.009014298480786418,
+        "n": 373
+      }
+    },
+    "per_condition_min_dcf": {
+      "C01": 0.1351931330472103,
+      "C02": 0.0745689655172414,
+      "C03": 0.14353448275862063,
+      "C04": 0.24891774891774887,
+      "C05": 0.04678111587982833,
+      "C06": 0.0587982832618026,
+      "C07": 0.2489270386266094,
+      "C08": 0.25450643776824033,
+      "C09": 0.09603524229074885,
+      "C10": 0.1525862068965517,
+      "C11_proxy": 0.5713656387665198,
+      "clean": 0.07283333333333336,
+      "dac": 0.06079295154185023,
+      "mimi": 0.31497797356828194
+    },
+    "selection_min_dcf": 0.11483142655652143
+  },
+  "parent_exp_id": "v15-step3-v15-treatment",
+  "peak_allocated_gb_dec": 11.343090688,
+  "peak_reserved_gb_dec": 14.728298496,
+  "status": "PASS_ARM_B",
+  "timestamp": "2026-12-04T00:19:46.227784+00:00",
+  "train_pool_roots": 9398,
+  "train_root_pool_sha256": "52f5149e553f1aa28a0a6952ee77b996108056dcc2bacb40c5cd3294af63ef85",
+  "version": 15,
+  "wall_minutes": 23.3897,
+  "wandb_dir": "<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step3/v15-step3-v15-treatment-r2/wandb/offline-run-20261203_235439-tuxvvezg",
+  "wandb_run_id": "tuxvvezg"
+}

@@ -1,0 +1,513 @@
+{
+  "checks": {
+    "clean_guard": true,
+    "exposure.epochs_match_and_nonempty": true,
+    "exposure.fir_epoch_reached_and_active": true,
+    "exposure.fir_schedule_parity": true,
+    "exposure.io_error_free": true,
+    "exposure.planned_and_gpu_aug_rate_parity": true,
+    "held_out_macro_non_regression": true,
+    "history.control_ok": true,
+    "history.treatment_ok": true,
+    "macro_ci_high_below_zero": false,
+    "required_held_out_cells_present": true,
+    "rir_guard": true,
+    "valid_draws_ok": true
+  },
+  "conditions": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10",
+    "C11_proxy",
+    "clean",
+    "dac",
+    "mimi"
+  ],
+  "decision": "NO_GO",
+  "decision_scope": "overall dev panel drives the decision; ckpt/cal breakdowns are informational",
+  "dev_split": {
+    "path": "experiments/v15/dev_split.json",
+    "sha256": "caedfa3b54bbe93ee520e918eb84c86a8bd053953462f7b81696b429d37933b6"
+  },
+  "errors": [],
+  "exposure_parity": {
+    "checks": {
+      "epochs_match_and_nonempty": true,
+      "fir_epoch_reached_and_active": true,
+      "fir_schedule_parity": true,
+      "io_error_free": true,
+      "planned_and_gpu_aug_rate_parity": true
+    },
+    "epochs": {
+      "control": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "treatment": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "fir_epoch3_vs_epoch4": {
+      "control": {
+        "epoch3": 0,
+        "epoch4": 24
+      },
+      "treatment": {
+        "epoch3": 0,
+        "epoch4": 24
+      }
+    },
+    "fir_start_epoch": 4,
+    "fir_triggered_steps_by_epoch": {
+      "control": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 24
+      },
+      "treatment": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 24
+      }
+    },
+    "io_error_count": {
+      "control": 0,
+      "treatment": 0
+    },
+    "max_abs_rate_diff": {
+      "bona_fide.planned_cached_rate": 0.0,
+      "bona_fide.realized_gpu_aug_rate": 0.0,
+      "spoof.planned_cached_rate": 0.0,
+      "spoof.realized_gpu_aug_rate": 0.0
+    },
+    "rate_tolerance": 0.05
+  },
+  "failed_checks": [
+    "macro_ci_high_below_zero"
+  ],
+  "gate": {
+    "clean_delta": -0.02699999999999994,
+    "clean_pass": true,
+    "conditions": {
+      "C04": {
+        "control_min_dcf": 0.2523809523809523,
+        "n_real_speakers": 207,
+        "n_spoof_speakers": 174,
+        "treat_min_dcf": 0.24891774891774887
+      },
+      "C07": {
+        "control_min_dcf": 0.2639484978540772,
+        "n_real_speakers": 205,
+        "n_spoof_speakers": 179,
+        "treat_min_dcf": 0.2489270386266094
+      },
+      "C08": {
+        "control_min_dcf": 0.26523605150214596,
+        "n_real_speakers": 210,
+        "n_spoof_speakers": 183,
+        "treat_min_dcf": 0.25450643776824033
+      },
+      "C10": {
+        "control_min_dcf": 0.16551724137931037,
+        "n_real_speakers": 206,
+        "n_spoof_speakers": 178,
+        "treat_min_dcf": 0.1525862068965517
+      },
+      "C11_proxy": {
+        "control_min_dcf": 0.5784140969162995,
+        "n_real_speakers": 203,
+        "n_spoof_speakers": 178,
+        "treat_min_dcf": 0.5713656387665198
+      },
+      "clean": {
+        "control_min_dcf": 0.0998333333333333,
+        "n_real_speakers": 781,
+        "n_spoof_speakers": 392,
+        "treat_min_dcf": 0.07283333333333336
+      },
+      "dac": {
+        "control_min_dcf": 0.08590308370044053,
+        "n_real_speakers": 200,
+        "n_spoof_speakers": 175,
+        "treat_min_dcf": 0.06079295154185023
+      },
+      "mimi": {
+        "control_min_dcf": 0.3233480176211454,
+        "n_real_speakers": 201,
+        "n_spoof_speakers": 183,
+        "treat_min_dcf": 0.31497797356828194
+      }
+    },
+    "gate_pass": false,
+    "held_out_conditions": [
+      "dac",
+      "mimi"
+    ],
+    "held_out_control_macro_min_dcf": 0.20462555066079297,
+    "held_out_pass": true,
+    "held_out_treat_macro_min_dcf": 0.18788546255506608,
+    "macro_ci95_high": 0.0029687585770142235,
+    "macro_ci95_low": -0.02485138843018727,
+    "macro_control_min_dcf": 0.23677068577912144,
+    "macro_delta_treat_minus_control": -0.010536327726833883,
+    "macro_pass": false,
+    "macro_treat_min_dcf": 0.22623435805228756,
+    "n_boot": 1000,
+    "n_discarded": 0,
+    "n_valid_draws": 1000,
+    "rir_condition": "C11_proxy",
+    "rir_pass": true
+  },
+  "held_out_per_codec_delta": {
+    "dac": -0.0251101321585903,
+    "mimi": -0.008370044052863457
+  },
+  "macro_rule": "macro over C04/C07/C08/C10 with shared paired speaker draws drives ci_high < 0; per-codec results are reported separately and are informational",
+  "mode": "pilot_gate",
+  "n_aligned_rows": 12000,
+  "n_boot": 1000,
+  "partition_breakdown": {
+    "cal": {
+      "clean_delta": -0.02198046181172296,
+      "clean_pass": true,
+      "conditions": {
+        "C04": {
+          "control_min_dcf": 0.24827586206896554,
+          "n_real_speakers": 154,
+          "n_spoof_speakers": 132,
+          "treat_min_dcf": 0.2563218390804598
+        },
+        "C07": {
+          "control_min_dcf": 0.28171428571428575,
+          "n_real_speakers": 157,
+          "n_spoof_speakers": 137,
+          "treat_min_dcf": 0.25542857142857145
+        },
+        "C08": {
+          "control_min_dcf": 0.2502857142857143,
+          "n_real_speakers": 157,
+          "n_spoof_speakers": 142,
+          "treat_min_dcf": 0.22742857142857148
+        },
+        "C10": {
+          "control_min_dcf": 0.16379310344827588,
+          "n_real_speakers": 154,
+          "n_spoof_speakers": 136,
+          "treat_min_dcf": 0.1741379310344828
+        },
+        "C11_proxy": {
+          "control_min_dcf": 0.536470588235294,
+          "n_real_speakers": 152,
+          "n_spoof_speakers": 134,
+          "treat_min_dcf": 0.5282352941176471
+        },
+        "clean": {
+          "control_min_dcf": 0.091696269982238,
+          "n_real_speakers": 585,
+          "n_spoof_speakers": 300,
+          "treat_min_dcf": 0.06971580817051504
+        },
+        "dac": {
+          "control_min_dcf": 0.0805882352941177,
+          "n_real_speakers": 149,
+          "n_spoof_speakers": 132,
+          "treat_min_dcf": 0.058235294117647114
+        },
+        "mimi": {
+          "control_min_dcf": 0.3164705882352941,
+          "n_real_speakers": 150,
+          "n_spoof_speakers": 135,
+          "treat_min_dcf": 0.2994117647058824
+        }
+      },
+      "gate_pass": false,
+      "held_out_conditions": [
+        "dac",
+        "mimi"
+      ],
+      "held_out_control_macro_min_dcf": 0.1985294117647059,
+      "held_out_pass": true,
+      "held_out_treat_macro_min_dcf": 0.17882352941176474,
+      "macro_ci95_high": 0.00865640021464524,
+      "macro_ci95_low": -0.02371905389496061,
+      "macro_control_min_dcf": 0.23601724137931038,
+      "macro_delta_treat_minus_control": -0.007688013136289001,
+      "macro_pass": false,
+      "macro_treat_min_dcf": 0.22832922824302138,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_valid_draws": 1000,
+      "rir_condition": "C11_proxy",
+      "rir_pass": true
+    },
+    "ckpt": {
+      "clean_delta": -0.026737967914438512,
+      "clean_pass": true,
+      "conditions": {
+        "C04": {
+          "control_min_dcf": 0.22456140350877196,
+          "n_real_speakers": 53,
+          "n_spoof_speakers": 42,
+          "treat_min_dcf": 0.22456140350877196
+        },
+        "C07": {
+          "control_min_dcf": 0.20172413793103444,
+          "n_real_speakers": 48,
+          "n_spoof_speakers": 42,
+          "treat_min_dcf": 0.21551724137931033
+        },
+        "C08": {
+          "control_min_dcf": 0.2551724137931035,
+          "n_real_speakers": 53,
+          "n_spoof_speakers": 41,
+          "treat_min_dcf": 0.2551724137931035
+        },
+        "C10": {
+          "control_min_dcf": 0.11896551724137926,
+          "n_real_speakers": 52,
+          "n_spoof_speakers": 42,
+          "treat_min_dcf": 0.08620689655172409
+        },
+        "C11_proxy": {
+          "control_min_dcf": 0.6263157894736843,
+          "n_real_speakers": 51,
+          "n_spoof_speakers": 44,
+          "treat_min_dcf": 0.6105263157894737
+        },
+        "clean": {
+          "control_min_dcf": 0.10467914438502676,
+          "n_real_speakers": 196,
+          "n_spoof_speakers": 92,
+          "treat_min_dcf": 0.07794117647058825
+        },
+        "dac": {
+          "control_min_dcf": 0.10175438596491228,
+          "n_real_speakers": 51,
+          "n_spoof_speakers": 43,
+          "treat_min_dcf": 0.06842105263157894
+        },
+        "mimi": {
+          "control_min_dcf": 0.343859649122807,
+          "n_real_speakers": 51,
+          "n_spoof_speakers": 48,
+          "treat_min_dcf": 0.2947368421052632
+        }
+      },
+      "gate_pass": false,
+      "held_out_conditions": [
+        "dac",
+        "mimi"
+      ],
+      "held_out_control_macro_min_dcf": 0.22280701754385962,
+      "held_out_pass": true,
+      "held_out_treat_macro_min_dcf": 0.18157894736842106,
+      "macro_ci95_high": 0.015864867803887316,
+      "macro_ci95_low": -0.036106696095642134,
+      "macro_control_min_dcf": 0.20010586811857228,
+      "macro_delta_treat_minus_control": -0.004741379310344823,
+      "macro_pass": false,
+      "macro_treat_min_dcf": 0.19536448880822746,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_valid_draws": 1000,
+      "rir_condition": "C11_proxy",
+      "rir_pass": true
+    }
+  },
+  "per_condition_paired": {
+    "C04": {
+      "delta_ci95_high": 0.017450376758200253,
+      "delta_ci95_low": -0.021354313098850296,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_speakers": 325,
+      "n_utterances": 462,
+      "n_valid_boot": 1000,
+      "p_cand_better": 0.559,
+      "point_base": 0.2523809523809523,
+      "point_cand": 0.24891774891774887,
+      "point_delta_cand_minus_base": -0.003463203463203446
+    },
+    "C07": {
+      "delta_ci95_high": 0.004829656914410409,
+      "delta_ci95_low": -0.04424555182527734,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_speakers": 330,
+      "n_utterances": 466,
+      "n_valid_boot": 1000,
+      "p_cand_better": 0.926,
+      "point_base": 0.2639484978540772,
+      "point_cand": 0.2489270386266094,
+      "point_delta_cand_minus_base": -0.01502145922746781
+    },
+    "C08": {
+      "delta_ci95_high": 0.024031830609945702,
+      "delta_ci95_low": -0.05517483112902305,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_speakers": 341,
+      "n_utterances": 466,
+      "n_valid_boot": 1000,
+      "p_cand_better": 0.744,
+      "point_base": 0.26523605150214596,
+      "point_cand": 0.25450643776824033,
+      "point_delta_cand_minus_base": -0.01072961373390563
+    },
+    "C10": {
+      "delta_ci95_high": 0.020445416297986112,
+      "delta_ci95_low": -0.03913256606990622,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_speakers": 345,
+      "n_utterances": 464,
+      "n_valid_boot": 1000,
+      "p_cand_better": 0.777,
+      "point_base": 0.16551724137931037,
+      "point_cand": 0.1525862068965517,
+      "point_delta_cand_minus_base": -0.012931034482758674
+    },
+    "C11_proxy": {
+      "delta_ci95_high": 0.009262375898329631,
+      "delta_ci95_low": -0.04912981292928492,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_speakers": 335,
+      "n_utterances": 454,
+      "n_valid_boot": 1000,
+      "p_cand_better": 0.879,
+      "point_base": 0.5784140969162995,
+      "point_cand": 0.5713656387665198,
+      "point_delta_cand_minus_base": -0.007048458149779724
+    },
+    "clean": {
+      "delta_ci95_high": -0.01954615393001844,
+      "delta_ci95_low": -0.03276397000203274,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_speakers": 781,
+      "n_utterances": 6000,
+      "n_valid_boot": 1000,
+      "p_cand_better": 1.0,
+      "point_base": 0.0998333333333333,
+      "point_cand": 0.07283333333333336,
+      "point_delta_cand_minus_base": -0.02699999999999994
+    },
+    "dac": {
+      "delta_ci95_high": 0.0,
+      "delta_ci95_low": -0.04872317596566523,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_speakers": 334,
+      "n_utterances": 454,
+      "n_valid_boot": 1000,
+      "p_cand_better": 0.97,
+      "point_base": 0.08590308370044053,
+      "point_cand": 0.06079295154185023,
+      "point_delta_cand_minus_base": -0.0251101321585903
+    },
+    "mimi": {
+      "delta_ci95_high": 0.006755280109143715,
+      "delta_ci95_low": -0.03486355316162047,
+      "n_boot": 1000,
+      "n_discarded": 0,
+      "n_speakers": 335,
+      "n_utterances": 454,
+      "n_valid_boot": 1000,
+      "p_cand_better": 0.9,
+      "point_base": 0.3233480176211454,
+      "point_cand": 0.31497797356828194,
+      "point_delta_cand_minus_base": -0.008370044052863457
+    }
+  },
+  "pilot_codecs": [
+    "C04",
+    "C07",
+    "C08",
+    "C10"
+  ],
+  "rir_checks": {
+    "C11_proxy": {
+      "control_min_dcf": 0.5784140969162995,
+      "pass": true,
+      "treat_min_dcf": 0.5713656387665198
+    }
+  },
+  "seed": 1337,
+  "thresholds": {
+    "clean_delta_max": 0.0015,
+    "exposure_rate_tol": 0.05,
+    "min_valid_draws": 950,
+    "rir_rel_max": 1.1
+  },
+  "training_history": {
+    "control": {
+      "epochs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "losses": [
+        0.6598499529560407,
+        0.26511528340975443,
+        0.2135552600423495,
+        0.20605843989054362
+      ],
+      "ok": true,
+      "optimizer_steps": [
+        94,
+        94,
+        94,
+        94
+      ],
+      "wall_limit_hit": [
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "treatment": {
+      "epochs": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "losses": [
+        0.665814886212349,
+        0.2658538874785105,
+        0.21456977852185566,
+        0.2108970641295115
+      ],
+      "ok": true,
+      "optimizer_steps": [
+        94,
+        94,
+        94,
+        94
+      ],
+      "wall_limit_hit": [
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  }
+}
