@@ -1315,9 +1315,14 @@ def main(argv=None):
             completed_epoch = epoch
 
         if wall_limit_hit and rank == 0:
-            # ``epoch`` is the last fully completed epoch, so resuming replays any partial epoch from its start.
+            # ``completed_epoch`` is the last fully completed epoch, so resuming replays any partial epoch from its start.
             if args.save_resume_state:
-                save_resume(completed_epoch)
+                resume_out = out / "resume_state.pt"
+                if partial_epoch is None or completed_epoch == 0:
+                    if not resume_out.is_file():
+                        save_resume(completed_epoch)
+                elif not resume_out.is_file() and args.resume_from:
+                    shutil.copy2(args.resume_from, resume_out)
             if ema is not None:
                 ema.apply_to(model)
             try:

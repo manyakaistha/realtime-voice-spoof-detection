@@ -816,6 +816,32 @@ def test_wall_limit_and_resume(root):
     assert (out3 / "dev_scores/epoch_01_utt.parquet").is_file()
     _complete(out3)
 
+    # 3b. Mid-epoch 2 stop: preserve clean epoch-1 boundary resume_state.pt instead of overwriting with partial weights.
+    mid_checks = {"n": 0}
+
+    def trip_mid_epoch_two(*args, **kwargs):
+        mid_checks["n"] += 1
+        return mid_checks["n"] >= 4
+
+    with patch.object(train, "_wall_limit_reached", trip_mid_epoch_two):
+        out_mid2, mid2 = run("wall_mid_epoch_two", "--max-wall-minutes", "5", "--cleanup-resume-on-finish")
+    assert mid2["run_status"] == "wall_limit_reached" and mid2["completed_epochs"] == 1
+    assert mid2["partial_epoch"] == 2 and mid2["optimizer_steps"] == 3
+    state_mid2 = torch.load(out_mid2 / "resume_state.pt", map_location="cpu", weights_only=True)
+    state_boundary = torch.load(out3 / "resume_state.pt", map_location="cpu", weights_only=True)
+    assert state_mid2["epoch"] == 1 and state_mid2["global_step"] == 2
+    assert set(state_mid2["model_state_dict"]) == set(state_boundary["model_state_dict"])
+    assert all(torch.equal(state_mid2["model_state_dict"][k], state_boundary["model_state_dict"][k])
+               for k in state_mid2["model_state_dict"])
+    _complete(out_mid2)
+
+    out_mid2_resumed, mid2_resumed = run("resume_mid_epoch_two", "--resume-from", str(out_mid2 / "resume_state.pt"))
+    assert mid2_resumed["run_status"] == "completed" and mid2_resumed["start_epoch"] == 2
+    assert mid2_resumed["completed_epochs"] == 2
+    final_mid2 = torch.load(out_mid2_resumed / "resume_state.pt", map_location="cpu", weights_only=True)
+    assert final_mid2["epoch"] == 2 and final_mid2["global_step"] == 4
+    _complete(out_mid2_resumed)
+
     # 4. Resume from the boundary; the sibling best checkpoint is carried forward.
     out4, finished = run("resume_boundary", "--resume-from", str(out3 / "resume_state.pt"))
     assert finished["run_status"] == "completed" and finished["start_epoch"] == 2 and finished["best_epoch"] >= 1

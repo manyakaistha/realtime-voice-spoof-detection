@@ -1,20 +1,20 @@
 # V15 Experiment Progress Capsule
 
-Updated: 2026-12-04T08:30:40+05:30
+Updated: 2026-12-04T08:50:00+05:30
 
 ## Current Status
-- **Phase:** Step 3 (`rev1`) **COMPLETE — `GO`**. Executing Step 4 Preparation Plan (before launching Step 4 Kaggle training).
-- **Pre-Step-4 Hold:** Mandatory Hydrogen (`mk-jio`) audit, full dual-bank parity verification, and `v15-train-bank-full` + `v15-train-bank-full-priority` uploads must complete and pass before pushing Step 4.
+- **Phase:** Step 3 (`rev1`) **COMPLETE — `GO`**. Executing Step 4 Preparation Plan (audit archived, HIGH resume-overwrite bug fixed & smoke-tested, `v15-train-bank-full` uploaded & ready, waiting on `codec_bank_train_full_priority_c04_c07_c08_c10` CPU build + verification before uploading priority bank and handing back for Step 4 launch approval).
+- **Pre-Step-4 Audit (`experiments/v15/audits/pre_step4_hydrogen_mkjio_audit.md`):** Hydrogen (`mk-jio` / `gemini-4-hydrogen-high`) returned **`VERDICT: CONDITIONAL GO`**. HIGH finding #4 (`--save-resume-state` overwriting clean epoch-boundary `resume_state.pt` on mid-epoch wall-limit exit) is fixed & regression-tested; MEDIUM finding #6 (Step 0 verification side-effects) is cleaned; MEDIUM finding #5 (runtime projection) & LOW finding #7 (`include_ckpts=True`) & BLOCKERs #1–#2 (Kaggle dataset mounts & explicit CLI flags) are resolved in the locked Step 4 spec below; BLOCKER #3 completes once `v15-train-bank-full-priority` finishes building, verifies parity, and uploads.
 
 ## Completed Milestones
-1. **Steps 0–2b:** Baseline V14 verification, `codec_bank_dev_12k` build/verify, `25pct` (`9,398` rows `C01–C10`) & `25pct-priority` (`9,398` rows `C04/C07/C08/C10`) pilot banks, and local full `C01–C10` train bank `<EXTERNAL_VOLUME> volume/v15/codec_bank_train_full_c01_c10` (`37,594` rows = `18,797` BF + `18,797` spoof, `6.9 GiB`, `verify_report.json` `"status": "verified"`, `0` `C11_proxy`, `files_verified=10`).
+1. **Steps 0–2b:** Baseline V14 verification, `codec_bank_dev_12k` build/verify, `25pct` (`9,398` rows `C01–C10`) & `25pct-priority` (`9,398` rows `C04/C07/C08/C10`) pilot banks, and local full `C01–C10` train bank `<EXTERNAL_VOLUME> volume/v15/codec_bank_train_full_c01_c10` (`37,594` rows = `18,797` BF + `18,797` spoof, `6.9 GiB`, `verify_report.json` `"status": "verified"`, `0` `C11_proxy`, `files_verified=10`, `pool_sha=1f65df6b4012e3eb1fbd5c06b902f85a5a861dbcf1a6556070f46b06b8f40979`).
 2. **Step 3 Initial Pilot (`5f27462`):**
    - `v15-step3-v15-treatment`: errored (`ERROR_C11_PROXY_IN_TRAIN_BANK`, `~0.015 h`).
    - `v15-step3-legacy-control` (`9fhkbgof`, `0.3799 h`), `v15-step3-v15-treatment-r2` (`tuxvvezg`, `0.3901 h`), `v15-step3-pilot-eval-12k` (`gqtn61bh`, `0.2016 h`): `NO_GO_PRECISION` (`macro4 -0.01054 [-0.02485, +0.00297]`).
-3. **Code Fixes for Step 3 `rev1` (`5e9bc19`, `1b8f770`):**
-   - Excluded `C11_proxy` by default when `mode=="train"`.
-   - Added `--families` codec subset filter for dual-bank priority sampling (`~1,117–1,189` realized draws/class on `C04/C07/C08/C10`).
-   - Added `WarmupModelEMA` (`min(decay, (1+n)/(10+n))`) via `--ema-warmup`.
+3. **Code Fixes for Step 3 `rev1` & Step 4 Prep (`5e9bc19`, `1b8f770`, `8222a96`):**
+   - Excluded `C11_proxy` by default when `mode=="train"`, added `--families` subset filter for dual-bank priority sampling, and added `WarmupModelEMA` (`min(decay, (1+n)/(10+n))`) via `--ema-warmup`.
+   - Added `--save-val-checkpoints` (`epoch_XX.pt` persisted on rank 0 at each `val_epochs` step under active EMA).
+   - Fixed mid-epoch `--max-wall-minutes` exit in `src/v15/train.py` so clean epoch-boundary `resume_state.pt` is never overwritten by partial epoch weights, verified via `tests/v15_train_smoke.py`.
 4. **Step 3 Revision 1 (`rev1`) Runs & Gate — BOTH `GO`:**
    - `<KAGGLE_ACCOUNT_ALT>/v15-step3-legacy-control-rev1` (`6mmfbqyi`): `wall=26.5617m`, `charged=0.4429 h`, `best_epoch=3` (`sel=0.11259`, `ep4 sel=0.11269`), `12k best`: `min_dcf=0.18297, sel=0.11042, eer=6.900%`; `12k ep4`: `min_dcf=0.18127, sel=0.11295, eer=6.883%`, `io_err=0`, `fir=[0,0,0,24]`. `best_ckpt_sha256="496fea711abc29bcee35ab67cec382890359b97032105e18426618c39d99199d"`, `last_ckpt_sha256="d59581c98097f91d797a3f0f18575f4baac5145f2ccb0111e84d226aa4be5bd3"`, `wandb_dir="<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step3/v15-step3-legacy-control-rev1/wandb/offline-run-20261204_010203-6mmfbqyi"`.
    - `<KAGGLE_ACCOUNT_ALT>/v15-step3-v15-treatment-rev1` (`6je84uta`): `wall=22.7714m`, `charged=0.3797 h` (`1.0004x`), `best_epoch=4` (`sel=0.09432`, `macro4=0.12725`, `clean=0.07099`), `12k best`: `min_dcf=0.16625, sel=0.09438, eer=6.300%, act_dcf=0.23495, cllr=0.35013`, `io_err=0`, `fir=[0,0,0,24]`. `best_ckpt_sha256="2db72ff73647f5b9bebb6f1f82ce17ac4772c212e57101ceaf23c98f31d0f46b"`, `last_ckpt_sha256="06e2a2585a13e89e232b91fe730b8063df4d997659e5e3841bd78fa4c67fc35f"`, `wandb_dir="<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step3/v15-step3-v15-treatment-rev1/wandb/offline-run-20261204_020812-6je84uta"`.
@@ -28,14 +28,21 @@ Updated: 2026-12-04T08:30:40+05:30
 - **`<ACCOUNT_SLUG>`:** `used=39.17 h` (`141008.827 s`), `allowed=45.0 h`, **`remaining=5.83 h`** (`4.83 h` usable above `1.00 h` reserve), `reserved=0.0 h`, `pay_to_scale=true`.
 
 ## Kaggle Private Datasets (`<KAGGLE_ACCOUNT_ALT>`)
-- Ready: `v15-frozen-trio-assets`, `v15-smoke-dev-bank`, `v15-train-index-and-banks`, `v15-dev-bank-12k`, `v15-legacy-cpu-cache`, `v15-legacy-gpu-cache`, `v15-train-bank-25pct` (v2), `v15-train-bank-25pct-priority` (v1), `v15-step3-pilot-ckpts` (v1), `v15-step3-pilot-ckpts-rev1` (v1).
-- Pending Step 4 datasets: `v15-train-bank-full` (verified locally at `<EXTERNAL_VOLUME> volume/v15/codec_bank_train_full_c01_c10`), `v15-train-bank-full-priority` (to build at `<EXTERNAL_VOLUME> volume/v15/codec_bank_train_full_priority_c04_c07_c08_c10`).
+- **Ready:** `v15-frozen-trio-assets`, `v15-smoke-dev-bank`, `v15-train-index-and-banks`, `v15-dev-bank-12k`, `v15-legacy-cpu-cache`, `v15-legacy-gpu-cache`, `v15-train-bank-25pct` (v2), `v15-train-bank-25pct-priority` (v1), `v15-step3-pilot-ckpts` (v1), `v15-step3-pilot-ckpts-rev1` (v1), **`v15-train-bank-full` (v1, `isPrivate=true`, `status="ready"`, `pool_sha=1f65df6b4012e3eb1fbd5c06b902f85a5a861dbcf1a6556070f46b06b8f40979`)**.
+- **In progress (Step 4):** `codec_bank_train_full_priority_c04_c07_c08_c10` / `<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full-priority` (currently building on local CPU via `task-881`).
 
-## Step 4 Projection & Next Gates
-- **Projection from `v15-step3-v15-treatment-rev1`:** `train=271.4m + val_4ep=5.2m + startup=1.5m = 278.0m (4.63 h)` (conservative `~293.8m / 4.90 h` with wrapper overhead) vs `348m (5.80 h)` cap.
-- **Step 4 planned config:** `8` epochs, `24k+24k/ep`, `val-epochs 2,4,6,8`, `--batch-size 32 --accum-steps 2 --grad-ckpt --paired-pcl`, `--ema-warmup`, `--save-val-checkpoints`, `--max-wall-minutes 335`, `--save-resume-state`.
-- **Step 4 Prep Checklist:**
-  1. Commit & push Step 3 `rev1` logs/ledger/capsule.
-  2. Add `--save-val-checkpoints` (`epoch_XX.pt`) in `src/v15/train.py` + smoke test in `tests/v15_train_smoke.py`.
-  3. Build full priority bank (`C04,C07,C08,C10`), upload `v15-train-bank-full`, and run read-only Hydrogen (`mk-jio`) Pre-Step-4 audit.
-  4. Verify dual full banks + priority draw mix, upload `v15-train-bank-full-priority`, archive audit, and hand back before launching Step 4.
+## Step 4 Projection & Locked Launch Spec
+- **Corrected projection (Audit Finding #5):** `3` non-FIR epochs (`3 × 244.75s × 8`) + `5` FIR epochs (`5 × 283.40s × 8`) + `4` val epochs (`4 × 77.40s`) + startup (`86.11s`) = **`293.4m (4.89 h)` script time** (`~294.0m` with wrapper overhead; `~308m / 5.13 h` with 5% margin) vs `planned_cap_hours=5.80` (`348m` cap). Leaves `~4.2–5.1 h` on `<KAGGLE_ACCOUNT_ALT>` for Step 5 + Step 6 F1.
+- **Locked `dataset_sources` (8 datasets, resolving Audit BLOCKER #1):**
+  - `trungkinenguyn/asvspoof5-t`
+  - `trungkinenguyn/asvspoof5-d`
+  - `trungkinenguyn/asvspoof5-protocols`
+  - `<KAGGLE_ACCOUNT_ALT>/v15-frozen-trio-assets`
+  - `<KAGGLE_ACCOUNT_ALT>/v15-train-index-and-banks`
+  - `<KAGGLE_ACCOUNT_ALT>/v15-dev-bank-12k`
+  - `<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full`
+  - `<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full-priority`
+  (Explicitly NO `v14-legacy` caches and NO `kernel_sources`.)
+- **Locked `src.v15.train` flags (`torchrun --nproc_per_node=2`, 2×T4, resolving Audit BLOCKER #2):**
+  `--exp-id v15-step4-nes2net-full --arch nes2net_x --mode lora --lora-r 16 --arm-policy v15_treatment --schedule-seed 2026 --seed 2026 --epochs 8 --val-epochs 2,4,6,8 --batch-size 32 --eval-batch-size 48 --accum-steps 2 --grad-ckpt --paired-pcl --spoof-per-epoch 24000 --encodec-boost 2 --adv-fir-start-epoch 4 --adv-fir-prob 0.15 --p-cached-codec 0.55 --p-gpu-on-cached 0.40 --p-rir 0.40 --p-musan 0.45 --p-voip-bt 0.25 --p-compound-rir-musan-bt 0.22 --ema-warmup --save-val-checkpoints --save-resume-state --max-wall-minutes 335 --pilot-subset-frac 1.0 --train-codec-table v15-train-bank-full/train_codec_shards.parquet --train-codec-table v15-train-bank-full-priority/train_codec_shards.parquet --train-root-pool-table v15-train-bank-full/train_codec_shards.parquet --corrupt-root-list T_0000000502 --dev-split-json v15-frozen-trio-assets/dev_split.json --dev-table v15-dev-bank-12k/dev_clean_index.parquet --dev-channels-table v15-dev-bank-12k/dev_codec_shards.parquet --out-dir /kaggle/working/production`
+- **Post-run collection (Audit LOW #7):** Call `download_and_verify_v15_outputs(..., include_ckpts=True)` so `epoch_{02,04,06,08}.pt`, `best_model.pt`, and `last_model.pt` are downloaded and SHA-verified.
