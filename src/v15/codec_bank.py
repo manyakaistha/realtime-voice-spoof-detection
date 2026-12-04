@@ -268,9 +268,9 @@ def _resample(wave: np.ndarray, rate: int) -> np.ndarray:
 
 def _align(wave: np.ndarray, frames: int, *, delay: int = 0) -> np.ndarray:
     wave = wave[delay:]
-    if len(wave) == frames - 1 and len(wave):
-        # Odd sample counts can round down at a narrowband resampling boundary.
-        wave = np.pad(wave, (0, 1))
+    if frames - 8 <= len(wave) < frames and len(wave):
+        # Non-multiple sample counts can round down by a few samples (<= 0.5 ms) at narrowband resampling boundaries.
+        wave = np.pad(wave, (0, frames - len(wave)))
     if not frames <= len(wave) <= frames + SR // 10:
         raise RuntimeError(f"Unexpected decoded length {len(wave)} for {frames} source samples")
     aligned = _validate_wave(wave[:frames], "decoded audio").clip(-1, 1)
@@ -1142,19 +1142,19 @@ def _build_split(stage: Path, data_root: Path, split: str, pairs: list, recipes:
                 for index, (recipe, _, inputs) in enumerate(batch_items):
                     if recipe.codec_family in DSP_PARALLEL_FAMILIES:
                         futures[index] = executor.submit(_timed_roundtrip, runner, inputs, recipe)
-            dsp_results = {}
-            for index, future in futures.items():
-                recipe, _, inputs = batch_items[index]
-                try:
-                    dsp_results[index] = future.result()
-                except (ValueError, RuntimeError) as error:
-                    raise RuntimeError(f"{split} {recipe.key}, sources {[utt for utt, _ in inputs]}: {error}") from error
+            non_dsp_results = {}
+            for index, (recipe, _, inputs) in enumerate(batch_items):
+                if index not in futures:
+                    try:
+                        non_dsp_results[index] = _timed_roundtrip(runner, inputs, recipe)
+                    except (ValueError, RuntimeError) as error:
+                        raise RuntimeError(f"{split} {recipe.key}, sources {[utt for utt, _ in inputs]}: {error}") from error
             for index, (recipe, jobs_for_recipe, inputs) in enumerate(batch_items):
                 try:
-                    if index in dsp_results:
-                        decoded, elapsed = dsp_results[index]
+                    if index in futures:
+                        decoded, elapsed = futures[index].result()
                     else:
-                        decoded, elapsed = _timed_roundtrip(runner, inputs, recipe)
+                        decoded, elapsed = non_dsp_results[index]
                     for (source, frames), (wave, meta) in zip(jobs_for_recipe, decoded, strict=True):
                         rows.append(tag(_write_view(writer, source, frames, wave, meta)))
                 except (ValueError, RuntimeError) as error:

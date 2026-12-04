@@ -505,6 +505,25 @@ def test_families_subset(scratch: Path) -> None:
     print("PASS --families subset filters codec bank cleanly and fails closed on families tampering")
 
 
+def test_align_narrowband_tail_rounding(runner: bank.CodecRunner) -> None:
+    target = 221331
+    for gap in (1, 3, 8):
+        padded = bank._align(np.full(target - gap, 0.25, dtype=np.float32), target)
+        assert padded.shape == (target,) and np.all(padded[-gap:] == 0.0) and np.all(padded[:-gap] == 0.25)
+    try:
+        bank._align(np.full(target - 9, 0.25, dtype=np.float32), target)
+    except RuntimeError as error:
+        assert "Unexpected decoded length" in str(error), error
+    else:
+        raise AssertionError("accepted 9-sample truncation")
+    t = np.arange(target, dtype=np.float32) / bank.SR
+    syn = 0.2 * np.sin(2.0 * np.pi * 220.0 * t).astype(np.float32)
+    (decoded, _meta), = runner.roundtrip_batch([("syn_221331", syn)], bank.Condition("C08", 2))
+    assert_render(syn, decoded)
+    assert len(decoded) == target
+    print("PASS _align pads <=0.5 ms narrowband rounding (C08 221331 frames) and rejects >=9 sample truncation")
+
+
 def main() -> None:
     sys.stdout.reconfigure(line_buffering=True)
     torch.set_num_threads(4)
@@ -523,6 +542,7 @@ def main() -> None:
         test_parallel_dsp_determinism(scratch)
         test_train_excludes_c11_proxy(scratch)
         test_families_subset(scratch)
+        test_align_narrowband_tail_rounding(runner)
     print("PASS V15 codec smoke")
 
 
