@@ -310,6 +310,10 @@ def verify_codec_bank(bank_dir: Path, *, sample_decode_per_condition: int = 3,
                  "Invalid codec enable flags")
         if "include_c11_proxy" in manifest:
             _require(type(manifest["include_c11_proxy"]) is bool, "Invalid codec enable flags")
+        if "families" in manifest:
+            fams = manifest["families"]
+            _require(isinstance(fams, list) and bool(fams) and all(isinstance(name, str) for name in fams),
+                     "Invalid codec families list")
         _require("excluded_sources.json" in files, "Missing source screening log")
         _require(mode != "pilot" or "pilot_benchmark.json" in files, "Missing pilot benchmark")
         protocol_dir = Path(manifest["protocols_dir"])
@@ -321,7 +325,8 @@ def verify_codec_bank(bank_dir: Path, *, sample_decode_per_condition: int = 3,
             protocol = read_protocol(protocol_dir, split)
             expected = set(conditions(allow_amrnb_q3_proxy=manifest["allow_amrnb_q3_proxy"],
                                       include_held_neural=split == "dev" and manifest["include_held_neural"],
-                                      include_c11_proxy=manifest.get("include_c11_proxy", True)))
+                                      include_c11_proxy=manifest.get("include_c11_proxy", True),
+                                      families=manifest.get("families")))
             _require(set(Condition(**entry) for entry in info["conditions"]) == expected,
                      f"{split}: manifest grid does not match enabled conditions")
             views = info["views_per_source"]

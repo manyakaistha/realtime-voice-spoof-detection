@@ -60,6 +60,30 @@ CLASS_NAMES = ("bona_fide", "spoof")
 VERIFIED_FAMILIES = {f"C{i:02}" for i in range(1, 11)}
 
 
+class WarmupModelEMA(ModelEMA):
+    """ModelEMA with update-step warmup so short pilots shed step-0 initialization quickly."""
+
+    def __init__(self, model, decay=0.997):
+        super().__init__(model, decay)
+        self.num_updates = 0
+
+    @torch.no_grad()
+    def update(self, model):
+        self.num_updates += 1
+        effective_decay = min(self.decay, (1.0 + self.num_updates) / (10.0 + self.num_updates))
+        for name, param in model.named_parameters():
+            if name in self.shadow:
+                src = param.detach().float().cpu()
+                self.shadow[name].mul_(effective_decay).add_(src, alpha=1.0 - effective_decay)
+
+    def state_dict(self):
+        return {**super().state_dict(), "num_updates": self.num_updates}
+
+    def load_state_dict(self, state):
+        super().load_state_dict(state)
+        self.num_updates = int(state.get("num_updates", 0))
+
+
 def sha256_file(path):
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
@@ -1012,7 +1036,7 @@ def _parser():
         "eval-mil-alpha": None,
     }.items():
         parser.add_argument(f"--{name}", type=float, default=default)
-    for name in ("paired-pcl", "no-jitter-silence", "no-gpu-aug", "multi-dur",
+    for name in ("paired-pcl", "no-jitter-silence", "no-gpu-aug", "multi-dur", "ema-warmup",
                  "save-resume-state", "cleanup-resume-on-finish"):
         parser.add_argument(f"--{name}", action="store_true")
     for name in ("train-table", "train-root-pool-table", "dev-table", "dev-channels-table", "dev-split-json",
@@ -1131,7 +1155,7 @@ def main(argv=None):
 
         scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_factor)
         scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
-        ema = ModelEMA(model, args.ema_decay) if args.ema_decay > 0 else None
+        ema = (WarmupModelEMA if args.ema_warmup else ModelEMA)(model, args.ema_decay) if args.ema_decay > 0 else None
         if rank == 0:
             run = init_offline_run(
                 exp_id=args.exp_id, run_name=f"{args.exp_id}-{args.arm_policy}-{args.arch}", group=args.exp_id,

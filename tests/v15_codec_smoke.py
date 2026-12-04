@@ -470,6 +470,41 @@ def test_train_excludes_c11_proxy(scratch: Path) -> None:
     print("PASS train mode excludes C11_proxy by default, passes verify_codecs and V15TrainDataset coverage")
 
 
+def test_families_subset(scratch: Path) -> None:
+    priority = bank.conditions(families=("C04", "C07", "C08", "C10"))
+    assert len(priority) == 40 and {c.codec_family for c in priority} == {"C04", "C07", "C08", "C10"}
+    _expect_failure(lambda: bank.conditions(families=()), "Invalid codec family selection", "accepted empty families")
+    _expect_failure(lambda: bank.conditions(families=("C99",)), "Invalid codec family selection", "accepted unknown family")
+
+    sub = scratch / "train_families_fixture"
+    sub.mkdir()
+    fixture, _ = _mini_dataset(sub)
+    out = scratch / "train_families_c04_c08"
+    manifest = bank.build_codec_bank(
+        out, mode="train", data_root=fixture, families=("C04", "C08"), n_views=5, scratch=scratch,
+    )
+    assert manifest["families"] == ["C04", "C08"]
+    assert manifest["include_c11_proxy"] is False
+    assert verify_codec_bank(out, sample_decode_per_condition=1)["status"] == "verified"
+
+    table = pd.read_parquet(out / "train_codec_shards.parquet")
+    assert set(table["codec_family"]) == {"C04", "C08"} and len(table) == 20
+
+    complete_path = out / "complete.json"
+    original_text = complete_path.read_text()
+    try:
+        bank.write_json(complete_path, {**manifest, "families": ["C04"]})
+        _expect_failure(
+            lambda: verify_codec_bank(out, sample_decode_per_condition=1),
+            "manifest grid does not match enabled conditions",
+            "verifier accepted tampered families list",
+        )
+    finally:
+        complete_path.write_text(original_text)
+    assert verify_codec_bank(out, sample_decode_per_condition=1)["status"] == "verified"
+    print("PASS --families subset filters codec bank cleanly and fails closed on families tampering")
+
+
 def main() -> None:
     sys.stdout.reconfigure(line_buffering=True)
     torch.set_num_threads(4)
@@ -487,6 +522,7 @@ def main() -> None:
         test_dev_split(scratch)
         test_parallel_dsp_determinism(scratch)
         test_train_excludes_c11_proxy(scratch)
+        test_families_subset(scratch)
     print("PASS V15 codec smoke")
 
 

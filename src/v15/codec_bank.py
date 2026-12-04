@@ -314,9 +314,17 @@ class Condition:
 
 
 def conditions(*, allow_amrnb_q3_proxy: bool = False, include_held_neural: bool = False,
-               include_c11_proxy: bool = True) -> list[Condition]:
+               include_c11_proxy: bool = True, families: Iterable[str] | None = None) -> list[Condition]:
+    allowed = set(CODEC_NAMES)
+    if families is not None:
+        allowed = {str(name).strip() for name in families if str(name).strip()}
+        unknown = sorted(allowed - set(CODEC_NAMES))
+        if not allowed or unknown:
+            raise ValueError(f"Invalid codec family selection: {sorted(allowed)} (unknown: {unknown})")
     result = []
     for family in CODEC_NAMES:
+        if family not in allowed:
+            continue
         if family == "C07":
             result.extend(Condition.tandem(mp3_q, eq) for mp3_q in range(1, 6) for eq in range(1, 6))
         elif family == "C11_proxy":
@@ -328,6 +336,8 @@ def conditions(*, allow_amrnb_q3_proxy: bool = False, include_held_neural: bool 
         else:
             result.extend(Condition(family, q) for q in range(1, 6)
                           if allow_amrnb_q3_proxy or (family, q) != ("C09", 3))
+    if not result:
+        raise ValueError("Codec family filter produced no enabled conditions")
     return result
 
 
@@ -1385,8 +1395,8 @@ def build_codec_bank(
     out_dir: Path, *, mode: str, data_root: Path = DATA_ROOT, protocols_dir: Path | None = None,
     n_views: int = 1, max_dev_rows: int = 12000, train_subset_frac: float = 1.0, pilot_per_class: int = 10,
     seed: int = 2026, encodec_device: str = "cpu", allow_amrnb_q3_proxy: bool = False,
-    include_held_neural: bool = False, include_c11_proxy: bool | None = None, batch_pairs: int = 8,
-    scratch: Path = TMP_ROOT, dev_split_json: Path | None = None, dsp_workers: int = 1,
+    include_held_neural: bool = False, include_c11_proxy: bool | None = None, families: Iterable[str] | None = None,
+    batch_pairs: int = 8, scratch: Path = TMP_ROOT, dev_split_json: Path | None = None, dsp_workers: int = 1,
 ) -> dict:
     """Stage a complete bank beside the destination, then publish by atomic rename.
 
@@ -1405,6 +1415,9 @@ def build_codec_bank(
     if include_held_neural and mode == "train":
         raise ValueError("Held neural codecs are reserved for dev")
     use_c11_proxy = (mode != "train") if include_c11_proxy is None else bool(include_c11_proxy)
+    family_list = sorted({str(name).strip() for name in families if str(name).strip()}) if families is not None else None
+    if families is not None and not family_list:
+        raise ValueError("Codec family selection must be non-empty")
     dev_split_data = dev_split_sha256 = None
     if dev_split_json is not None:
         if mode != "dev":
@@ -1450,7 +1463,7 @@ def build_codec_bank(
                 roots = min(totals[0], totals[1], max_dev_rows // (2 * (n_views + 1)))
             recipes = conditions(allow_amrnb_q3_proxy=allow_amrnb_q3_proxy,
                                  include_held_neural=include_held_neural and split == "dev",
-                                 include_c11_proxy=use_c11_proxy)
+                                 include_c11_proxy=use_c11_proxy, families=family_list)
             if n_views > len(recipes):
                 raise ValueError(f"Requested {n_views} views for {split}, which has {len(recipes)} recipes")
             if dev_split_data is not None:
@@ -1519,6 +1532,7 @@ def build_codec_bank(
             "protocol_sha256": protocol_hashes, "mode": mode, "seed": seed,
             "allow_amrnb_q3_proxy": allow_amrnb_q3_proxy, "include_held_neural": include_held_neural,
             "include_c11_proxy": use_c11_proxy,
+            **({"families": family_list} if family_list is not None else {}),
             "disk_free_bytes_before": free_before,
             "splits": splits,
             "files": {path.relative_to(stage).as_posix(): sha256_file(path)
@@ -1547,12 +1561,18 @@ def main() -> None:
         "--include-c11-proxy", action=argparse.BooleanOptionalAction, default=None,
         help="Include C11_proxy in the grid (default: False in train mode, True in dev/pilot)",
     )
+    parser.add_argument("--families", default=None,
+                        help="Optional comma-separated codec families subset, e.g. C04,C07,C08,C10")
     parser.add_argument("--batch-pairs", type=int, default=8)
     parser.add_argument("--dsp-workers", type=int, default=1)
     parser.add_argument("--dev-split-json", type=Path, default=None,
                         help="dev_split.json with dev_2400_panel (ckpt) and dev_cal_folds (cal_0..cal_4); dev mode only")
     parser.add_argument("--torch-threads", type=int, default=4)
     args = vars(parser.parse_args())
+    if args["families"] is not None:
+        args["families"] = [item.strip() for item in args["families"].split(",") if item.strip()]
+        if not args["families"]:
+            parser.error("--families requires at least one codec family")
     torch.set_num_threads(args.pop("torch_threads"))
     out_dir = args.pop("out_dir")
     build_codec_bank(out_dir, **args)

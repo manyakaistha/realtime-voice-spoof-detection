@@ -1264,6 +1264,50 @@ def _read_json_lines(path):
     return [json.loads(line) for line in path.read_text().splitlines()]
 
 
+def test_warmup_ema():
+    assert train._parser().parse_args(["--ema-warmup"]).ema_warmup is True
+    assert train._parser().parse_args([]).ema_warmup is False
+
+    layer = torch.nn.Linear(1, 1, bias=False)
+    torch.nn.init.zeros_(layer.weight)
+    ema = train.WarmupModelEMA(layer, decay=0.997)
+    assert ema.num_updates == 0
+
+    with torch.no_grad():
+        layer.weight.fill_(1.0)
+    ema.update(layer)
+    assert ema.num_updates == 1
+    expected_1 = 1.0 - (2.0 / 11.0)
+    assert math.isclose(float(ema.shadow["weight"].item()), expected_1, abs_tol=1e-6)
+
+    ema.num_updates = 99
+    prev = float(ema.shadow["weight"].item())
+    with torch.no_grad():
+        layer.weight.fill_(2.0)
+    ema.update(layer)
+    assert ema.num_updates == 100
+    d_100 = 101.0 / 110.0
+    expected_100 = d_100 * prev + (1.0 - d_100) * 2.0
+    assert math.isclose(float(ema.shadow["weight"].item()), expected_100, rel_tol=0.0, abs_tol=1e-6)
+
+    ema.num_updates = 5000
+    prev = float(ema.shadow["weight"].item())
+    with torch.no_grad():
+        layer.weight.fill_(4.0)
+    ema.update(layer)
+    assert ema.num_updates == 5001
+    expected_cap = 0.997 * prev + 0.003 * 4.0
+    assert math.isclose(float(ema.shadow["weight"].item()), expected_cap, rel_tol=0.0, abs_tol=1e-6)
+
+    saved = ema.state_dict()
+    assert saved["num_updates"] == 5001
+    restored = train.WarmupModelEMA(layer, decay=0.997)
+    restored.load_state_dict(saved)
+    assert restored.num_updates == 5001
+    assert torch.equal(restored.shadow["weight"], ema.shadow["weight"])
+    print("PASS WarmupModelEMA computes min(decay, (1+n)/(10+n)) warmup and persists num_updates")
+
+
 def main():
     torch.set_num_threads(2)
     with tempfile.TemporaryDirectory(dir=SMOKE_ROOT, prefix="v15-train-smoke-") as temporary:
@@ -1286,6 +1330,7 @@ def main():
         test_resolve_input_file(root / "resolve")
         test_eval_dev_resolves_input_root(root / "eval_resolve")
         test_deploy_bench_resolves_input_root(root / "deploy_resolve")
+        test_warmup_ema()
     print("V15 TRAIN SMOKE PASSED")
 
 
