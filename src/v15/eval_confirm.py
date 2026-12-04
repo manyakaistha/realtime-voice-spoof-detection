@@ -43,7 +43,7 @@ from .config import (
     V12_PANEL_IDS_PATH, V14_FROZEN_SPECS, load_id_set,
 )
 from .deploy_bench import ARCH_TO_SLOT, VARIANTS, SharedXLSRDualHead, XLSR_BACKBONE
-from .train import _complete, _resolve_input_file, finish_offline_run, init_offline_run, sha256_file, write_json
+from .train import _complete, _portable_table, _resolve_input_file, finish_offline_run, init_offline_run, sha256_file, write_json
 
 PANELS = ("eval_18k", "f1", "external_itw")
 # experiments/v15/preregistration.json :: sealed_confirm_metadata_sha256 / external_itw.manifest_sha256
@@ -253,6 +253,75 @@ def resolve_audio(frame: pd.DataFrame, manifest_path: Path, audio_dir=None, inpu
     return frame
 
 
+def resolve_audio_index(frame: pd.DataFrame, index_path: Path) -> pd.DataFrame:
+    """Resolve confirmation audio against a verified ``.tar.bin`` shard index parquet."""
+    index = _portable_table(index_path)
+    required = {"utt_id", "shard_path", "byte_offset", "byte_length", "num_frames", "sample_rate"}
+    missing = sorted(required - set(index.columns))
+    if missing:
+        raise ValueError(f"Audio index {index_path} lacks columns {missing}")
+    index = index.copy()
+    index["utt_id"] = index["utt_id"].astype(str).str.strip()
+    if index["utt_id"].duplicated().any():
+        raise ValueError(f"Audio index {index_path} contains duplicate utt_id entries")
+    frame_ids = set(frame["utt_id"].astype(str))
+    index_ids = set(index["utt_id"])
+    if frame_ids != index_ids:
+        miss = sorted(frame_ids - index_ids)[:3]
+        extra = sorted(index_ids - frame_ids)[:3]
+        raise ValueError(f"Audio index utt_id set differs from manifest (missing={miss}, extra={extra})")
+    for col in ("byte_offset", "byte_length", "num_frames", "sample_rate"):
+        vals = pd.to_numeric(index[col], errors="raise")
+        if not np.isfinite(vals).all() or not np.all(vals == np.floor(vals)):
+            raise ValueError(f"Audio index column {col} must be finite integers")
+        index[col] = vals.astype(np.int64)
+    if (index["byte_offset"] < 0).any() or (index["byte_length"] <= 0).any():
+        raise ValueError("Audio index requires byte_offset >= 0 and byte_length > 0")
+    if (index["num_frames"] <= 0).any() or (index["sample_rate"] <= 0).any():
+        raise ValueError("Audio index requires positive num_frames and sample_rate")
+    if "audio_sha256" in index.columns:
+        digests = index["audio_sha256"].astype(str).str.strip()
+        if not digests.map(lambda v: bool(_SHA256.fullmatch(v))).all():
+            raise ValueError("Audio index audio_sha256 contains invalid SHA-256 digests")
+        index["audio_sha256"] = digests
+
+    complete_path = Path(index_path).parent / "complete.json"
+    expected_hashes = None
+    if complete_path.is_file():
+        complete_data = json.loads(complete_path.read_text())
+        if isinstance(complete_data.get("hashes"), dict) and complete_data["hashes"]:
+            expected_hashes = complete_data["hashes"]
+
+    shard_sizes = {}
+    for raw_sp in index["shard_path"].astype(str).unique():
+        if not raw_sp:
+            raise ValueError("Audio index contains empty shard_path")
+        sp = Path(raw_sp)
+        if not sp.is_file():
+            raise FileNotFoundError(f"Audio shard not found: {raw_sp}")
+        shard_sizes[raw_sp] = sp.stat().st_size
+        if expected_hashes is not None:
+            expected = expected_hashes.get(sp.name)
+            if expected is None:
+                raise KeyError(f"Audio shard {sp.name!r} missing from complete.json hashes")
+            actual = sha256_file(sp)
+            if actual != expected.lower():
+                raise RuntimeError(f"Audio shard SHA-256 mismatch for {sp.name}: {actual} != {expected}")
+    bounds_ok = (index["byte_offset"] + index["byte_length"]) <= index["shard_path"].astype(str).map(shard_sizes)
+    if not bounds_ok.all():
+        raise ValueError("Audio index slice extends past end of shard file")
+
+    keyed = index.set_index("utt_id").loc[frame["utt_id"].astype(str)].reset_index(drop=True)
+    out = frame.copy()
+    for col in ("shard_path", "byte_offset", "byte_length", "num_frames", "sample_rate"):
+        out[col] = keyed[col].to_numpy()
+    if "audio_sha256" in keyed.columns:
+        out["audio_sha256"] = keyed["audio_sha256"].to_numpy()
+    out["path"] = ""
+    out["duration_sec"] = out["num_frames"] / out["sample_rate"]
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- locks
 def load_calibrator(path, expected_sha256, lock=None):
     digest = sha256_file(path)
@@ -409,7 +478,8 @@ def score_shared(dual, ds, device, *, batch_size, num_workers, rank, world_size,
 
 def _quality_features(frame, rank, world_size):
     part = frame.iloc[rank::world_size] if world_size > 1 else frame
-    local = quality_frame(part[["path"]])
+    cols = [col for col in ("path", "shard_path", "byte_offset", "byte_length") if col in part.columns]
+    local = quality_frame(part[cols])
     local["row"] = part.index.to_numpy()
     if world_size > 1:
         gathered = [None] * world_size
@@ -431,6 +501,7 @@ def _parser():
                         help="Defaults to the preregistered digest for f1 and external_itw")
     parser.add_argument("--reference-scores", help="eval_18k: archived Stage 5 utterance parquet to align against")
     parser.add_argument("--audio-dir", default=None)
+    parser.add_argument("--audio-index", default=None, help="Optional .tar.bin shard index parquet for packed audio")
     parser.add_argument("--candidate-lock", default=None)
     parser.add_argument("--checkpoint", action="append", default=[], metavar="NAME=PATH[:SHA256]")
     parser.add_argument("--calibrator-path", default=None)
@@ -513,7 +584,10 @@ def _prepare(args):
             raise ValueError("eval_18k requires --reference-scores (archived Stage 5 utterance parquet)")
         checks["stage5_alignment"] = check_reference_alignment(
             frame, _resolve_input_file(args.reference_scores, args.input_root))
-    frame = resolve_audio(frame, Path(manifest_path), args.audio_dir, args.input_root)
+    if args.audio_index:
+        frame = resolve_audio_index(frame, _resolve_input_file(args.audio_index, args.input_root))
+    else:
+        frame = resolve_audio(frame, Path(manifest_path), args.audio_dir, args.input_root)
     frame["row"] = np.arange(len(frame), dtype=np.int64)
     return {
         "lock": lock, "lock_sha256": lock_sha, "calibrator": calibrator, "calibrator_path": cal_path,
@@ -656,7 +730,8 @@ def main(argv=None):
                 "frozen_manifest_sha256": FROZEN_MANIFEST_SHA256.get(args.panel),
                 "min_speakers_per_class": int(args.min_speakers_per_class),
                 "min_speakers_per_class_relaxed": bool(args.min_speakers_per_class < ITW_MIN_SPEAKERS_PER_CLASS),
-                "audio_dir": args.audio_dir, "reference_scores": args.reference_scores,
+                "audio_dir": args.audio_dir, "audio_index": args.audio_index,
+                "reference_scores": args.reference_scores,
             },
             "calibrator_path": str(prep["calibrator_path"]),
             "calibrator_sha256": prep["calibrator_sha256"], "calibrator_method": calibrator.get("method"),

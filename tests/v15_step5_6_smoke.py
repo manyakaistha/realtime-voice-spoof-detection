@@ -23,6 +23,7 @@ import torch
 from transformers import Wav2Vec2Config, Wav2Vec2Model, WavLMConfig, WavLMModel
 
 from src.v14.config import DCF_LLR_THRESHOLD, EVAL_FAMILIES, V8_DEV_IDS_PATH
+from src.v14.data_prep import TarShardWriter
 from src.v14.metrics import evaluate_condition_metrics
 from src.v14.models import build_detector, trainable_state
 from src.v15 import calibrate_v15, config as v15_config, deploy_bench, eval_dev, train
@@ -502,6 +503,36 @@ def test_eval_confirm(root, step5_router, step5_global, ckpts, digests):
         utt_f1, _ = _check_confirm_output(out_f1, "f1", cal, router=True)
         assert set(utt_f1["codec_id"]) == set(EVAL_CODECS) and set(utt_f1.loc[utt_f1["label"] == 0, "attack_id"]) == {""}
 
+        # Packed .tar.bin audio-index mode matches file-path mode with router ON.
+        f1_bin = root / "f1_packed"
+        f1_bin.mkdir()
+        writer = TarShardWriter(f1_bin, "f1", base_dir=f1_bin)
+        idx_rows = []
+        for path in sorted((root / "f1_input" / "asvspoof5-eval" / "flac_E_eval").glob("*.flac")):
+            raw_bytes = path.read_bytes()
+            info = sf.info(path)
+            shard_rel, offset, length = writer.add_bytes(path.name, raw_bytes)
+            idx_rows.append({
+                "utt_id": path.stem, "shard_path": shard_rel, "byte_offset": offset, "byte_length": length,
+                "num_frames": info.frames, "sample_rate": info.samplerate, "audio_sha256": train.sha256_file(path),
+            })
+        writer.close()
+        bin_hashes = {}
+        for tar_path in sorted(f1_bin.glob("*.tar")):
+            renamed = tar_path.with_suffix(".tar.bin")
+            tar_path.rename(renamed)
+            bin_hashes[renamed.name] = train.sha256_file(renamed)
+        (f1_bin / "complete.json").write_text(json.dumps({"hashes": bin_hashes}))
+        pd.DataFrame(idx_rows).to_parquet(f1_bin / "audio_index.parquet", index=False)
+        out_f1_idx = root / "out_f1_idx"
+        rep_idx = eval_confirm.main(_confirm_args(root, panels, "f1", out_f1_idx, step5_router,
+                                                  "--audio-index", str(f1_bin / "audio_index.parquet")))
+        utt_f1_idx, _ = _check_confirm_output(out_f1_idx, "f1", cal, router=True)
+        assert rep_idx["frozen_default_overrides"]["audio_index"] == str(f1_bin / "audio_index.parquet")
+        for col in [c for c in utt_f1.columns if c.endswith(("__logit", "__mil_logit"))] + ["ensemble_llr", "first_window_llr"]:
+            np.testing.assert_allclose(utt_f1_idx[col], utt_f1[col], atol=1e-6, rtol=0)
+        assert utt_f1_idx["router_applied"].equals(utt_f1["router_applied"])
+
         out_itw = root / "out_itw_v15"
         eval_confirm.main(_confirm_args(root, panels, "external_itw", out_itw, step5_router))
         utt_itw, _ = _check_confirm_output(out_itw, "external_itw", cal, router=True)
@@ -575,6 +606,17 @@ def test_eval_confirm(root, step5_router, step5_global, ckpts, digests):
         itw_floor = _confirm_args(root, panels, "external_itw", root / "neg_itw", step5_router)
         itw_floor[itw_floor.index("--min-speakers-per-class") + 1] = "30"
         _raises(ValueError, lambda: eval_confirm.main(itw_floor), contains="speakers with both classes")
+        short_idx = pd.read_parquet(f1_bin / "audio_index.parquet").iloc[1:].copy()
+        short_idx_path = root / "f1_short_index.parquet"
+        short_idx.to_parquet(short_idx_path, index=False)
+        fails(ValueError, "differs from manifest", "--audio-index", str(short_idx_path), panel="f1", name="idx_missing")
+        bin_file = next(iter(f1_bin.glob("*.tar.bin")))
+        orig_byte = bin_file.read_bytes()
+        bin_file.write_bytes(bytes([orig_byte[0] ^ 0xFF]) + orig_byte[1:])
+        try:
+            fails(RuntimeError, "SHA-256 mismatch", "--audio-index", str(f1_bin / "audio_index.parquet"), panel="f1", name="idx_sha")
+        finally:
+            bin_file.write_bytes(orig_byte)
     print("PASS eval_confirm scores eval_18k/F1/ITW with the frozen lock (router on), shared-XLSR parity, a V14 "
           "baseline without a lock, and rejects SHA, variant, leakage, duplicate, attack and support violations pre-inference")
     return {"itw_v15": out_itw, "itw_v14": out_v14, "eval_18k": out18}

@@ -1,12 +1,14 @@
 # V15 Experiment Progress Capsule
 
-Updated: 2026-12-04T21:09:00+05:30
+Updated: 2026-12-04T21:19:30+05:30
 
 ## Current Status
-- **Phase:** Step 4 (`<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full`) **COMPLETE — `PASS_STEP4_TRAIN`**. Moving to **Step 4 12k Dev Evaluation (`<KAGGLE_ACCOUNT_ALT>/v15-step4-dev-eval-12k`)** and **Step 5 Calibration/Fusion**.
-- **Step 4 Verified Deliverable (`<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full`, `5cfj7uph`):** Completed all `8` epochs (`5,999` optimizer steps, `io_error_count=0`, `wall=313.65m`, `charged=5.2278 h`, `1.0000×` ratio, `peak_allocated=11.3431 GB dec`). `best_epoch=4` (`ckpt` panel: `selection_min_dcf=0.05453`, `blended_min_dcf=0.12794`, `macro4=0.06841`, `clean=0.03703`, `C11_proxy=0.25789`, `dac=0.01754`, `mimi=0.36667`, FIR `[0,0,0,218,245,219,243,234]`). `best_model.pt` == `epoch_04.pt` (`sha256="fb3f63c478f3c2894e282f21653dc106859895f56beb7aa36553b67c5a1d5650"`). W&B dir: `<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step4/v15-step4-nes2net-full/wandb/offline-run-20261204_091719-5cfj7uph`.
-- **Live GPU Quotas (`2026-12-04T15:38:06Z`):**
-  - **`<KAGGLE_ACCOUNT_ALT>`:** `used=40.21 h` (`144773.272 s`), `allowed=45.0 h`, **`remaining=4.79 h`** (`3.79 h` usable above `1.00 h` reserve), `reserved=0.0 h`, `pay_to_scale=true`.
+- **Phase:** Step 4 `12k` Dev Evaluation (`<KAGGLE_ACCOUNT_ALT>/v15-step4-dev-eval-12k`) **COMPLETE — `PASS_STEP4_DEV_EVAL`**. Moving to **Step 5 Calibration (`calibrate_v15` CPU) & T4 Runtime Replay (`deploy_bench`)**.
+- **Step 4 12k Dev Eval (`<KAGGLE_ACCOUNT_ALT>/v15-step4-dev-eval-12k`, `wall=6.73m`, `charged=0.1124 h`):** `12,000` finite aligned rows (`scores_sha256` verified). Beat frozen V14 Nes2Net across slices (`overall min_dcf 0.13998 -> 0.13142`, `sel 0.06809 -> 0.06354`, `eer 4.950% -> 4.583%`, `clean 0.04373 -> 0.04087`, `C11_proxy 0.32467 -> 0.29824`, `mimi 0.37841 -> 0.33877`; `cal min_dcf 0.14067 -> 0.13213`, `sel 0.06738 -> 0.06208`, `mimi 0.36588 -> 0.30176`).
+- **Step 4 Checkpoint (`v15-step4-nes2net-full`, `5cfj7uph`):** `best_epoch=4` (`sha256="fb3f63c478f3c2894e282f21653dc106859895f56beb7aa36553b67c5a1d5650"`).
+- **Step 6 Audio Adapter & Pre-Staging:** Added audited `--audio-index` `.tar.bin` shard support + shard quality-feature support to `src/v15/eval_confirm.py` (`V15 STEP 5-6 SMOKE PASSED`); verified `24,000` F1 FLACs (`3.071 GB`) and extracted `8,000` frozen In-the-Wild `16 kHz mono FLAC`s (`0.642 GB`).
+- **Live GPU Quotas (`2026-12-04T15:48:45Z`):**
+  - **`<KAGGLE_ACCOUNT_ALT>`:** `used=40.33 h` (`145177.764 s`), `allowed=45.0 h`, **`remaining=4.67 h`** (`3.67 h` usable above `1.00 h` reserve), `reserved=0.0 h`, `pay_to_scale=true`.
   - **`<ACCOUNT_SLUG>`:** `used=39.17 h` (`141008.827 s`), `allowed=45.0 h`, **`remaining=5.83 h`** (`4.83 h` usable above `1.00 h` reserve), `reserved=0.0 h`, `pay_to_scale=true`.
 
 ## Completed Milestones
