@@ -1037,7 +1037,7 @@ def _parser():
     }.items():
         parser.add_argument(f"--{name}", type=float, default=default)
     for name in ("paired-pcl", "no-jitter-silence", "no-gpu-aug", "multi-dur", "ema-warmup",
-                 "save-resume-state", "cleanup-resume-on-finish"):
+                 "save-val-checkpoints", "save-resume-state", "cleanup-resume-on-finish"):
         parser.add_argument(f"--{name}", action="store_true")
     for name in ("train-table", "train-root-pool-table", "dev-table", "dev-channels-table", "dev-split-json",
                  "rir-bank", "musan-bank"):
@@ -1278,6 +1278,10 @@ def main(argv=None):
                             })
                     if rank == 0:
                         _write_dev_scores(out, epoch, utterances, windows)
+                        if args.save_val_checkpoints:
+                            _save_checkpoint(out / f"epoch_{epoch:02d}.pt", {
+                                **record, "best_epoch": best_epoch, "model_state_dict": trainable_state(model),
+                            })
                 if rank == 0 and epoch == final_epoch:
                     last = out / "last_model.pt"
                     _save_checkpoint(last, {

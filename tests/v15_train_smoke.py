@@ -1308,6 +1308,40 @@ def test_warmup_ema():
     print("PASS WarmupModelEMA computes min(decay, (1+n)/(10+n)) warmup and persists num_updates")
 
 
+def test_save_val_checkpoints(root):
+    root.mkdir()
+    parser = train._parser()
+    assert not parser.parse_args([]).save_val_checkpoints
+    assert parser.parse_args(["--save-val-checkpoints"]).save_val_checkpoints
+    _training_fixture(root)
+    out = root / "out"
+    with patch("transformers.AutoModel.from_pretrained", side_effect=_tiny_backbone):
+        result = train.main([
+            "--arch", "nes2net_x", "--mode", "lora", "--lora-r", "4",
+            "--epochs", "1", "--batch-size", "4", "--eval-batch-size", "4",
+            "--num-workers", "0", "--spoof-per-epoch", "8", "--pilot-subset-frac", "1.0",
+            "--paired-pcl", "--val-epochs", "1", "--save-val-checkpoints",
+            "--train-table", str(root / "train.parquet"), "--dev-table", str(root / "dev.parquet"),
+            "--dev-channels-table", str(root / "channels.parquet"), "--dev-split-json", str(root / "splits.json"),
+            "--corrupt-root-list", str(root / "excluded_sources.json"),
+            "--train-codec-table", str(root / "treatment.parquet"), "--arm-policy", "v15_treatment",
+            "--exp-id", "v15-smoke-save-val-ckpt", "--out-dir", str(out), "--device", "cpu",
+        ])
+    assert result["run_status"] == "completed"
+    epoch_ckpt = out / "epoch_01.pt"
+    assert epoch_ckpt.is_file()
+    saved = torch.load(epoch_ckpt, map_location="cpu", weights_only=True)
+    assert saved["epoch"] == 1 and saved["best_epoch"] == 1 and saved["ema_applied"]
+    with patch("transformers.AutoModel.from_pretrained", side_effect=_tiny_backbone):
+        fresh = build_detector(arch=saved["arch"], backbone_name=saved["backbone"],
+                               mode=saved["mode"], lora_r=saved["lora_r"])
+        load_trainable_state(fresh, saved["model_state_dict"])
+    complete = _read_json(out / "complete.json")
+    assert "production/epoch_01.pt" in complete["hashes"]
+    assert complete["hashes"]["production/epoch_01.pt"] == train.sha256_file(epoch_ckpt)
+    print("PASS --save-val-checkpoints persists epoch_XX.pt, reloads strictly, and hashes into complete.json")
+
+
 def main():
     torch.set_num_threads(2)
     with tempfile.TemporaryDirectory(dir=SMOKE_ROOT, prefix="v15-train-smoke-") as temporary:
@@ -1331,6 +1365,7 @@ def main():
         test_eval_dev_resolves_input_root(root / "eval_resolve")
         test_deploy_bench_resolves_input_root(root / "deploy_resolve")
         test_warmup_ema()
+        test_save_val_checkpoints(root / "save_val")
     print("V15 TRAIN SMOKE PASSED")
 
 
