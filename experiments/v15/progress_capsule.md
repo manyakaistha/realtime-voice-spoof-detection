@@ -1,9 +1,10 @@
 # V15 Experiment Progress Capsule
 
-Updated: 2026-12-04T14:42:10+05:30
+Updated: 2026-12-04T14:46:00+05:30
 
 ## Current Status
-- **Phase:** Step 3 (`rev1`) **COMPLETE — `GO`**. **ALL PRE-STEP-4 CONDITIONS RESOLVED — READY FOR STEP 4 LAUNCH APPROVAL.**
+- **Phase:** Step 3 (`rev1`) **COMPLETE — `GO`**. **Step 4 IN PROGRESS (`<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full` pushed, initial status `QUEUED`).**
+- **Live Kaggle Job (`<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full`):** Pushed at `2026-12-04T09:15Z` (`14:45 IST`), URL `https://www.kaggle.com/code/<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full`, `version=1`, `2×T4 DDP`, `planned_cap_hours=5.80`, `--max-wall-minutes 335`, `payload_sha256="ca3f7c722baac3ad63e9a02d03ddf96ac5c84050201b063f92bded5e08885346"`, pre-push quota `remaining=10.01 h` (`time_reserved_raw=0.0`).
 - **Pre-Step-4 Audit (`experiments/v15/audits/pre_step4_hydrogen_mkjio_audit.md`):** Hydrogen (`mk-jio` / `gemini-4-hydrogen-high`) returned **`VERDICT: CONDITIONAL GO`**; all conditions are resolved:
   - BLOCKER #1 & #2 & LOW #7: Resolved in locked 8-dataset mount spec, explicit CLI flags, and `include_ckpts=True` download spec below.
   - BLOCKER #3: Resolved — both `<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full` (v1) and `<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full-priority` (v1) built, verified (`status="verified"`, exact parity & `pool_sha`), and uploaded privately (`isPrivate=true`, `status="ready"`).
