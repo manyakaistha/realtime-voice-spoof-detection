@@ -1,15 +1,13 @@
 # V15 Experiment Progress Capsule
 
-Updated: 2026-12-04T14:46:00+05:30
+Updated: 2026-12-04T21:09:00+05:30
 
 ## Current Status
-- **Phase:** Step 3 (`rev1`) **COMPLETE — `GO`**. **Step 4 IN PROGRESS (`<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full` pushed, initial status `QUEUED`).**
-- **Live Kaggle Job (`<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full`):** Pushed at `2026-12-04T09:15Z` (`14:45 IST`), URL `https://www.kaggle.com/code/<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full`, `version=1`, `2×T4 DDP`, `planned_cap_hours=5.80`, `--max-wall-minutes 335`, `payload_sha256="ca3f7c722baac3ad63e9a02d03ddf96ac5c84050201b063f92bded5e08885346"`, pre-push quota `remaining=10.01 h` (`time_reserved_raw=0.0`).
-- **Pre-Step-4 Audit (`experiments/v15/audits/pre_step4_hydrogen_mkjio_audit.md`):** Hydrogen (`mk-jio` / `gemini-4-hydrogen-high`) returned **`VERDICT: CONDITIONAL GO`**; all conditions are resolved:
-  - BLOCKER #1 & #2 & LOW #7: Resolved in locked 8-dataset mount spec, explicit CLI flags, and `include_ckpts=True` download spec below.
-  - BLOCKER #3: Resolved — both `<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full` (v1) and `<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full-priority` (v1) built, verified (`status="verified"`, exact parity & `pool_sha`), and uploaded privately (`isPrivate=true`, `status="ready"`).
-  - HIGH #4: Fixed mid-epoch `--max-wall-minutes` exit in `src/v15/train.py` so clean epoch-boundary `resume_state.pt` is preserved; verified via `tests/v15_train_smoke.py` (`V15 TRAIN SMOKE PASSED`).
-  - MEDIUM #5 & #6: Runtime projection corrected (`293.4m / 4.89 h` script time) and Step 0 verification side-effects cleaned.
+- **Phase:** Step 4 (`<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full`) **COMPLETE — `PASS_STEP4_TRAIN`**. Moving to **Step 4 12k Dev Evaluation (`<KAGGLE_ACCOUNT_ALT>/v15-step4-dev-eval-12k`)** and **Step 5 Calibration/Fusion**.
+- **Step 4 Verified Deliverable (`<KAGGLE_ACCOUNT_ALT>/v15-step4-nes2net-full`, `5cfj7uph`):** Completed all `8` epochs (`5,999` optimizer steps, `io_error_count=0`, `wall=313.65m`, `charged=5.2278 h`, `1.0000×` ratio, `peak_allocated=11.3431 GB dec`). `best_epoch=4` (`ckpt` panel: `selection_min_dcf=0.05453`, `blended_min_dcf=0.12794`, `macro4=0.06841`, `clean=0.03703`, `C11_proxy=0.25789`, `dac=0.01754`, `mimi=0.36667`, FIR `[0,0,0,218,245,219,243,234]`). `best_model.pt` == `epoch_04.pt` (`sha256="fb3f63c478f3c2894e282f21653dc106859895f56beb7aa36553b67c5a1d5650"`). W&B dir: `<EXTERNAL_VOLUME> volume/v15/kaggle_downloads/step4/v15-step4-nes2net-full/wandb/offline-run-20261204_091719-5cfj7uph`.
+- **Live GPU Quotas (`2026-12-04T15:38:06Z`):**
+  - **`<KAGGLE_ACCOUNT_ALT>`:** `used=40.21 h` (`144773.272 s`), `allowed=45.0 h`, **`remaining=4.79 h`** (`3.79 h` usable above `1.00 h` reserve), `reserved=0.0 h`, `pay_to_scale=true`.
+  - **`<ACCOUNT_SLUG>`:** `used=39.17 h` (`141008.827 s`), `allowed=45.0 h`, **`remaining=5.83 h`** (`4.83 h` usable above `1.00 h` reserve), `reserved=0.0 h`, `pay_to_scale=true`.
 
 ## Completed Milestones
 1. **Steps 0–2b:** Baseline V14 verification, `codec_bank_dev_12k` build/verify, `25pct` (`9,398` rows `C01–C10`) & `25pct-priority` (`9,398` rows `C04/C07/C08/C10`) pilot banks, local full `C01–C10` train bank `<EXTERNAL_VOLUME> volume/v15/codec_bank_train_full_c01_c10` (`37,594` rows = `18,797` BF + `18,797` spoof, `verify_report.json` `"status": "verified"`, `files_verified=10`, `0` `C11_proxy`), and local full priority train bank `<EXTERNAL_VOLUME> volume/v15/codec_bank_train_full_priority_c04_c07_c08_c10` (`37,594` rows = `18,797` BF + `18,797` spoof, `C04/C07/C08/C10` only, `verify_report.json` `"status": "verified"`, `files_verified=10`).
