@@ -57,6 +57,32 @@ BANK_WEIGHTS = {
 }
 
 
+_SKIP_WALK_DIRS = frozenset({
+    ".cache", "__pycache__", "wandb", ".git", "audio", "flac",
+    "flac_T", "flac_D", "flac_E", "ASVspoof2019_LA_eval", "ASVspoof2019_LA_dev", "ASVspoof2019_LA_train",
+})
+
+
+def _iter_mount_roots(base: Path) -> list[Path]:
+    """Return candidate dataset/work directories under ``base`` without traversing deep audio folders."""
+    roots = [base]
+    if not base.is_dir():
+        return roots
+    for child in sorted(base.iterdir()):
+        if not child.is_dir() or child.name in _SKIP_WALK_DIRS or child.name.startswith("."):
+            continue
+        if child.name == "datasets":
+            for owner in sorted(child.iterdir()):
+                if not owner.is_dir() or owner.name.startswith("."):
+                    continue
+                for slug in sorted(owner.iterdir()):
+                    if slug.is_dir() and not slug.name.startswith("."):
+                        roots.append(slug)
+        else:
+            roots.append(child)
+    return roots
+
+
 def discover_input_file(explicit: str | Path | None, names: tuple[str, ...], input_root: str | Path = "/kaggle/input") -> Path | None:
     if explicit is not None and str(explicit).strip():
         p = Path(explicit)
@@ -69,14 +95,15 @@ def discover_input_file(explicit: str | Path | None, names: tuple[str, ...], inp
     for base in roots:
         if not base.exists():
             continue
-        for name in names:
-            direct = base / name
-            if direct.is_file():
-                return direct.resolve()
+        for mroot in _iter_mount_roots(base):
+            for name in names:
+                for sub in (mroot / name, mroot / "production" / name):
+                    if sub.is_file():
+                        return sub.resolve()
         base_depth = len(base.resolve().parts)
         for cur, dirs, files in os.walk(base, followlinks=True):
-            dirs[:] = [d for d in dirs if d not in (".cache", "__pycache__", "wandb", ".git")]
-            if len(Path(cur).resolve().parts) - base_depth > 4:
+            dirs[:] = [d for d in dirs if d not in _SKIP_WALK_DIRS]
+            if len(Path(cur).resolve().parts) - base_depth > 5:
                 dirs[:] = []
             fset = set(files)
             for name in names:
@@ -103,10 +130,17 @@ def discover_dir_with_anchor(
     for base in (Path(input_root), REPO_ROOT):
         if not base.is_dir():
             continue
+        for mroot in _iter_mount_roots(base):
+            for sub in (mroot, mroot / "ASVspoof2019_LA_cm_protocols", mroot / "production"):
+                if (sub / anchor_file).is_file():
+                    out = sub.resolve()
+                    for _ in range(max(0, parent_levels - 1)):
+                        out = out.parent
+                    return out
         base_depth = len(base.resolve().parts)
         for cur, dirs, files in os.walk(base, followlinks=True):
-            dirs[:] = [d for d in dirs if d not in (".cache", "__pycache__", "wandb", ".git")]
-            if len(Path(cur).resolve().parts) - base_depth > 5:
+            dirs[:] = [d for d in dirs if d not in _SKIP_WALK_DIRS]
+            if len(Path(cur).resolve().parts) - base_depth > 6:
                 dirs[:] = []
             if anchor_file in files:
                 out = Path(cur).resolve()
@@ -171,12 +205,27 @@ def load_asvspoof5_train_roots(index_path: Path, flac_dir: Path) -> pd.DataFrame
 
 def _parse_dfadd_meta(audio_name: str, label_raw: Any) -> tuple[str, str, int]:
     name = str(audio_name).strip()
-    lbl = 1 if int(label_raw) == 1 else 0
-    m_vctk = re.search(r"(p\d{3,4})_\d+", name)
-    spk = m_vctk.group(1) if m_vctk else name.split("_")[0]
+    lbl_tok = str(label_raw).strip().lower()
+    if lbl_tok in {"0", "bonafide", "bona_fide", "bona-fide", "real"}:
+        lbl = 0
+    elif lbl_tok in {"1", "spoof", "spoofed", "fake"}:
+        lbl = 1
+    else:
+        raise ValueError(f"Unsupported DFADD label {label_raw!r} for {audio_name!r}")
+
+    stem = Path(name).stem
+    m_vctk = re.search(r"(p\d{3,4})_\d+", stem)
+    spk = m_vctk.group(1) if m_vctk else stem.split("_")[0]
     if lbl == 0:
-        return f"dfadd_bf", f"dfadd:{spk}", 0
-    gen = name.split("_")[0] if "_" in name else "dfadd_spoof"
+        return "dfadd_bf", f"dfadd:{spk}", 0
+
+    m_suffix = re.match(r"^p\d{3,4}_\d+_(.+)$", stem)
+    if m_suffix:
+        gen = m_suffix.group(1)
+    elif m_vctk and m_vctk.start() > 0:
+        gen = stem[: m_vctk.start()].rstrip("_-") or "dfadd_spoof"
+    else:
+        gen = stem.split("_")[0] if "_" in stem else "dfadd_spoof"
     return f"dfadd:{gen}", f"dfadd:{spk}", 1
 
 
@@ -205,6 +254,7 @@ def prepare_dfadd_local_cache(
             raise ValueError(f"No train-*.parquet shards found in {dfadd_dir}; found {bad_splits[:5]}")
 
         candidates: list[tuple[int, int, int, str, int, str, str, str]] = []
+        skipped_non_train = 0
         for f_idx, pq_path in enumerate(train_pqs):
             pf = pq.ParquetFile(pq_path)
             for rg_idx in range(pf.metadata.num_row_groups):
@@ -214,7 +264,8 @@ def prepare_dfadd_local_cache(
                 labels = tbl["label"]
                 for row_in_rg, (aname, sp, lbl_raw) in enumerate(zip(names, splits, labels)):
                     if str(sp).strip().lower() != "train":
-                        raise ValueError(f"DFADD split leakage: {pq_path.name} rg={rg_idx} has split={sp!r}")
+                        skipped_non_train += 1
+                        continue
                     if is_banned_generator(aname):
                         continue
                     atk, spk, lbl = _parse_dfadd_meta(aname, lbl_raw)
@@ -303,8 +354,23 @@ def prepare_dfadd_local_cache(
 
         df_out = pd.DataFrame(rows).sort_values(["utt_id"]).reset_index(drop=True)
         df_out.to_parquet(idx_path, index=False)
-        atomic_write_json(ready_path, {"rows": int(len(df_out)), "n_bf": int((df_out["label"] == 0).sum()), "n_spoof": int((df_out["label"] == 1).sum())})
-        print(f"[DFADD] packed {len(df_out)} clips (BF={(df_out['label']==0).sum()}, Spoof={(df_out['label']==1).sum()}) -> {cache_dir}", flush=True)
+        gen_counts = df_out["attack_id"].value_counts().to_dict() if not df_out.empty else {}
+        atomic_write_json(
+            ready_path,
+            {
+                "rows": int(len(df_out)),
+                "n_bf": int((df_out["label"] == 0).sum()),
+                "n_spoof": int((df_out["label"] == 1).sum()),
+                "skipped_non_train": int(skipped_non_train),
+                "generators": gen_counts,
+            },
+        )
+        print(
+            f"[DFADD] packed {len(df_out)} clips (BF={(df_out['label']==0).sum()}, "
+            f"Spoof={(df_out['label']==1).sum()}, skipped_non_train={skipped_non_train}, "
+            f"generators={sorted(gen_counts)}) -> {cache_dir}",
+            flush=True,
+        )
 
     if world_size > 1 and dist.is_initialized():
         dist.barrier()
@@ -313,11 +379,15 @@ def prepare_dfadd_local_cache(
 
 def load_asv19_la_train(la_root: Path, *, has_dfadd_bf: bool = False) -> pd.DataFrame:
     la_root = Path(la_root).resolve()
-    proto = next(la_root.rglob("ASVspoof2019.LA.cm.train.trn.txt"), None)
-    if proto is None:
+    proto = la_root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.train.trn.txt"
+    if not proto.is_file():
+        proto = next(la_root.rglob("ASVspoof2019.LA.cm.train.trn.txt"), None)
+    if proto is None or not Path(proto).is_file():
         raise FileNotFoundError(f"Missing ASVspoof2019.LA.cm.train.trn.txt under {la_root}")
-    flac_dir = next((p for p in la_root.rglob("ASVspoof2019_LA_train") if (p / "flac").is_dir()), None)
-    if flac_dir is None:
+    flac_dir = la_root / "ASVspoof2019_LA_train"
+    if not (flac_dir / "flac").is_dir():
+        flac_dir = next((p for p in la_root.rglob("ASVspoof2019_LA_train") if (p / "flac").is_dir()), None)
+    if flac_dir is None or not (flac_dir / "flac").is_dir():
         raise FileNotFoundError(f"Missing ASVspoof2019_LA_train/flac under {la_root}")
     flac_dir = flac_dir / "flac"
 

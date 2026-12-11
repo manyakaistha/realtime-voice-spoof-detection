@@ -23,6 +23,7 @@ from src.v16.data_loader import (
     V16SingleTransformGpuAug,
     V16StratifiedViewSampler,
     V16TrainDataset,
+    _parse_dfadd_meta,
     run_gate_a_leakage_audit,
 )
 from src.v16.deploy_bench import run_v16_deploy_benchmark
@@ -138,6 +139,11 @@ def test_gate_a_leakage_fail_closed():
     ml_idx = bad_gen.index[bad_gen["corpus"] == "mlaad_en"][0]
     bad_gen.loc[ml_idx, "attack_id"] = "mlaad:xtts_v2"
     _assert_raises(RuntimeError, r"GATE A FAIL.*banned generator", lambda: run_gate_a_leakage_audit([bad_gen]))
+
+    assert _parse_dfadd_meta("p236_274_GradTTS.flac", "spoofed") == ("dfadd:GradTTS", "dfadd:p236", 1)
+    assert _parse_dfadd_meta("p236_274.flac", "bonafide") == ("dfadd_bf", "dfadd:p236", 0)
+    assert _parse_dfadd_meta("GradTTS_p236_274.flac", 1) == ("dfadd:GradTTS", "dfadd:p236", 1)
+    _assert_raises(ValueError, r"Unsupported DFADD label", lambda: _parse_dfadd_meta("x.flac", "unknown"))
 
 
 def test_stratified_view_sampler_quotas():

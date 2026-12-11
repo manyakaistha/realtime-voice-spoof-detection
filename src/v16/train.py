@@ -46,6 +46,7 @@ from .data_loader import (
     V16SingleTransformGpuAug,
     V16StratifiedViewSampler,
     V16TrainDataset,
+    _iter_mount_roots,
     discover_dir_with_anchor,
     discover_input_file,
     load_asv19_la_train,
@@ -235,16 +236,20 @@ def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd
                 if p.is_dir():
                     found_banks[btag] = p.resolve()
         skip_tokens = (".nc-", "dev", "25pct", "pilot", "smoke")
+        seen_dirs: set[Path] = set()
         for base in (Path(args.input_root), V15_SCRATCH_ROOT, Path("<EXTERNAL_VOLUME> volume/v16/banks")):
             if not base.is_dir():
                 continue
-            for vr in sorted(base.rglob("verify_report.json")):
-                rel_s = vr.relative_to(base).as_posix().lower()
-                if any(tok in rel_s for tok in skip_tokens) or any(tok in vr.parent.name.lower() for tok in skip_tokens):
+            for mroot in _iter_mount_roots(base):
+                bdir = mroot.resolve()
+                if bdir in seen_dirs:
                     continue
-                bdir = vr.parent.resolve()
+                seen_dirs.add(bdir)
+                if any(tok in bdir.name.lower() for tok in skip_tokens):
+                    continue
+                vr = bdir / "verify_report.json"
                 pq_p = bdir / "train_codec_shards.parquet"
-                if not pq_p.is_file():
+                if not (vr.is_file() and pq_p.is_file()):
                     continue
                 fams = set(pd.read_parquet(pq_p, columns=["codec_family"])["codec_family"].astype(str).unique())
                 if "C01" in fams and "C10" in fams:
