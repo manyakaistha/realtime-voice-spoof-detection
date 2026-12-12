@@ -377,6 +377,31 @@ def prepare_dfadd_local_cache(
     return pd.read_parquet(idx_path)
 
 
+def load_dfadd_ext_bank(dfadd_bank_dir: Path) -> pd.DataFrame:
+    dfadd_bank_dir = Path(dfadd_bank_dir).resolve()
+    _verify_bank_report(dfadd_bank_dir, "v16-ext-dfadd-train")
+    pq_path = dfadd_bank_dir / "ext_dfadd_shards.parquet"
+    df = pd.read_parquet(pq_path).copy()
+    if df["attack_id"].map(is_banned_generator).any():
+        bad = df.loc[df["attack_id"].map(is_banned_generator), "attack_id"].unique().tolist()
+        raise ValueError(f"Banned generator found in DFADD bank: {bad[:5]}")
+    if df["codec_family"].astype(str).isin(BANNED_TRAIN_CODECS).any():
+        raise ValueError("Banned codec found in DFADD bank")
+    df["utt_id"] = df["utt_id"].astype(str)
+    df["speaker_id"] = df["speaker_id"].astype(str)
+    df["attack_id"] = df["attack_id"].astype(str)
+    df["label"] = df["label"].astype(int)
+    df["shard_path"] = [str(_resolve_bank_shard_path(sp, dfadd_bank_dir)) for sp in df["shard_path"]]
+    df["path"] = ""
+    df["corpus"] = "dfadd"
+    df["bank_tag"] = "clean_root"
+    if "raw_utt_id" not in df.columns:
+        df["raw_utt_id"] = df["utt_id"].astype(str)
+    if "raw_speaker_id" not in df.columns:
+        df["raw_speaker_id"] = df["speaker_id"].astype(str).map(lambda s: s.split(":", 1)[1] if ":" in s else s)
+    return df
+
+
 def load_asv19_la_train(la_root: Path, *, has_dfadd_bf: bool = False) -> pd.DataFrame:
     la_root = Path(la_root).resolve()
     proto = la_root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.train.trn.txt"

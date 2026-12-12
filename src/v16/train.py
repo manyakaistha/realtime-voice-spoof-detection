@@ -51,6 +51,7 @@ from .data_loader import (
     discover_input_file,
     load_asv19_la_train,
     load_asvspoof5_train_roots,
+    load_dfadd_ext_bank,
     load_mlaad_ext_bank,
     load_verified_codec_bank,
     prepare_dfadd_local_cache,
@@ -182,24 +183,31 @@ def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd
     frames.append(asv5_df)
     sources_meta["asv5"] = {"rows": len(asv5_df), "path": str(idx_path)}
 
-    # 2. DFADD
+    # 2. DFADD (prefer fast pre-packed tar-shard bank; fall back to raw Parquets only if bank absent)
     has_dfadd_bf = False
     if not args.skip_dfadd:
-        dfadd_dir = discover_dir_with_anchor(args.dfadd_dir, "train-00000-of-00043.parquet", args.input_root, parent_levels=1)
-        if dfadd_dir is not None:
-            dfadd_df = prepare_dfadd_local_cache(
-                dfadd_dir,
-                cache_dir=Path(args.dfadd_cache_dir),
-                target_per_class=args.dfadd_per_class,
-                rank=rank,
-                world_size=world_size,
-                seed=args.seed,
-            )
+        dfadd_bank_dir = discover_dir_with_anchor(args.dfadd_dir, "ext_dfadd_shards.parquet", args.input_root, parent_levels=1)
+        if dfadd_bank_dir is not None:
+            dfadd_df = load_dfadd_ext_bank(dfadd_bank_dir)
             frames.append(dfadd_df)
             has_dfadd_bf = bool((dfadd_df["label"] == 0).any())
-            sources_meta["dfadd"] = {"rows": len(dfadd_df), "dir": str(dfadd_dir)}
-        elif args.require_all_corpora:
-            raise FileNotFoundError(f"Missing DFADD dataset under {args.input_root}")
+            sources_meta["dfadd"] = {"rows": len(dfadd_df), "dir": str(dfadd_bank_dir), "mode": "prebuilt_bank"}
+        else:
+            dfadd_dir = discover_dir_with_anchor(args.dfadd_dir, "train-00000-of-00043.parquet", args.input_root, parent_levels=1)
+            if dfadd_dir is not None:
+                dfadd_df = prepare_dfadd_local_cache(
+                    dfadd_dir,
+                    cache_dir=Path(args.dfadd_cache_dir),
+                    target_per_class=args.dfadd_per_class,
+                    rank=rank,
+                    world_size=world_size,
+                    seed=args.seed,
+                )
+                frames.append(dfadd_df)
+                has_dfadd_bf = bool((dfadd_df["label"] == 0).any())
+                sources_meta["dfadd"] = {"rows": len(dfadd_df), "dir": str(dfadd_dir), "mode": "raw_parquet_cache"}
+            elif args.require_all_corpora:
+                raise FileNotFoundError(f"Missing DFADD dataset under {args.input_root}")
 
     # 3. ASVspoof 2019 LA
     if not args.skip_asv19:

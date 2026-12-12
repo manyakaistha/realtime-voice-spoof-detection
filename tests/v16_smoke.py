@@ -24,6 +24,7 @@ from src.v16.data_loader import (
     V16StratifiedViewSampler,
     V16TrainDataset,
     _parse_dfadd_meta,
+    load_dfadd_ext_bank,
     run_gate_a_leakage_audit,
 )
 from src.v16.deploy_bench import run_v16_deploy_benchmark
@@ -144,6 +145,54 @@ def test_gate_a_leakage_fail_closed():
     assert _parse_dfadd_meta("p236_274.flac", "bonafide") == ("dfadd_bf", "dfadd:p236", 0)
     assert _parse_dfadd_meta("GradTTS_p236_274.flac", 1) == ("dfadd:GradTTS", "dfadd:p236", 1)
     _assert_raises(ValueError, r"Unsupported DFADD label", lambda: _parse_dfadd_meta("x.flac", "unknown"))
+
+    with tempfile.TemporaryDirectory(prefix="v16_dfadd_unit_") as td:
+        import io as _io
+        bdir = Path(td) / "bank"
+        bdir.mkdir()
+        writer = TarShardWriter(bdir / "shards", "ext_dfadd", base_dir=bdir)
+        rows = []
+        try:
+            for k in range(4):
+                w = (0.1 * np.sin(2.0 * math.pi * (220 + 20 * k) * np.arange(SAMPLE_RATE) / SAMPLE_RATE)).astype(np.float32)
+                buf = _io.BytesIO()
+                sf.write(buf, w, SAMPLE_RATE, format="FLAC", subtype="PCM_16")
+                blob = buf.getvalue()
+                sp, off, blen = writer.add_bytes(f"u_{k}.flac", blob)
+                lbl = k % 2
+                rows.append({
+                    "utt_id": f"dfadd:p236_{k}" if lbl == 0 else f"dfadd:p236_{k}_GradTTS.flac",
+                    "speaker_id": "dfadd:p236",
+                    "label": lbl,
+                    "attack_id": "dfadd_bf" if lbl == 0 else "dfadd:GradTTS",
+                    "corpus": "dfadd",
+                    "bank_tag": "clean_root",
+                    "codec_family": "clean",
+                    "codec_q": 0,
+                    "shard_path": sp,
+                    "byte_offset": off,
+                    "byte_length": blen,
+                    "num_frames": SAMPLE_RATE,
+                    "sample_rate": SAMPLE_RATE,
+                    "duration_sec": 1.0,
+                    "raw_utt_id": f"p236_{k}.flac",
+                    "raw_speaker_id": "p236",
+                })
+        finally:
+            writer.close()
+        pd.DataFrame(rows).to_parquet(bdir / "ext_dfadd_shards.parquet", index=False)
+        (bdir / "verify_report.json").write_text(json.dumps({"status": "verified", "banned_codecs": 0, "sealed_overlap": 0}))
+        loaded_df = load_dfadd_ext_bank(bdir)
+        assert len(loaded_df) == 4
+        assert (loaded_df["corpus"] == "dfadd").all()
+        assert all(Path(p).is_file() for p in loaded_df["shard_path"])
+        # Also test flat Kaggle *.tar.bin resolution
+        bin_path = bdir / "ext_dfadd_000.tar.bin"
+        (bdir / "shards" / "ext_dfadd_000.tar").rename(bin_path)
+        loaded_flat = load_dfadd_ext_bank(bdir)
+        assert all(Path(p) == bin_path.resolve() for p in loaded_flat["shard_path"])
+        ga = run_gate_a_leakage_audit([loaded_flat])
+        assert ga["gate_a"] == "PASS"
 
 
 def test_stratified_view_sampler_quotas():
