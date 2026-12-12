@@ -551,7 +551,7 @@ def main(argv=None) -> dict:
                 mask = batch["mask"].to(device, non_blocking=True)
                 labels = batch["label"].to(device, non_blocking=True)
                 view_code = batch["view_code"].to(device, non_blocking=True)
-                has_pair = batch["has_pair"].to(device, non_blocking=True)
+                has_pair_cpu = batch["has_pair"]
 
                 aug_wave, batch_aug = gpu_aug(wave, view_code)
                 for k, v in batch_aug.items():
@@ -561,11 +561,13 @@ def main(argv=None) -> dict:
                 ctx = ddp_model.no_sync() if (world_size > 1 and not is_accum_boundary) else torch.enable_grad()
                 with ctx:
                     bsz_local = aug_wave.shape[0]
-                    if has_pair.any():
-                        paired_idx = torch.nonzero(has_pair, as_tuple=False).flatten()
-                        single_idx = torch.nonzero(~has_pair, as_tuple=False).flatten()
-                        pw = batch["pair_wave"][paired_idx].to(device, non_blocking=True)
-                        pm = batch["pair_mask"][paired_idx].to(device, non_blocking=True)
+                    if has_pair_cpu.any():
+                        paired_idx_cpu = torch.nonzero(has_pair_cpu, as_tuple=False).flatten()
+                        single_idx_cpu = torch.nonzero(~has_pair_cpu, as_tuple=False).flatten()
+                        paired_idx = paired_idx_cpu.to(device, non_blocking=True)
+                        single_idx = single_idx_cpu.to(device, non_blocking=True)
+                        pw = batch["pair_wave"][paired_idx_cpu].to(device, non_blocking=True)
+                        pm = batch["pair_mask"][paired_idx_cpu].to(device, non_blocking=True)
                         cat_wave = torch.cat((aug_wave, pw), dim=0)
                         cat_mask = torch.cat((mask, pm), dim=0)
                         with torch.amp.autocast("cuda", dtype=torch.float16, enabled=(device.type == "cuda")):
