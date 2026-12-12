@@ -326,6 +326,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--label-smoothing", type=float, default=0.0)
     p.add_argument("--mil-weight", type=float, default=0.20)
     p.add_argument("--pcl-kl-weight", type=float, default=0.0)
+    p.add_argument("--pcl-cos-weight", type=float, default=0.0)
     p.add_argument("--paired-kl-frac", type=float, default=0.0)
     p.add_argument("--view-probs", default="0.40,0.25,0.35")
     p.add_argument("--musan-snr-min", type=float, default=10.0)
@@ -492,7 +493,7 @@ def main(argv=None) -> dict:
             label_smoothing=args.label_smoothing,
             mil_weight=args.mil_weight,
             pcl_kl_weight=args.pcl_kl_weight,
-            pcl_cos_weight=0.0,
+            pcl_cos_weight=args.pcl_cos_weight,
         )
         scaler = torch.amp.GradScaler("cuda", enabled=(device.type == "cuda"))
 
