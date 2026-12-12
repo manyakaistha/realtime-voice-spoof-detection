@@ -1,0 +1,2002 @@
+{
+  "candidates": {
+    "hyb_v14a_v16w::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": -6.071428571428572,
+        "A15": 0.7142857142857145
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.001346075050230413,
+        "delta_ci95_low": -0.01476255899272967,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.953,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.14784635879218472,
+        "point_delta_cand_minus_base": -0.006993783303730017
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.00862564221944808,
+        "delta_ci95_low": -0.006474310890289574,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.408,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.11984902309058619,
+        "point_delta_cand_minus_base": 0.001176731793960925
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0486678507992895,
+        "delta": 0.02899644760213147
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.14784635879218472,
+        "cllr": 0.2102774912180608,
+        "cllr_min": 0.17497918073959273,
+        "eer": 0.044849023090586145,
+        "fpr_at_1fnr": 0.18317051509769094,
+        "min_dcf": 0.11984902309058619,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v14a_v16w::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": -6.25,
+        "A15": 0.7142857142857145
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.0006284134847396828,
+        "delta_ci95_low": -0.015416227852243823,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.961,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.1471802841918295,
+        "point_delta_cand_minus_base": -0.007659857904085243
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.009206218785649062,
+        "delta_ci95_low": -0.0058525093192769604,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.363,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.12035968028419188,
+        "point_delta_cand_minus_base": 0.0016873889875666098
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0468028419182949,
+        "delta": 0.027131438721136873
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.1471802841918295,
+        "cllr": 0.21041238916243032,
+        "cllr_min": 0.17587611916203924,
+        "eer": 0.04440497335701599,
+        "fpr_at_1fnr": 0.19293960923623446,
+        "min_dcf": 0.12035968028419188,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v14a_v16w::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": -5.892857142857144,
+        "A15": 0.7142857142857145
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.0015382391724676698,
+        "delta_ci95_low": -0.014576733011797238,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.944,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.1480683836589698,
+        "point_delta_cand_minus_base": -0.006771758436944941
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.008599773678852207,
+        "delta_ci95_low": -0.0064848116349179065,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.415,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.11984902309058619,
+        "point_delta_cand_minus_base": 0.001176731793960925
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0486678507992895,
+        "delta": 0.02899644760213147
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.1480683836589698,
+        "cllr": 0.21061779852799173,
+        "cllr_min": 0.17475827978416097,
+        "eer": 0.044849023090586145,
+        "fpr_at_1fnr": 0.1802841918294849,
+        "min_dcf": 0.11984902309058619,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v14w_v16a::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": 2.678571428571419,
+        "A15": 0.17857142857142794
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.008032313731097885,
+        "delta_ci95_low": -0.005222466293602947,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.366,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15597246891651864,
+        "point_delta_cand_minus_base": 0.0011323268206039072
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.014914885775338197,
+        "delta_ci95_low": 0.0005288644651585601,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.02,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1272202486678508,
+        "point_delta_cand_minus_base": 0.008547957371225545
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.03747779751332151,
+        "delta": 0.01780639431616348
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": false,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15597246891651864,
+        "cllr": 0.21961667554414122,
+        "cllr_min": 0.17668596460497552,
+        "eer": 0.044849023090586145,
+        "fpr_at_1fnr": 0.1882770870337478,
+        "min_dcf": 0.1272202486678508,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v14w_v16a::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": 1.7857142857142794,
+        "A15": 0.17857142857142794
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.00703658865665016,
+        "delta_ci95_low": -0.0059520754319858735,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.449,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15528419182948489,
+        "point_delta_cand_minus_base": 0.000444049733570151
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.01399382998212523,
+        "delta_ci95_low": -6.864477880602784e-05,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.026,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.12653197158081703,
+        "point_delta_cand_minus_base": 0.007859680284191761
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.03698934280639436,
+        "delta": 0.017317939609236332
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15528419182948489,
+        "cllr": 0.21907254384042685,
+        "cllr_min": 0.1756405864377496,
+        "eer": 0.04462699822380112,
+        "fpr_at_1fnr": 0.15808170515097691,
+        "min_dcf": 0.12653197158081703,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v14w_v16a::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": 2.857142857142858,
+        "A15": 0.17857142857142794
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.008141792407721622,
+        "delta_ci95_low": -0.005036757155295963,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.339,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15619449378330372,
+        "point_delta_cand_minus_base": 0.0013543516873889827
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.014914885775338197,
+        "delta_ci95_low": 0.00061788391242354,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.02,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1272202486678508,
+        "point_delta_cand_minus_base": 0.008547957371225545
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.03747779751332151,
+        "delta": 0.01780639431616348
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": false,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15619449378330372,
+        "cllr": 0.21986340723001432,
+        "cllr_min": 0.176654258054108,
+        "eer": 0.044849023090586145,
+        "fpr_at_1fnr": 0.1891651865008881,
+        "min_dcf": 0.1272202486678508,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v14w_v16shared::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": 2.678571428571419,
+        "A15": 0.17857142857142794
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.008032313731097885,
+        "delta_ci95_low": -0.005222466293602947,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.366,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15597246891651864,
+        "point_delta_cand_minus_base": 0.0011323268206039072
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.014914885775338197,
+        "delta_ci95_low": 0.0005288644651585601,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.02,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1272202486678508,
+        "point_delta_cand_minus_base": 0.008547957371225545
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.03747779751332151,
+        "delta": 0.01780639431616348
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": false,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15597246891651864,
+        "cllr": 0.21961668026153436,
+        "cllr_min": 0.17668596460497552,
+        "eer": 0.044849023090586145,
+        "fpr_at_1fnr": 0.1882770870337478,
+        "min_dcf": 0.1272202486678508,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v14w_v16shared::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": 1.7857142857142794,
+        "A15": 0.17857142857142794
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.00703658865665016,
+        "delta_ci95_low": -0.0059520754319858735,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.449,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15528419182948489,
+        "point_delta_cand_minus_base": 0.000444049733570151
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.01399382998212523,
+        "delta_ci95_low": -6.864477880602784e-05,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.026,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.12653197158081703,
+        "point_delta_cand_minus_base": 0.007859680284191761
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.03698934280639436,
+        "delta": 0.017317939609236332
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15528419182948489,
+        "cllr": 0.2190618272175271,
+        "cllr_min": 0.17563828795553244,
+        "eer": 0.04462699822380112,
+        "fpr_at_1fnr": 0.15808170515097691,
+        "min_dcf": 0.12653197158081703,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v14w_v16shared::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": 2.857142857142858,
+        "A15": 0.17857142857142794
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.008141792407721622,
+        "delta_ci95_low": -0.005036757155295963,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.339,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15619449378330372,
+        "point_delta_cand_minus_base": 0.0013543516873889827
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.014928896243703107,
+        "delta_ci95_low": 0.00061788391242354,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.02,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1272202486678508,
+        "point_delta_cand_minus_base": 0.008547957371225545
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.03747779751332151,
+        "delta": 0.01780639431616348
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": false,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15619449378330372,
+        "cllr": 0.2198525546387129,
+        "cllr_min": 0.1766508911235286,
+        "eer": 0.044849023090586145,
+        "fpr_at_1fnr": 0.1891651865008881,
+        "min_dcf": 0.1272202486678508,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v16w_v14a_v16n::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": -6.964285714285722,
+        "A15": 0.7142857142857145
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.0004497458512982169,
+        "delta_ci95_low": -0.015846442742100616,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.972,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.14653641207815274,
+        "point_delta_cand_minus_base": -0.008303730017761995
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.007649879183050647,
+        "delta_ci95_low": -0.007110442200175636,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.463,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.11918294849023091,
+        "point_delta_cand_minus_base": 0.0005106571936056431
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.04755772646536416,
+        "delta": 0.02788632326820613
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.14653641207815274,
+        "cllr": 0.20934422131273334,
+        "cllr_min": 0.17305979363965496,
+        "eer": 0.04440497335701599,
+        "fpr_at_1fnr": 0.17828596802841917,
+        "min_dcf": 0.11918294849023091,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v16w_v14a_v16n::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": -7.678571428571434,
+        "A15": 0.7142857142857145
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": -0.0008195756568327365,
+        "delta_ci95_low": -0.017108351915387118,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.984,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.14540408525754883,
+        "point_delta_cand_minus_base": -0.009436056838365903
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.007625185858345656,
+        "delta_ci95_low": -0.00722956377404295,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.485,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.11920515097690942,
+        "point_delta_cand_minus_base": 0.000532859680284159
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.04640319715808175,
+        "delta": 0.02673179396092372
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.14540408525754883,
+        "cllr": 0.208961669903309,
+        "cllr_min": 0.174076183905709,
+        "eer": 0.04329484902309059,
+        "fpr_at_1fnr": 0.1922735346358792,
+        "min_dcf": 0.11920515097690942,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "hyb_v16w_v14a_v16n::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": -6.6071428571428665,
+        "A15": 0.7142857142857145
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.0008413185469098103,
+        "delta_ci95_low": -0.015459215856715516,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.969,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.14698046181172292,
+        "point_delta_cand_minus_base": -0.007859680284191817
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.007646340650095876,
+        "delta_ci95_low": -0.007120934321652816,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.473,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.11896092362344578,
+        "point_delta_cand_minus_base": 0.0002886323268205121
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.04706927175843689,
+        "delta": 0.027397868561278862
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": true,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.14698046181172292,
+        "cllr": 0.20970611222247182,
+        "cllr_min": 0.1729938664550237,
+        "eer": 0.04440497335701599,
+        "fpr_at_1fnr": 0.17850799289520428,
+        "min_dcf": 0.11896092362344578,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_all3bb_diag::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": -0.5357142857142949,
+        "A15": 2.4999999999999996
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.018612837431996262,
+        "delta_ci95_low": -0.004609529293857424,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.12,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.1614564831261101,
+        "point_delta_cand_minus_base": 0.006616341030195372
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.042146185582323664,
+        "delta_ci95_low": 0.015308358647442954,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.14811278863232677,
+        "point_delta_cand_minus_base": 0.029440497335701504
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.08015097690941383,
+        "delta": 0.060479573712255805
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.1614564831261101,
+        "cllr": 0.2271137479751169,
+        "cllr_min": 0.20205788280131975,
+        "eer": 0.05350799289520425,
+        "fpr_at_1fnr": 0.2506660746003552,
+        "min_dcf": 0.14811278863232677,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_all3bb_diag::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": -2.67857142857143,
+        "A15": 1.9642857142857129
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.014680415598186286,
+        "delta_ci95_low": -0.008589546864827227,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.335,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15743783303730016,
+        "point_delta_cand_minus_base": 0.0025976909413854277
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.041154393067676404,
+        "delta_ci95_low": 0.013891678640090393,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1475355239786856,
+        "point_delta_cand_minus_base": 0.02886323268206034
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.07886323268206039,
+        "delta": 0.059191829484902356
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15743783303730016,
+        "cllr": 0.22524158943720374,
+        "cllr_min": 0.20086741984822182,
+        "eer": 0.053730017761989345,
+        "fpr_at_1fnr": 0.25133214920071045,
+        "min_dcf": 0.1475355239786856,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_all3bb_diag::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": -0.5357142857142949,
+        "A15": 2.4999999999999996
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.018612837431996262,
+        "delta_ci95_low": -0.004609529293857424,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.12,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.1614564831261101,
+        "point_delta_cand_minus_base": 0.006616341030195372
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.04214717990226647,
+        "delta_ci95_low": 0.01536666324380281,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.14811278863232677,
+        "point_delta_cand_minus_base": 0.029440497335701504
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.08015097690941383,
+        "delta": 0.060479573712255805
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.1614564831261101,
+        "cllr": 0.22761187696119128,
+        "cllr_min": 0.20230735210010758,
+        "eer": 0.05350799289520425,
+        "fpr_at_1fnr": 0.25510657193605685,
+        "min_dcf": 0.14811278863232677,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_a_h::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": 3.214285714285714,
+        "A15": 1.785714285714285
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.02813196604638091,
+        "delta_ci95_low": 0.003676568203654236,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.003,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.17038188277087032,
+        "point_delta_cand_minus_base": 0.01554174067495559
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.05125527353479572,
+        "delta_ci95_low": 0.023750635363819272,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.156860568383659,
+        "point_delta_cand_minus_base": 0.038188277087033734
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0824156305506217,
+        "delta": 0.06274422735346367
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": false,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.17038188277087032,
+        "cllr": 0.23814602243685218,
+        "cllr_min": 0.20695351669994724,
+        "eer": 0.05550621669626998,
+        "fpr_at_1fnr": 0.205595026642984,
+        "min_dcf": 0.156860568383659,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_a_h::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": 0.17857142857142794,
+        "A15": 1.2499999999999982
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.02439993820288153,
+        "delta_ci95_low": -0.0002857836482110014,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.029,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.16631882770870338,
+        "point_delta_cand_minus_base": 0.011478685612788642
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.0493070845624411,
+        "delta_ci95_low": 0.022509152655823095,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1559946714031972,
+        "point_delta_cand_minus_base": 0.037322380106571934
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0807726465364121,
+        "delta": 0.06110124333925407
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.16631882770870338,
+        "cllr": 0.23566675304515136,
+        "cllr_min": 0.20541616286380993,
+        "eer": 0.05572824156305506,
+        "fpr_at_1fnr": 0.21181172291296627,
+        "min_dcf": 0.1559946714031972,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_a_h::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": 3.392857142857142,
+        "A15": 1.785714285714285
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.028231715017664926,
+        "delta_ci95_low": 0.0036781554366364538,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.004,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.17038188277087032,
+        "point_delta_cand_minus_base": 0.01554174067495559
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.050952209564170674,
+        "delta_ci95_low": 0.023707300660873974,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1568161634103019,
+        "point_delta_cand_minus_base": 0.03814387211367665
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0824156305506217,
+        "delta": 0.06274422735346367
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": false,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.17038188277087032,
+        "cllr": 0.23811116261039966,
+        "cllr_min": 0.20676928163192793,
+        "eer": 0.05550621669626998,
+        "fpr_at_1fnr": 0.20603907637655416,
+        "min_dcf": 0.1568161634103019,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_w_a::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": -4.642857142857149,
+        "A15": 2.3214285714285716
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.00864590650917988,
+        "delta_ci95_low": -0.01171802357310431,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.649,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15288632326820603,
+        "point_delta_cand_minus_base": -0.001953818827708703
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.03295295127808409,
+        "delta_ci95_low": 0.008783232759096817,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1394538188277087,
+        "point_delta_cand_minus_base": 0.02078152753108342
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.07455595026642987,
+        "delta": 0.054884547069271844
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15288632326820603,
+        "cllr": 0.22555179609360107,
+        "cllr_min": 0.20204076186721706,
+        "eer": 0.052619893428063946,
+        "fpr_at_1fnr": 0.2622113676731794,
+        "min_dcf": 0.1394538188277087,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_w_a::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": -8.03571428571429,
+        "A15": 1.785714285714285
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.005479423616324715,
+        "delta_ci95_low": -0.015423137278412265,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.854,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.1494671403197158,
+        "point_delta_cand_minus_base": -0.005373001776198927
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.03172355424738988,
+        "delta_ci95_low": 0.007796657401752327,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.13894316163410306,
+        "point_delta_cand_minus_base": 0.020270870337477792
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0734902309058614,
+        "delta": 0.05381882770870337
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.1494671403197158,
+        "cllr": 0.22395054886563012,
+        "cllr_min": 0.20073852971776457,
+        "eer": 0.05217584369449378,
+        "fpr_at_1fnr": 0.24045293072824156,
+        "min_dcf": 0.13894316163410306,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_w_a::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": -4.642857142857149,
+        "A15": 2.3214285714285716
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.00864590650917988,
+        "delta_ci95_low": -0.01171802357310431,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.649,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15288632326820603,
+        "point_delta_cand_minus_base": -0.001953818827708703
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.032789170041460126,
+        "delta_ci95_low": 0.00880084988470701,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1394760213143872,
+        "point_delta_cand_minus_base": 0.020803730017761923
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.07455595026642987,
+        "delta": 0.054884547069271844
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15288632326820603,
+        "cllr": 0.22609006963664746,
+        "cllr_min": 0.20237089182828238,
+        "eer": 0.052619893428063946,
+        "fpr_at_1fnr": 0.26487566607460034,
+        "min_dcf": 0.1394760213143872,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_w_h::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": -0.357142857142867,
+        "A15": 2.857142857142858
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.02013327898399977,
+        "delta_ci95_low": -0.005245960111813019,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.117,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.16194493783303732,
+        "point_delta_cand_minus_base": 0.007104795737122582
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.04521725110796601,
+        "delta_ci95_low": 0.017208551678235567,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.15068827708703378,
+        "point_delta_cand_minus_base": 0.03201598579040851
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.09595914742451156,
+        "delta": 0.07628774422735353
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.16194493783303732,
+        "cllr": 0.2350256539648597,
+        "cllr_min": 0.2149385579290683,
+        "eer": 0.05772646536412074,
+        "fpr_at_1fnr": 0.30972468916518653,
+        "min_dcf": 0.15068827708703378,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_w_h::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": -1.9642857142857184,
+        "A15": 2.857142857142858
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.018811088270978167,
+        "delta_ci95_low": -0.00589279999456918,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.161,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.16103463587921846,
+        "point_delta_cand_minus_base": 0.006194493783303723
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.046058410056169015,
+        "delta_ci95_low": 0.017856131183475652,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.15155417406749555,
+        "point_delta_cand_minus_base": 0.032881882770870285
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.09551509769094135,
+        "delta": 0.07584369449378332
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.16103463587921846,
+        "cllr": 0.23434220380632742,
+        "cllr_min": 0.21419259780932026,
+        "eer": 0.05706039076376557,
+        "fpr_at_1fnr": 0.2941829484902309,
+        "min_dcf": 0.15155417406749555,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_duo_w_h::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": -0.357142857142867,
+        "A15": 3.035714285714286
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.02088038784697697,
+        "delta_ci95_low": -0.0041269461117235335,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.102,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.16285523978685612,
+        "point_delta_cand_minus_base": 0.008015097690941386
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.04520420964327205,
+        "delta_ci95_low": 0.017208551678235567,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.15068827708703378,
+        "point_delta_cand_minus_base": 0.03201598579040851
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0963587921847247,
+        "delta": 0.07668738898756668
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": false,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.16285523978685612,
+        "cllr": 0.2356301894127985,
+        "cllr_min": 0.2152589262654691,
+        "eer": 0.05772646536412078,
+        "fpr_at_1fnr": 0.30794849023090587,
+        "min_dcf": 0.15068827708703378,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": -4.285714285714293,
+        "A15": 2.3214285714285716
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.009122521626561849,
+        "delta_ci95_low": -0.011114530520898468,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.609,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.1533303730017762,
+        "point_delta_cand_minus_base": -0.0015097690941385244
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.03263934258080067,
+        "delta_ci95_low": 0.008585429018932002,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1394760213143872,
+        "point_delta_cand_minus_base": 0.020803730017761923
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.07455595026642987,
+        "delta": 0.054884547069271844
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.1533303730017762,
+        "cllr": 0.2254536107473757,
+        "cllr_min": 0.20219322297795322,
+        "eer": 0.052397868561278864,
+        "fpr_at_1fnr": 0.26376554174067496,
+        "min_dcf": 0.1394760213143872,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": -7.678571428571434,
+        "A15": 1.785714285714285
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.005814690670081007,
+        "delta_ci95_low": -0.014638316755834038,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.827,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.14991119005328596,
+        "point_delta_cand_minus_base": -0.004928952042628776
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.031203339892278525,
+        "delta_ci95_low": 0.007539136707000014,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.001,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.13832149200710475,
+        "point_delta_cand_minus_base": 0.019649200710479486
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.0734902309058614,
+        "delta": 0.05381882770870337
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.14991119005328596,
+        "cllr": 0.22376766679655288,
+        "cllr_min": 0.2007140244101356,
+        "eer": 0.051731793960923624,
+        "fpr_at_1fnr": 0.24200710479573712,
+        "min_dcf": 0.13832149200710475,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": -4.285714285714293,
+        "A15": 2.3214285714285716
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.009122521626561849,
+        "delta_ci95_low": -0.011114530520898468,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.609,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.1533303730017762,
+        "point_delta_cand_minus_base": -0.0015097690941385244
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.032584935982910464,
+        "delta_ci95_low": 0.00833719870416301,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.13927619893428067,
+        "point_delta_cand_minus_base": 0.020603907637655405
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.07455595026642987,
+        "delta": 0.054884547069271844
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.1533303730017762,
+        "cllr": 0.2259056073757174,
+        "cllr_min": 0.20251936323084857,
+        "eer": 0.052619893428063946,
+        "fpr_at_1fnr": 0.26709591474245115,
+        "min_dcf": 0.13927619893428067,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio_ep6::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": -4.285714285714293,
+        "A15": 1.0714285714285703
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.0068657571327507836,
+        "delta_ci95_low": -0.012473113516474578,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.744,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15157637655417408,
+        "point_delta_cand_minus_base": -0.003263765541740654
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.03539814291539808,
+        "delta_ci95_low": 0.00818644794175324,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1404529307282416,
+        "point_delta_cand_minus_base": 0.021780639431616344
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.07824156305506219,
+        "delta": 0.05857015985790416
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15157637655417408,
+        "cllr": 0.2284230635030256,
+        "cllr_min": 0.20773112106571495,
+        "eer": 0.053730017761989345,
+        "fpr_at_1fnr": 0.29240674955595025,
+        "min_dcf": 0.1404529307282416,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio_ep6::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": -7.142857142857151,
+        "A15": 1.0714285714285703
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.004595409982681575,
+        "delta_ci95_low": -0.015410445502101144,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.882,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.1488676731793961,
+        "point_delta_cand_minus_base": -0.005972468916518647
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.033461578486486274,
+        "delta_ci95_low": 0.008098268363533126,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.14014209591474247,
+        "point_delta_cand_minus_base": 0.021469804618117205
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.07690941385435174,
+        "delta": 0.05723801065719371
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.1488676731793961,
+        "cllr": 0.22682148103808752,
+        "cllr_min": 0.2060060336339322,
+        "eer": 0.0539520426287744,
+        "fpr_at_1fnr": 0.27353463587921845,
+        "min_dcf": 0.14014209591474247,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio_ep6::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": -4.285714285714293,
+        "A15": 1.0714285714285703
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.007078931575262125,
+        "delta_ci95_low": -0.012082948300221403,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.73,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15179840142095916,
+        "point_delta_cand_minus_base": -0.0030417406749555786
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.03539750370010426,
+        "delta_ci95_low": 0.008185825788325028,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.1404529307282416,
+        "point_delta_cand_minus_base": 0.021780639431616344
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.07824156305506219,
+        "delta": 0.05857015985790416
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15179840142095916,
+        "cllr": 0.22883116635695563,
+        "cllr_min": 0.20765719796775883,
+        "eer": 0.053730017761989345,
+        "fpr_at_1fnr": 0.2941829484902309,
+        "min_dcf": 0.1404529307282416,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio_wep4::bosaris_ridge": {
+      "attack_miss_delta_pp": {
+        "A13": -9.464285714285714,
+        "A15": 2.6785714285714275
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.008437942405875453,
+        "delta_ci95_low": -0.014928035344165315,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.761,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15091030195381883,
+        "point_delta_cand_minus_base": -0.003929840142095908
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.03843884233881819,
+        "delta_ci95_low": 0.010098167135020226,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.14391651865008875,
+        "point_delta_cand_minus_base": 0.02524422735346349
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.08317051509769091,
+        "delta": 0.06349911190053288
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15091030195381883,
+        "cllr": 0.222951684878186,
+        "cllr_min": 0.20402401678451376,
+        "eer": 0.053730017761989345,
+        "fpr_at_1fnr": 0.24955595026642985,
+        "min_dcf": 0.14391651865008875,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio_wep4::safe_router": {
+      "attack_miss_delta_pp": {
+        "A13": -11.071428571428577,
+        "A15": 1.9642857142857129
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.005962565986680811,
+        "delta_ci95_low": -0.017763059517212763,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.864,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.14822380106571936,
+        "point_delta_cand_minus_base": -0.006616341030195372
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.03711455846878623,
+        "delta_ci95_low": 0.009568764106818938,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.14271758436944937,
+        "point_delta_cand_minus_base": 0.024045293072824103
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.08361456483126106,
+        "delta": 0.06394316163410303
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": true,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.14822380106571936,
+        "cllr": 0.22177716014056859,
+        "cllr_min": 0.20270621207358266,
+        "eer": 0.05417406749555953,
+        "fpr_at_1fnr": 0.22979573712255771,
+        "min_dcf": 0.14271758436944937,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    },
+    "w1_shared_trio_wep4::temp_prior_cal": {
+      "attack_miss_delta_pp": {
+        "A13": -9.464285714285714,
+        "A15": 2.6785714285714275
+      },
+      "bootstrap_act_dcf": {
+        "delta_ci95_high": 0.008437942405875453,
+        "delta_ci95_low": -0.014928035344165315,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.761,
+        "point_base": 0.15484014209591473,
+        "point_cand": 0.15091030195381883,
+        "point_delta_cand_minus_base": -0.003929840142095908
+      },
+      "bootstrap_min_dcf": {
+        "delta_ci95_high": 0.03850198594648894,
+        "delta_ci95_low": 0.01006584443331059,
+        "n_boot": 1000,
+        "n_discarded": 0,
+        "n_speakers": 585,
+        "n_utterances": 9008,
+        "n_valid_boot": 1000,
+        "p_cand_better": 0.0,
+        "point_base": 0.11867229129662527,
+        "point_cand": 0.14393872113676737,
+        "point_delta_cand_minus_base": 0.0252664298401421
+      },
+      "clean_min_dcf": {
+        "base": 0.01967140319715803,
+        "cand": 0.08317051509769091,
+        "delta": 0.06349911190053288
+      },
+      "gates": {
+        "ALL_DEV_GATES_PASS": false,
+        "a13_miss_nonreg": true,
+        "a15_miss_nonreg": false,
+        "bayes_act_dcf_improved": true,
+        "boot_min_dcf_ci95_ub_below_0": false,
+        "clean_min_dcf_nonreg": false,
+        "cllr_improved": false,
+        "subgroup_110x_all_pass": false
+      },
+      "pooled": {
+        "act_dcf": 0.15091030195381883,
+        "cllr": 0.22303750000406902,
+        "cllr_min": 0.20398117720745446,
+        "eer": 0.053730017761989345,
+        "fpr_at_1fnr": 0.25,
+        "min_dcf": 0.14393872113676737,
+        "n": 9008,
+        "n_bona": 4504,
+        "n_spoof": 4504
+      }
+    }
+  },
+  "v14_control": {
+    "attribution": {
+      "accepted_spoofs": 534,
+      "bf_fa_rate_by_condition": {
+        "C01": 0.0,
+        "C02": 0.0,
+        "C03": 0.0,
+        "C04": 0.0,
+        "C05": 0.0,
+        "C06": 0.0,
+        "C07": 0.017142857142857144,
+        "C08": 0.011428571428571429,
+        "C09": 0.0,
+        "C10": 0.0,
+        "C11_proxy": 0.052941176470588235,
+        "clean": 0.0,
+        "dac": 0.0,
+        "mimi": 0.4235294117647059
+      },
+      "clean_vs_coded_crossings": {
+        "bf_harmful": 86,
+        "bf_reversal": 0,
+        "spoof_harmful": 101,
+        "spoof_reversal": 51
+      },
+      "coded_bf_fa_rate": 0.03818827708703375,
+      "errors_by_condition": {
+        "C01": 27,
+        "C02": 24,
+        "C03": 34,
+        "C04": 28,
+        "C05": 16,
+        "C06": 23,
+        "C07": 33,
+        "C08": 27,
+        "C09": 16,
+        "C10": 25,
+        "C11_proxy": 34,
+        "clean": 242,
+        "dac": 7,
+        "mimi": 84
+      },
+      "rejected_bonafide": 86,
+      "spoof_miss_rate_by_attack": {
+        "A09": 0.01929824561403509,
+        "A10": 0.015789473684210527,
+        "A11": 0.0549645390070922,
+        "A12": 0.030357142857142857,
+        "A13": 0.675,
+        "A14": 0.0,
+        "A15": 0.15535714285714286,
+        "A16": 0.0017857142857142857
+      },
+      "spoof_misses_by_attack": {
+        "A09": 11,
+        "A10": 9,
+        "A11": 31,
+        "A12": 17,
+        "A13": 378,
+        "A14": 0,
+        "A15": 87,
+        "A16": 1
+      },
+      "threshold": 0.6418538861723947,
+      "total_errors": 620
+    },
+    "members": [
+      "v14-w2-wavlmlarge-mhfa",
+      "v14-w2-xlsr-aasist",
+      "v14-w3-xlsr-nes2net-hard"
+    ],
+    "pooled": {
+      "act_dcf": 0.15484014209591473,
+      "cllr": 0.22111559269659575,
+      "cllr_min": 0.15877459770177266,
+      "eer": 0.04196269982238011,
+      "fpr_at_1fnr": 0.10346358792184725,
+      "min_dcf": 0.11867229129662527,
+      "n": 9008,
+      "n_bona": 4504,
+      "n_spoof": 4504
+    }
+  },
+  "winner": "hyb_v16w_v14a_v16n::temp_prior_cal"
+}
