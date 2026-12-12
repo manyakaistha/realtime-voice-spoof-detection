@@ -110,6 +110,41 @@ def log_exposure_metrics(run, epoch: int, exposure_dict: dict[str, Any]) -> None
     run.log({"epoch": epoch, **dict(flatten("exposure", exposure_dict))})
 
 
+def finish_v16_wandb(run, summary: dict[str, Any]) -> None:
+    """Log diagnostics, finish W&B, and materialize config.yaml + wandb-summary.json for offline parity."""
+    if run is None:
+        return
+    run_dir = Path(run.dir)
+    try:
+        try:
+            config_dict = dict(run.config.as_dict())
+        except Exception:
+            config_dict = {}
+        try:
+            log_end_of_run_diagnostics(run, summary_dict=summary)
+        finally:
+            run.finish()
+    except Exception:
+        try:
+            run.finish()
+        except Exception:
+            pass
+        return
+
+    files_dir = run_dir if run_dir.name == "files" else (run_dir / "files")
+    files_dir.mkdir(parents=True, exist_ok=True)
+    config_path = files_dir / "config.yaml"
+    if not config_path.is_file():
+        import yaml
+
+        safe_cfg = json.loads(json.dumps(config_dict, default=str))
+        _write_atomic(config_path, yaml.safe_dump({k: {"value": v} for k, v in safe_cfg.items()}, sort_keys=False))
+    summary_path = files_dir / "wandb-summary.json"
+    if not summary_path.is_file():
+        safe_sum = json.loads(json.dumps(summary, default=str))
+        _write_atomic(summary_path, json.dumps(safe_sum, indent=2, sort_keys=True) + "\n")
+
+
 def _write_atomic(path: Path, content: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as output:

@@ -404,17 +404,36 @@ def load_dfadd_ext_bank(dfadd_bank_dir: Path) -> pd.DataFrame:
 
 def load_asv19_la_train(la_root: Path, *, has_dfadd_bf: bool = False) -> pd.DataFrame:
     la_root = Path(la_root).resolve()
-    proto = la_root / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.train.trn.txt"
-    if not proto.is_file():
-        proto = next(la_root.rglob("ASVspoof2019.LA.cm.train.trn.txt"), None)
+    proto: Path | None = None
+    flac_parent: Path | None = None
+    probe_roots = [la_root, la_root / "LA", la_root / "LA" / "LA"]
+    for base in probe_roots:
+        p_cand = base / "ASVspoof2019_LA_cm_protocols" / "ASVspoof2019.LA.cm.train.trn.txt"
+        if proto is None and p_cand.is_file():
+            proto = p_cand
+        d_cand = base / "ASVspoof2019_LA_train"
+        if flac_parent is None and (d_cand / "flac").is_dir():
+            flac_parent = d_cand
+    if proto is None or flac_parent is None:
+        # Bounded depth<=3 walk skipping huge audio/flac trees on GCS FUSE
+        for dirpath, dirnames, filenames in os.walk(la_root):
+            dp = Path(dirpath)
+            rel_parts = dp.relative_to(la_root).parts if dp != la_root else ()
+            if proto is None and "ASVspoof2019.LA.cm.train.trn.txt" in filenames:
+                proto = dp / "ASVspoof2019.LA.cm.train.trn.txt"
+            if flac_parent is None and dp.name == "ASVspoof2019_LA_train" and "flac" in dirnames:
+                flac_parent = dp
+            if proto is not None and flac_parent is not None:
+                break
+            if len(rel_parts) >= 3:
+                dirnames[:] = []
+            else:
+                dirnames[:] = sorted(d for d in dirnames if d not in _SKIP_WALK_DIRS and not d.startswith("."))
     if proto is None or not Path(proto).is_file():
         raise FileNotFoundError(f"Missing ASVspoof2019.LA.cm.train.trn.txt under {la_root}")
-    flac_dir = la_root / "ASVspoof2019_LA_train"
-    if not (flac_dir / "flac").is_dir():
-        flac_dir = next((p for p in la_root.rglob("ASVspoof2019_LA_train") if (p / "flac").is_dir()), None)
-    if flac_dir is None or not (flac_dir / "flac").is_dir():
+    if flac_parent is None or not (flac_parent / "flac").is_dir():
         raise FileNotFoundError(f"Missing ASVspoof2019_LA_train/flac under {la_root}")
-    flac_dir = flac_dir / "flac"
+    flac_dir = flac_parent / "flac"
 
     rows = []
     for line in proto.read_text().splitlines():

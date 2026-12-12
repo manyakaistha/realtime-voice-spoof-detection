@@ -61,8 +61,8 @@ from .non_ssl_v16 import MaskedNonSSLCQTPhaseDetector
 from .tracking import (
     collect_provenance_and_hardware,
     count_model_params,
+    finish_v16_wandb,
     init_v16_wandb,
-    log_end_of_run_diagnostics,
     log_epoch_metrics,
     log_exposure_metrics,
     log_gpu_memory_metrics,
@@ -647,26 +647,25 @@ def main(argv=None) -> dict:
                         val_log.update({f"val_clean_atk/{k}_min_dcf": float(v) for k, v in ck_metrics["clean_per_attack_min_dcf"].items()})
                         val_log.update(log_gpu_memory_metrics())
                         run.log(val_log)
+                    ep_payload = {
+                        "version": 16,
+                        "exp_id": args.exp_id,
+                        "arch": args.arch,
+                        "backbone": _resolve_backbone(args.backbone) if args.arch != "non_ssl_cqt_phase" else "non_ssl_cqt_phase",
+                        "mode": args.mode,
+                        "lora_r": int(args.lora_r),
+                        "short_policy": args.short_policy,
+                        "score_direction": "higher_is_spoof",
+                        "eval_mil_alpha": eval_mil_alpha,
+                        "epoch": epoch,
+                        "val_metrics": ck_metrics,
+                        "model_state_dict": {k: v.cpu() for k, v in ema.shadow.items()},
+                    }
+                    torch.save(ep_payload, out / f"epoch_{epoch:02d}.pt")
                     if ck_metrics["selection_composite"] < best_sel:
                         best_sel = ck_metrics["selection_composite"]
                         best_val_report = ck_metrics
-                        torch.save(
-                            {
-                                "version": 16,
-                                "exp_id": args.exp_id,
-                                "arch": args.arch,
-                                "backbone": _resolve_backbone(args.backbone) if args.arch != "non_ssl_cqt_phase" else "non_ssl_cqt_phase",
-                                "mode": args.mode,
-                                "lora_r": int(args.lora_r),
-                                "short_policy": args.short_policy,
-                                "score_direction": "higher_is_spoof",
-                                "eval_mil_alpha": eval_mil_alpha,
-                                "epoch": epoch,
-                                "val_metrics": ck_metrics,
-                                "model_state_dict": {k: v.cpu() for k, v in ema.shadow.items()},
-                            },
-                            out / "best_model.pt",
-                        )
+                        torch.save(ep_payload, out / "best_model.pt")
                     print(
                         f"[V16 train ep={epoch}] loss={ep_record['train_loss']:.4f} "
                         f"sel={ck_metrics['selection_composite']:.5f} clean={ck_metrics['clean_min_dcf']:.5f} "
@@ -713,22 +712,21 @@ def main(argv=None) -> dict:
 
             hashes: dict[str, str] = {}
             prefix = f"{out.name}/" if out.name == "production" else ""
-            for fn in ("best_model.pt", "last_model.pt", "train_report.json"):
+            ckpt_names = ["best_model.pt", "last_model.pt", "train_report.json", *(p.name for p in sorted(out.glob("epoch_*.pt")))]
+            for fn in ckpt_names:
                 fp = out / fn
                 if fp.is_file():
                     hashes[f"{prefix}{fn}"] = _sha256(fp)
             _atomic_json(out / "complete.json", {"status": "completed", "exp_id": args.exp_id, "hashes": hashes})
             summary = {"run_status": "completed", "exp_id": args.exp_id, "best_selection_composite": report["best_selection_composite"], "wall_sec": report["wall_sec"]}
             if run is not None:
-                log_end_of_run_diagnostics(run, summary_dict=summary)
-                run.finish()
+                finish_v16_wandb(run, summary)
             return report
         return {}
     except Exception as exc:
         if rank == 0 and run is not None:
             try:
-                log_end_of_run_diagnostics(run, summary_dict={"run_status": "failed", "error": str(exc)})
-                run.finish()
+                finish_v16_wandb(run, {"run_status": "failed", "error": str(exc)})
             except Exception:
                 pass
         raise

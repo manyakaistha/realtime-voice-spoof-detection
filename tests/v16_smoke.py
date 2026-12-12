@@ -350,15 +350,18 @@ def test_nonssl_end_to_end_train_eval_and_deploy_bench(tmp_path: Path):
     assert rep["gate_a"]["gate_a"] == "PASS"
     assert rep["best_val"] is not None and math.isfinite(rep["best_val"]["selection_composite"])
     ckpt_p = out_dir / "best_model.pt"
-    assert ckpt_p.is_file() and (out_dir / "last_model.pt").is_file() and (out_dir / "train_report.json").is_file()
+    assert ckpt_p.is_file() and (out_dir / "epoch_01.pt").is_file() and (out_dir / "last_model.pt").is_file() and (out_dir / "train_report.json").is_file()
     comp = json.loads((out_dir / "complete.json").read_text())
     assert comp["status"] == "completed"
+    assert "production/epoch_01.pt" in comp["hashes"]
     for rel, exp_sha in comp["hashes"].items():
         fp = (out_dir.parent / rel) if rel.startswith("production/") else (out_dir / rel)
         assert _sha256_file(fp) == exp_sha
 
     wandb_runs = list((out_dir.parent / "wandb").glob("offline-run-*"))
     assert wandb_runs and list(wandb_runs[0].glob("run-*.wandb"))
+    assert (wandb_runs[0] / "files" / "config.yaml").is_file()
+    assert (wandb_runs[0] / "files" / "wandb-summary.json").is_file()
 
     state, meta = load_v16_checkpoint("v16-smoke-nonssl", ckpt_p, comp["hashes"]["production/best_model.pt"])
     model = build_v16_detector_from_meta(meta, state).eval()
