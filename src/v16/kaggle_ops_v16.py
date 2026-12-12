@@ -101,6 +101,46 @@ def get_kernel_status(account: str, slug: str) -> str:
         return v14.get_kernel_status(account, slug)
 
 
+def stream_v16_logs(account: str, slug: str, timeout_sec: int = 5, tail_chars: int = 4000) -> str:
+    """Safely stream the tail of live stdout/stderr from a running/finished Kaggle kernel."""
+    code = f"""
+import signal
+from kaggle.api.kaggle_api_extended import KaggleApi
+from kagglesdk.kernels.types import kernels_api_service as kt
+
+api = KaggleApi()
+api.authenticate()
+chunks = []
+try:
+    with api.build_kaggle_client() as client:
+        req = kt.ApiGetKernelSessionLogsStreamRequest()
+        req.user_name = {account!r}
+        req.kernel_slug = {slug!r}
+        resp = client.kernels.kernels_api_client.get_kernel_session_logs_stream(req)
+        def _on_alarm(sig, frm):
+            raise TimeoutError()
+        signal.signal(signal.SIGALRM, _on_alarm)
+        signal.alarm({max(1, int(timeout_sec))})
+        try:
+            for ch in resp.iter_content(chunk_size=1024):
+                if ch:
+                    chunks.append(ch)
+        except Exception:
+            pass
+        finally:
+            signal.alarm(0)
+except Exception as exc:
+    print(f"[stream_v16_logs error: {{exc}}]")
+txt = b"".join(chunks).decode("utf-8", errors="replace")
+print(txt[-{int(tail_chars)}:])
+"""
+    try:
+        with _v16_scratch():
+            return v14.run_uvx_python(account, code)
+    except Exception as exc:
+        return f"[stream_v16_logs error: {exc}]"
+
+
 def poll_until_done(jobs, **kwargs):
     with _v16_scratch():
         return v14.poll_until_done(jobs, **kwargs)

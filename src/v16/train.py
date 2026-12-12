@@ -164,7 +164,13 @@ def _ckpt_metrics_summary(utterances: pd.DataFrame, val_report: dict[str, Any]) 
     }
 
 
-def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd.DataFrame], dict[str, Any]]:
+def _collect_corpus_and_banks(
+    args,
+    rank: int,
+    world_size: int,
+    started: float | None = None,
+) -> tuple[list[pd.DataFrame], dict[str, Any]]:
+    t0 = time.perf_counter() if started is None else float(started)
     frames: list[pd.DataFrame] = []
     sources_meta: dict[str, Any] = {}
 
@@ -182,6 +188,8 @@ def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd
     asv5_df = load_asvspoof5_train_roots(idx_path, flac_dir)
     frames.append(asv5_df)
     sources_meta["asv5"] = {"rows": len(asv5_df), "path": str(idx_path)}
+    if rank == 0:
+        print(f"[V16 startup] asv5 t={time.perf_counter() - t0:.1f}s rows={len(asv5_df)}", flush=True)
 
     # 2. DFADD (prefer fast pre-packed tar-shard bank; fall back to raw Parquets only if bank absent)
     has_dfadd_bf = False
@@ -192,6 +200,8 @@ def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd
             frames.append(dfadd_df)
             has_dfadd_bf = bool((dfadd_df["label"] == 0).any())
             sources_meta["dfadd"] = {"rows": len(dfadd_df), "dir": str(dfadd_bank_dir), "mode": "prebuilt_bank"}
+            if rank == 0:
+                print(f"[V16 startup] dfadd t={time.perf_counter() - t0:.1f}s rows={len(dfadd_df)} mode=prebuilt_bank", flush=True)
         else:
             dfadd_dir = discover_dir_with_anchor(args.dfadd_dir, "train-00000-of-00043.parquet", args.input_root, parent_levels=1)
             if dfadd_dir is not None:
@@ -206,6 +216,8 @@ def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd
                 frames.append(dfadd_df)
                 has_dfadd_bf = bool((dfadd_df["label"] == 0).any())
                 sources_meta["dfadd"] = {"rows": len(dfadd_df), "dir": str(dfadd_dir), "mode": "raw_parquet_cache"}
+                if rank == 0:
+                    print(f"[V16 startup] dfadd t={time.perf_counter() - t0:.1f}s rows={len(dfadd_df)} mode=raw_parquet_cache", flush=True)
             elif args.require_all_corpora:
                 raise FileNotFoundError(f"Missing DFADD dataset under {args.input_root}")
 
@@ -216,6 +228,8 @@ def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd
             la_df = load_asv19_la_train(la_dir, has_dfadd_bf=has_dfadd_bf)
             frames.append(la_df)
             sources_meta["asv19la"] = {"rows": len(la_df), "dir": str(la_dir), "dedup_bf": has_dfadd_bf}
+            if rank == 0:
+                print(f"[V16 startup] asv19la t={time.perf_counter() - t0:.1f}s rows={len(la_df)}", flush=True)
         elif args.require_all_corpora:
             raise FileNotFoundError(f"Missing ASV19-LA dataset under {args.input_root}")
 
@@ -226,6 +240,8 @@ def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd
             ml_df = load_mlaad_ext_bank(mlaad_dir)
             frames.append(ml_df)
             sources_meta["mlaad_en"] = {"rows": len(ml_df), "dir": str(mlaad_dir)}
+            if rank == 0:
+                print(f"[V16 startup] mlaad_en t={time.perf_counter() - t0:.1f}s rows={len(ml_df)}", flush=True)
         elif args.require_all_corpora:
             raise FileNotFoundError(f"Missing v16-ext-mlaad-en-vc under {args.input_root}")
 
@@ -280,6 +296,9 @@ def _collect_corpus_and_banks(args, rank: int, world_size: int) -> tuple[list[pd
             bdf = load_verified_codec_bank(bdir, bank_tag=btag)
             frames.append(bdf)
             sources_meta[f"bank:{btag}"] = {"rows": len(bdf), "dir": str(bdir)}
+        if rank == 0:
+            loaded_banks = [k for k in sorted(sources_meta) if k.startswith("bank:")]
+            print(f"[V16 startup] banks t={time.perf_counter() - t0:.1f}s loaded={loaded_banks}", flush=True)
 
     return frames, sources_meta
 
@@ -362,7 +381,7 @@ def main(argv=None) -> dict:
         if world_size > 1:
             dist.barrier()
 
-        frames, sources_meta = _collect_corpus_and_banks(args, rank, world_size)
+        frames, sources_meta = _collect_corpus_and_banks(args, rank, world_size, started=started)
 
         # Locate dev ckpt partition for validation + Gate A
         dev_split_p = discover_input_file(args.dev_split_json, ("dev_split.json",), args.input_root) or DEV_SPLIT_PATH
@@ -381,6 +400,8 @@ def main(argv=None) -> dict:
 
         gate_a = run_gate_a_leakage_audit(frames, dev_split_path=dev_split_p, dev_clean_index_path=dev_clean_p)
         train_df = pd.concat(frames, ignore_index=True)
+        if rank == 0:
+            print(f"[V16 startup] gate_a t={time.perf_counter() - started:.1f}s status={gate_a['gate_a']} rows={len(train_df)}", flush=True)
 
         dev_ckpt = None
         if not args.skip_val:
@@ -398,6 +419,8 @@ def main(argv=None) -> dict:
                 )
                 dev_ckpt, _ = load_dev_frame(dev_ns)
                 assert set(dev_ckpt["dev_partition"]) == {"ckpt"}, "Validation MUST only touch ckpt partition!"
+                if rank == 0:
+                    print(f"[V16 startup] dev_ckpt t={time.perf_counter() - started:.1f}s rows={len(dev_ckpt)}", flush=True)
 
         # Load MUSAN + RIR banks onto device
         musan_p = discover_input_file(args.musan_bank, ("musan_bank.pt",), args.input_root)
@@ -432,6 +455,8 @@ def main(argv=None) -> dict:
         raw_model = _build_v16_model(args, device)
         if world_size > 1 and rank == 0:
             dist.barrier()
+        if rank == 0:
+            print(f"[V16 startup] model_built t={time.perf_counter() - started:.1f}s arch={args.arch}", flush=True)
 
         ddp_model = DDP(raw_model, device_ids=[local_rank], find_unused_parameters=False) if world_size > 1 else raw_model
         ema = WarmupModelEMA(raw_model, decay=args.ema_decay)
