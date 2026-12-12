@@ -332,6 +332,7 @@ def test_nonssl_end_to_end_train_eval_and_deploy_bench(tmp_path: Path):
         "--draws-per-class", "8",
         "--batch-size", "4",
         "--grad-accum", "1",
+        "--grad-ckpt",
         "--val-epochs", "1",
         "--eval-batch-size", "4",
         "--num-workers", "0",

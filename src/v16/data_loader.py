@@ -131,7 +131,13 @@ def discover_dir_with_anchor(
         if not base.is_dir():
             continue
         for mroot in _iter_mount_roots(base):
-            for sub in (mroot, mroot / "ASVspoof2019_LA_cm_protocols", mroot / "production"):
+            for sub in (
+                mroot,
+                mroot / "flac_T",
+                mroot / "ASVspoof2019_LA_cm_protocols",
+                mroot / "LA" / "ASVspoof2019_LA_cm_protocols",
+                mroot / "production",
+            ):
                 if (sub / anchor_file).is_file():
                     out = sub.resolve()
                     for _ in range(max(0, parent_levels - 1)):
@@ -167,6 +173,12 @@ def _resolve_bank_shard_path(shard_rel: str, bank_dir: Path) -> Path:
     raise FileNotFoundError(f"Could not resolve shard {shard_rel!r} inside {bank_dir}")
 
 
+def _resolve_unique_shards(series: pd.Series, bank_dir: Path) -> list[str]:
+    """Resolve each distinct shard string once to avoid per-row FUSE stat RPCs."""
+    mapping = {sp: str(_resolve_bank_shard_path(sp, bank_dir)) for sp in series.astype(str).unique()}
+    return [mapping[sp] for sp in series.astype(str)]
+
+
 def _verify_bank_report(bank_dir: Path, name: str) -> None:
     vr = bank_dir / "verify_report.json"
     if not vr.is_file():
@@ -190,7 +202,8 @@ def load_asvspoof5_train_roots(index_path: Path, flac_dir: Path) -> pd.DataFrame
     df["label"] = df["label"].astype(int)
     df = df.loc[~df["utt_id"].isin(CORRUPT_ASVSPOOF5_TRAIN_ROOTS)].reset_index(drop=True)
     fnames = df["filename"].astype(str) if "filename" in df.columns else (df["utt_id"] + ".flac")
-    df["path"] = [str((flac_dir / fn).resolve()) for fn in fnames]
+    flac_root = str(flac_dir.resolve())
+    df["path"] = [f"{flac_root}/{fn}" for fn in fnames]
     df["shard_path"] = ""
     df["byte_offset"] = 0
     df["byte_length"] = 0
@@ -391,7 +404,7 @@ def load_dfadd_ext_bank(dfadd_bank_dir: Path) -> pd.DataFrame:
     df["speaker_id"] = df["speaker_id"].astype(str)
     df["attack_id"] = df["attack_id"].astype(str)
     df["label"] = df["label"].astype(int)
-    df["shard_path"] = [str(_resolve_bank_shard_path(sp, dfadd_bank_dir)) for sp in df["shard_path"]]
+    df["shard_path"] = _resolve_unique_shards(df["shard_path"], dfadd_bank_dir)
     df["path"] = ""
     df["corpus"] = "dfadd"
     df["bank_tag"] = "clean_root"
@@ -434,6 +447,8 @@ def load_asv19_la_train(la_root: Path, *, has_dfadd_bf: bool = False) -> pd.Data
     if flac_parent is None or not (flac_parent / "flac").is_dir():
         raise FileNotFoundError(f"Missing ASVspoof2019_LA_train/flac under {la_root}")
     flac_dir = flac_parent / "flac"
+    flac_root = str(flac_dir.resolve())
+    existing_flacs = set(os.listdir(flac_dir))
 
     rows = []
     for line in proto.read_text().splitlines():
@@ -447,9 +462,9 @@ def load_asv19_la_train(la_root: Path, *, has_dfadd_bf: bool = False) -> pd.Data
         # Deduplicate shared VCTK bona fide when DFADD VCTK bona fide is active
         if has_dfadd_bf and lbl == 0:
             continue
-        fpath = flac_dir / f"{uid}.flac"
-        if not fpath.is_file():
-            raise FileNotFoundError(f"Missing ASV19-LA train audio {fpath}")
+        fname = f"{uid}.flac"
+        if fname not in existing_flacs:
+            raise FileNotFoundError(f"Missing ASV19-LA train audio {flac_dir / fname}")
         rows.append({
             "utt_id": f"asv19la:{uid}",
             "speaker_id": f"asv19la:{spk}",
@@ -459,7 +474,7 @@ def load_asv19_la_train(la_root: Path, *, has_dfadd_bf: bool = False) -> pd.Data
             "bank_tag": "clean_root",
             "codec_family": "clean",
             "codec_q": 0,
-            "path": str(fpath.resolve()),
+            "path": f"{flac_root}/{fname}",
             "shard_path": "",
             "byte_offset": 0,
             "byte_length": 0,
@@ -482,7 +497,7 @@ def load_mlaad_ext_bank(mlaad_dir: Path) -> pd.DataFrame:
         raise ValueError(f"Banned generator found in MLAAD bank: {bad[:5]}")
     if df["codec_family"].astype(str).isin(BANNED_TRAIN_CODECS).any():
         raise ValueError("Banned codec found in MLAAD bank")
-    df["shard_path"] = [str(_resolve_bank_shard_path(sp, mlaad_dir)) for sp in df["shard_path"]]
+    df["shard_path"] = _resolve_unique_shards(df["shard_path"], mlaad_dir)
     df["path"] = ""
     df["corpus"] = "mlaad_en"
     df["bank_tag"] = "clean_root"
@@ -504,7 +519,7 @@ def load_verified_codec_bank(bank_dir: Path, *, bank_tag: str) -> pd.DataFrame:
     df["attack_id"] = df["attack_id"].fillna("").astype(str)
     df["label"] = df["label"].astype(int)
     df = df.loc[~df["utt_id"].isin(CORRUPT_ASVSPOOF5_TRAIN_ROOTS)].reset_index(drop=True)
-    df["shard_path"] = [str(_resolve_bank_shard_path(sp, bank_dir)) for sp in df["shard_path"]]
+    df["shard_path"] = _resolve_unique_shards(df["shard_path"], bank_dir)
     df["path"] = ""
     df["corpus"] = "asv5_cached"
     df["bank_tag"] = str(bank_tag)
