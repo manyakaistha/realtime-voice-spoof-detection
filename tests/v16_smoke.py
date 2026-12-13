@@ -23,6 +23,7 @@ from src.v16.data_loader import (
     V16SingleTransformGpuAug,
     V16StratifiedViewSampler,
     V16TrainDataset,
+    V16V14GpuAug,
     _parse_dfadd_meta,
     load_dfadd_ext_bank,
     run_gate_a_leakage_audit,
@@ -407,6 +408,106 @@ def test_nonssl_end_to_end_train_eval_and_deploy_bench(tmp_path: Path):
     )
     assert bench_rep["status"] == "completed"
     assert bench_rep["variants"]["distinct_3bb_trio_fp16"]["passes_score_parity"] is True
+    return ckpt_p
+
+
+def test_wave3_v14_gpu_aug_and_init_checkpoint(tmp_path: Path, init_ckpt: Path):
+    # Direct V16V14GpuAug mask zeroing check
+    aug = V16V14GpuAug(
+        rir_bank=torch.randn(2, 4000) * 0.05,
+        musan_bank=torch.randn(2, 16000) * 0.05,
+        p_gpu_on_cached=1.0,
+    )
+    waves = torch.randn(4, 32000) * 0.1
+    mask = torch.ones(4, 32000, dtype=torch.bool)
+    mask[:, 24000:] = False
+    vc = torch.tensor([VIEW_CLEAN, VIEW_LIVE_AUG, VIEW_CACHED, VIEW_LIVE_AUG])
+    out, counts = aug(waves, vc, mask=mask)
+    assert counts["live_v14_gpu"] == 2 and counts["cached_v14_gpu"] == 1
+    assert torch.allclose(out[0, :24000], waves[0, :24000], atol=1e-6)
+    assert torch.allclose(out[:, 24000:], torch.zeros(4, 8000), atol=1e-7)
+
+    # Synthetic train with v14_gpu + bank_weights + jitter_silence + init_checkpoint round-trip
+    flac_dir = tmp_path / "asv5_flac"
+    flac_dir.mkdir()
+    rng = np.random.default_rng(77)
+    train_rows = []
+    for i in range(8):
+        lbl = i % 2
+        uid = f"T_W3_{i:04d}"
+        sig = (0.2 * rng.standard_normal(4 * SAMPLE_RATE)).astype(np.float32)
+        sf.write(flac_dir / f"{uid}.flac", sig, SAMPLE_RATE, format="FLAC", subtype="PCM_16")
+        train_rows.append({
+            "utt_id": uid, "speaker_id": f"SPK_W3_{i % 2}", "label": lbl,
+            "attack_id": "-" if lbl == 0 else "A01", "partition": "train",
+            "filename": f"{uid}.flac", "num_frames": len(sig), "sample_rate": SAMPLE_RATE, "duration_sec": 4.0,
+        })
+    train_idx_p = tmp_path / "full_train_index.parquet"
+    pd.DataFrame(train_rows).to_parquet(train_idx_p, index=False)
+
+    dev_dir = tmp_path / "dev_12k"
+    dev_dir.mkdir()
+    dev_rows = []
+    panel_map = {}
+    cal_folds = {"0": {"speaker_ids": ["SPK_CALW3_0"], "utterance_ids": []}}
+    for i in range(8):
+        lbl = i % 2
+        uid = f"D_W3_{i:04d}"
+        is_ckpt = i < 6
+        spk = f"SPK_CKW3_{i % 2}" if is_ckpt else "SPK_CALW3_0"
+        sig = (0.15 * rng.standard_normal(4 * SAMPLE_RATE)).astype(np.float32)
+        fp = dev_dir / f"{uid}.flac"
+        sf.write(fp, sig, SAMPLE_RATE, format="FLAC", subtype="PCM_16")
+        dev_rows.append({
+            "utt_id": uid, "speaker_id": spk, "label": lbl,
+            "attack_id": "-" if lbl == 0 else "A09", "condition": "clean",
+            "path": str(fp), "num_frames": len(sig), "sample_rate": SAMPLE_RATE,
+        })
+        if is_ckpt:
+            panel_map[uid] = spk
+        else:
+            cal_folds["0"]["utterance_ids"].append(uid)
+    dev_clean_p = dev_dir / "dev_clean_index.parquet"
+    pd.DataFrame(dev_rows).to_parquet(dev_clean_p, index=False)
+    dev_split_p = tmp_path / "dev_split.json"
+    dev_split_p.write_text(json.dumps({"dev_2400_panel": panel_map, "dev_cal_folds": cal_folds}))
+
+    musan_p, rir_p = tmp_path / "musan_bank.pt", tmp_path / "rir_bank.pt"
+    torch.save(torch.randn(4, 16000) * 0.05, musan_p)
+    torch.save(torch.randn(4, 4000) * 0.05, rir_p)
+
+    out_dir = tmp_path / "w3_out" / "production"
+    rep = train_main([
+        "--exp-id", "v16-smoke-w3",
+        "--arch", "non_ssl_cqt_phase",
+        "--init-checkpoint", str(init_ckpt),
+        "--epochs", "1",
+        "--draws-per-class", "4",
+        "--batch-size", "4",
+        "--grad-accum", "1",
+        "--grad-ckpt",
+        "--val-epochs", "1",
+        "--eval-batch-size", "4",
+        "--num-workers", "0",
+        "--device", "cpu",
+        "--view-probs", "0.0,0.55,0.45",
+        "--bank-weights", "v15_full=0.50,v15_priority=0.25,c11v2=0.10,neural_codecs=0.15",
+        "--aug-mode", "v14_gpu",
+        "--p-rawboost", "0.45", "--p-rir", "0.30", "--p-musan", "0.35", "--p-voip-bt", "0.15",
+        "--p-compound-rir-musan-bt", "0.12", "--p-gpu-on-cached", "0.15", "--jitter-silence",
+        "--paired-kl-frac", "1.0", "--pcl-kl-weight", "0.25", "--pcl-cos-weight", "0.25",
+        "--label-smoothing", "0.0",
+        "--input-root", str(tmp_path),
+        "--train-index", str(train_idx_p),
+        "--asv5-flac-dir", str(flac_dir),
+        "--dev-split-json", str(dev_split_p),
+        "--musan-bank", str(musan_p),
+        "--rir-bank", str(rir_p),
+        "--skip-dfadd", "--skip-asv19", "--skip-mlaad", "--skip-banks",
+        "--out-dir", str(out_dir),
+    ])
+    assert rep["history"][0]["live_aug_counts"].get("live_v14_gpu", 0) > 0
+    assert (out_dir / "best_model.pt").is_file()
 
 
 def test_calibrate_v16_synthetic_and_archived(tmp_path: Path):
@@ -499,22 +600,25 @@ def test_calibrate_v16_synthetic_and_archived(tmp_path: Path):
 
 
 def run_all() -> None:
-    print("[1/5] test_gate_a_leakage_fail_closed...")
+    print("[1/6] test_gate_a_leakage_fail_closed...")
     test_gate_a_leakage_fail_closed()
-    print("[2/5] test_stratified_view_sampler_quotas...")
+    print("[2/6] test_stratified_view_sampler_quotas...")
     test_stratified_view_sampler_quotas()
     with tempfile.TemporaryDirectory(prefix="v16_smoke_") as td:
         tp = Path(td)
-        print("[3/5] test_single_transform_gpu_aug_and_crop_aligned_pair...")
+        print("[3/6] test_single_transform_gpu_aug_and_crop_aligned_pair...")
         (tp / "t3").mkdir()
         test_single_transform_gpu_aug_and_crop_aligned_pair(tp / "t3")
-        print("[4/5] test_nonssl_end_to_end_train_eval_and_deploy_bench...")
+        print("[4/6] test_nonssl_end_to_end_train_eval_and_deploy_bench...")
         (tp / "t4").mkdir()
-        test_nonssl_end_to_end_train_eval_and_deploy_bench(tp / "t4")
-        print("[5/5] test_calibrate_v16_synthetic_and_archived...")
+        init_ckpt = test_nonssl_end_to_end_train_eval_and_deploy_bench(tp / "t4")
+        print("[5/6] test_calibrate_v16_synthetic_and_archived...")
         (tp / "t5").mkdir()
         test_calibrate_v16_synthetic_and_archived(tp / "t5")
-    print("ALL 5 V16 SMOKE TESTS PASSED!")
+        print("[6/6] test_wave3_v14_gpu_aug_and_init_checkpoint...")
+        (tp / "t6").mkdir()
+        test_wave3_v14_gpu_aug_and_init_checkpoint(tp / "t6", init_ckpt)
+    print("ALL 6 V16 SMOKE TESTS PASSED!")
 
 
 if __name__ == "__main__":

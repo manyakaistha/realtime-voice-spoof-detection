@@ -23,7 +23,7 @@ from torch.utils.data import DataLoader
 from src.v14.config import DCF_LLR_THRESHOLD
 from src.v14.losses import V14Criterion
 from src.v14.metrics import min_dcf
-from src.v14.models import build_detector, trainable_state
+from src.v14.models import build_detector, load_trainable_state, trainable_state
 from src.v14.models.backbone_utils import build_llrd_param_groups
 from src.v14.train import choose_device, setup_distributed, teardown_distributed
 from src.v15.eval_dev import _validate, load_dev_frame
@@ -46,6 +46,7 @@ from .data_loader import (
     V16SingleTransformGpuAug,
     V16StratifiedViewSampler,
     V16TrainDataset,
+    V16V14GpuAug,
     _iter_mount_roots,
     discover_dir_with_anchor,
     discover_input_file,
@@ -98,6 +99,27 @@ def _collate_v16(batch: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
 
 def _resolve_backbone(name: str) -> str:
     return BACKBONE_ALIASES.get(str(name), str(name))
+
+
+def _parse_bank_weights(spec: str | None) -> dict[str, float] | None:
+    if not spec:
+        return None
+    out: dict[str, float] = {}
+    for item in str(spec).split(","):
+        tok = item.strip()
+        if not tok:
+            continue
+        k, sep, v = tok.partition("=")
+        k = k.strip()
+        if not sep or k not in BANK_WEIGHTS:
+            raise ValueError(f"Unsupported bank key in --bank-weights: {tok!r} (allowed={sorted(BANK_WEIGHTS)})")
+        val = float(v)
+        if not math.isfinite(val) or val < 0.0:
+            raise ValueError(f"Invalid bank weight {tok!r}")
+        out[k] = val
+    if not out or sum(out.values()) <= 0.0:
+        raise ValueError(f"--bank-weights must sum > 0: {spec!r}")
+    return out
 
 
 def _build_v16_model(args, device: torch.device) -> torch.nn.Module:
@@ -329,8 +351,18 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--pcl-cos-weight", type=float, default=0.0)
     p.add_argument("--paired-kl-frac", type=float, default=0.0)
     p.add_argument("--view-probs", default="0.40,0.25,0.35")
+    p.add_argument("--bank-weights", default=None)
+    p.add_argument("--aug-mode", choices=("single", "v14_gpu"), default="single")
+    p.add_argument("--p-rawboost", type=float, default=0.45)
+    p.add_argument("--p-rir", type=float, default=0.30)
+    p.add_argument("--p-musan", type=float, default=0.35)
+    p.add_argument("--p-voip-bt", type=float, default=0.15)
+    p.add_argument("--p-compound-rir-musan-bt", type=float, default=0.12)
+    p.add_argument("--p-gpu-on-cached", type=float, default=0.0)
+    p.add_argument("--jitter-silence", action="store_true")
     p.add_argument("--musan-snr-min", type=float, default=10.0)
     p.add_argument("--musan-snr-max", type=float, default=25.0)
+    p.add_argument("--init-checkpoint", default=None)
     p.add_argument("--short-policy", choices=("xfa", "mask_zero"), default="xfa")
     p.add_argument("--val-epochs", default="2,4,6")
     p.add_argument("--eval-batch-size", type=int, default=48)
@@ -433,22 +465,46 @@ def main(argv=None) -> dict:
         musan_bank = torch.load(musan_p, map_location="cpu", weights_only=True) if musan_p else torch.empty(0, 16000)
         rir_bank = torch.load(rir_p, map_location="cpu", weights_only=True).float() if rir_p else torch.empty(0, 16000)
 
-        gpu_aug = V16SingleTransformGpuAug(
-            rir_bank=rir_bank.to(device) if rir_bank.numel() else None,
-            musan_bank=musan_bank.to(device) if musan_bank.numel() else None,
-            musan_snr_min=args.musan_snr_min,
-            musan_snr_max=args.musan_snr_max,
-        ).to(device)
+        bank_weights = _parse_bank_weights(args.bank_weights) or BANK_WEIGHTS
+        rir_dev = rir_bank.to(device) if rir_bank.numel() else None
+        musan_dev = musan_bank.to(device) if musan_bank.numel() else None
+        if args.aug_mode == "v14_gpu":
+            gpu_aug: torch.nn.Module = V16V14GpuAug(
+                rir_bank=rir_dev,
+                musan_bank=musan_dev,
+                p_rawboost=args.p_rawboost,
+                p_rir=args.p_rir,
+                p_musan=args.p_musan,
+                p_voip_bt=args.p_voip_bt,
+                p_compound_rir_musan_bt=args.p_compound_rir_musan_bt,
+                musan_snr_min=args.musan_snr_min,
+                musan_snr_max=args.musan_snr_max,
+                p_gpu_on_cached=args.p_gpu_on_cached,
+            ).to(device)
+        else:
+            gpu_aug = V16SingleTransformGpuAug(
+                rir_bank=rir_dev,
+                musan_bank=musan_dev,
+                musan_snr_min=args.musan_snr_min,
+                musan_snr_max=args.musan_snr_max,
+            ).to(device)
 
         sampler = V16StratifiedViewSampler(
             train_df,
             draws_per_class=args.draws_per_class,
             view_probs=view_probs,
+            bank_weights=bank_weights,
             seed=args.seed,
             rank=rank,
             world_size=world_size,
         )
-        ds = V16TrainDataset(train_df, short_policy=args.short_policy, paired_kl_frac=args.paired_kl_frac, seed=args.seed)
+        ds = V16TrainDataset(
+            train_df,
+            short_policy=args.short_policy,
+            paired_kl_frac=args.paired_kl_frac,
+            jitter_silence=args.jitter_silence,
+            seed=args.seed,
+        )
 
         # Rank 0 builds model first so HuggingFace backbone weights download once safely before DDP barrier
         if world_size > 1 and rank != 0:
@@ -456,6 +512,25 @@ def main(argv=None) -> dict:
         raw_model = _build_v16_model(args, device)
         if world_size > 1 and rank == 0:
             dist.barrier()
+        if args.init_checkpoint:
+            init_name = Path(args.init_checkpoint).name
+            init_p = discover_input_file(args.init_checkpoint, (init_name,), args.input_root)
+            if init_p is None:
+                raise FileNotFoundError(f"Could not find --init-checkpoint {args.init_checkpoint!r} under {args.input_root}")
+            init_ckpt = torch.load(init_p, map_location="cpu", weights_only=False)
+            if not isinstance(init_ckpt, dict) or init_ckpt.get("arch") != args.arch:
+                raise ValueError(f"--init-checkpoint arch={init_ckpt.get('arch') if isinstance(init_ckpt, dict) else type(init_ckpt)} != {args.arch}")
+            if args.arch != "non_ssl_cqt_phase" and init_ckpt.get("backbone"):
+                exp_bb = _resolve_backbone(args.backbone)
+                got_bb = _resolve_backbone(str(init_ckpt["backbone"]))
+                if got_bb != exp_bb:
+                    raise ValueError(f"--init-checkpoint backbone={got_bb!r} != {exp_bb!r}")
+            init_state = init_ckpt.get("model_state_dict") or init_ckpt.get("state_dict")
+            if not init_state:
+                raise ValueError(f"--init-checkpoint {init_p} lacks model_state_dict/state_dict")
+            load_trainable_state(raw_model, init_state)
+            if rank == 0:
+                print(f"[V16 startup] init_checkpoint loaded={init_p.name} arch={args.arch} epoch={init_ckpt.get('epoch')}", flush=True)
         if rank == 0:
             print(f"[V16 startup] model_built t={time.perf_counter() - started:.1f}s arch={args.arch}", flush=True)
 
@@ -544,7 +619,7 @@ def main(argv=None) -> dict:
             ddp_model.train()
             opt.zero_grad(set_to_none=True)
             ep_losses: list[float] = []
-            ep_aug_totals = {m: 0 for m in V16SingleTransformGpuAug.MODES}
+            ep_aug_totals: dict[str, int] = {}
 
             for step_i, batch in enumerate(loader):
                 wave = batch["wave"].to(device, non_blocking=True)
@@ -553,9 +628,9 @@ def main(argv=None) -> dict:
                 view_code = batch["view_code"].to(device, non_blocking=True)
                 has_pair_cpu = batch["has_pair"]
 
-                aug_wave, batch_aug = gpu_aug(wave, view_code)
+                aug_wave, batch_aug = gpu_aug(wave, view_code, mask=mask)
                 for k, v in batch_aug.items():
-                    ep_aug_totals[k] += int(v)
+                    ep_aug_totals[k] = ep_aug_totals.get(k, 0) + int(v)
 
                 is_accum_boundary = ((step_i + 1) % args.grad_accum == 0) or (step_i + 1 == len(loader))
                 ctx = ddp_model.no_sync() if (world_size > 1 and not is_accum_boundary) else torch.enable_grad()

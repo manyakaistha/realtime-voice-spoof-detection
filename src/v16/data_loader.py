@@ -795,11 +795,13 @@ class V16TrainDataset(Dataset):
         *,
         short_policy: str = "xfa",
         paired_kl_frac: float = 0.0,
+        jitter_silence: bool = False,
         seed: int = 1337,
     ) -> None:
         self.df = df.reset_index(drop=True)
         self.short_policy = str(short_policy)
         self.paired_kl_frac = float(paired_kl_frac)
+        self.jitter_silence = bool(jitter_silence)
         self.seed = int(seed)
 
         self.utt_ids = self.df["utt_id"].astype(str).tolist()
@@ -832,7 +834,7 @@ class V16TrainDataset(Dataset):
                 clip_samples=CLIP_SAMPLES,
                 train=True,
                 short_policy=self.short_policy,
-                jitter_silence=False,
+                jitter_silence=self.jitter_silence,
                 rng=rng,
             )
         return IndexedAudioReader.read_window(
@@ -842,7 +844,7 @@ class V16TrainDataset(Dataset):
             clip_samples=CLIP_SAMPLES,
             train=True,
             short_policy=self.short_policy,
-            jitter_silence=False,
+            jitter_silence=self.jitter_silence,
             rng=rng,
         )
 
@@ -901,11 +903,18 @@ class V16SingleTransformGpuAug(nn.Module):
         )
 
     @torch.no_grad()
-    def forward(self, waves: torch.Tensor, view_codes: torch.Tensor) -> tuple[torch.Tensor, dict[str, int]]:
+    def forward(
+        self,
+        waves: torch.Tensor,
+        view_codes: torch.Tensor,
+        mask: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, int]]:
         out = waves.clone()
         live_idx = torch.nonzero(view_codes == VIEW_LIVE_AUG, as_tuple=False).flatten()
         counts = {m: 0 for m in self.MODES}
         if live_idx.numel() == 0:
+            if mask is not None:
+                out = out * mask.float()
             return out, counts
 
         has_rir = self.pipe.rir_bank.numel() > 0
@@ -946,4 +955,64 @@ class V16SingleTransformGpuAug(nn.Module):
             else:
                 raise ValueError(mode)
             out[sub_idx] = torch.clamp(proc, -1.0, 1.0)
+        if mask is not None:
+            out = out * mask.float()
+        return out, counts
+
+
+class V16V14GpuAug(nn.Module):
+    """V14 GpuAugmentPipeline wrapper for live_aug rows plus optional GPU aug on cached codec rows."""
+
+    def __init__(
+        self,
+        *,
+        rir_bank: torch.Tensor | None = None,
+        musan_bank: torch.Tensor | None = None,
+        p_rawboost: float = 0.45,
+        p_rir: float = 0.30,
+        p_musan: float = 0.35,
+        p_voip_bt: float = 0.15,
+        p_compound_rir_musan_bt: float = 0.12,
+        musan_snr_min: float = 5.0,
+        musan_snr_max: float = 25.0,
+        p_gpu_on_cached: float = 0.0,
+    ) -> None:
+        super().__init__()
+        self.p_gpu_on_cached = float(p_gpu_on_cached)
+        self.pipe = GpuAugmentPipeline(
+            rir_bank=rir_bank,
+            musan_bank=musan_bank,
+            p_rawboost=float(p_rawboost),
+            p_rir=float(p_rir),
+            p_musan=float(p_musan),
+            p_voip_bt=float(p_voip_bt),
+            p_compound_rir_musan_bt=float(p_compound_rir_musan_bt),
+            musan_snr_min=float(musan_snr_min),
+            musan_snr_max=float(musan_snr_max),
+        )
+
+    @torch.no_grad()
+    def forward(
+        self,
+        waves: torch.Tensor,
+        view_codes: torch.Tensor,
+        mask: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, int]]:
+        out = waves.clone()
+        live_mask = view_codes == VIEW_LIVE_AUG
+        cached_mask = (
+            (view_codes == VIEW_CACHED) & (torch.rand(waves.shape[0], device=waves.device) < self.p_gpu_on_cached)
+            if self.p_gpu_on_cached > 0.0
+            else torch.zeros_like(live_mask)
+        )
+        apply_mask = live_mask | cached_mask
+        counts = {
+            "live_v14_gpu": int(live_mask.sum().item()),
+            "cached_v14_gpu": int(cached_mask.sum().item()),
+        }
+        if apply_mask.any():
+            aug_sub = self.pipe(out[apply_mask]).clamp(-1.0, 1.0)
+            out[apply_mask] = aug_sub.to(dtype=out.dtype)
+        if mask is not None:
+            out = out * mask.float()
         return out, counts
