@@ -1,0 +1,372 @@
+{
+  "arch": "mhfa_disp",
+  "backbone": "microsoft/wavlm-large",
+  "best_selection_composite": 0.0689324249752751,
+  "best_val": {
+    "a13_min_dcf": 0.3537001897533207,
+    "a15_min_dcf": 0.14012707722385137,
+    "clean_attack_macro_min_dcf": 0.04124385457995515,
+    "clean_min_dcf": 0.04906417112299471,
+    "clean_per_attack_min_dcf": {
+      "A09": 0.0177807486631016,
+      "A10": 0.0,
+      "A11": 0.0,
+      "A12": 0.012700534759358287,
+      "A13": 0.2664481628428498,
+      "A14": 0.0,
+      "A15": 0.03302139037433155,
+      "A16": 0.0
+    },
+    "coded_bf_fa_bayes": 0.004010695187165776,
+    "condition_macro_min_dcf": 0.09662099537059506,
+    "overall_min_dcf": 0.13455882352941173,
+    "per_condition_min_dcf": {
+      "C01": 0.051724137931034475,
+      "C02": 0.052631578947368474,
+      "C03": 0.09999999999999995,
+      "C04": 0.10350877192982455,
+      "C05": 0.06724137931034478,
+      "C06": 0.06896551724137934,
+      "C07": 0.13620689655172413,
+      "C08": 0.13448275862068967,
+      "C09": 0.050877192982456194,
+      "C10": 0.03448275862068961,
+      "C11_proxy": 0.17368421052631577,
+      "clean": 0.04906417112299471,
+      "dac": 0.03333333333333333,
+      "mimi": 0.29649122807017547
+    },
+    "selection_composite": 0.0689324249752751
+  },
+  "complete": {
+    "exp_id": "v16-w3-wavlmlarge-mhfa-ft",
+    "hashes": {
+      "production/best_model.pt": "13624800d0b877c92a7ff87a4c361afde435a0cf12c7fda516561e37fc1e5097",
+      "production/epoch_01.pt": "cbc5876d860f9196c0d55621e84c1b1a4448f7a68bb1a8b8d2833d60c15eb4f9",
+      "production/epoch_02.pt": "6654315b97db8c9be67373effbf65373a77c7ab95db34a9896ce9041bca92c12",
+      "production/epoch_03.pt": "4ff83adb65fa0863e576ea8bcdee0194e4af98f50ec9efbc1a73f484d51fb285",
+      "production/epoch_04.pt": "218581f5cf696efff0ec2cbedc422902fccf8d9fe9a52ff6bf3404d2a2fec519",
+      "production/last_model.pt": "0b81e91fcb6515d9150500c94ad71d2836f888ea3e1fcc15bb491172384a8b9e",
+      "production/train_report.json": "caed80b66ea518ad093787678afe3f2c2f56bc6612125eaa6833fea2b89b4bcf"
+    },
+    "status": "completed"
+  },
+  "eval_mil_alpha": 0.0,
+  "exp_id": "v16-w3-wavlmlarge-mhfa-ft",
+  "gate_a": {
+    "banned_codecs": 0,
+    "banned_generators": 0,
+    "dev_sealed_spk_ref_count": 785,
+    "dev_sealed_utt_ref_count": 10000,
+    "gate_a": "PASS",
+    "speaker_overlap": 0,
+    "total_index_rows": 281544,
+    "utt_overlap": 0
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "live_aug_counts": {
+        "cached_v14_gpu": 1539,
+        "live_v14_gpu": 13293
+      },
+      "sampler_audit": {
+        "by_class_bank": {
+          "0:c11v2": 1080,
+          "0:neural_codecs": 1620,
+          "0:v15_full": 5400,
+          "0:v15_priority": 2700,
+          "1:c11v2": 1080,
+          "1:neural_codecs": 1620,
+          "1:v15_full": 5400,
+          "1:v15_priority": 2700
+        },
+        "by_class_corpus": {
+          "0:asv5": 13200,
+          "1:asv5": 13200
+        },
+        "by_class_view": {
+          "0:cached": 10800,
+          "0:live_aug": 13200,
+          "1:cached": 10800,
+          "1:live_aug": 13200
+        },
+        "epoch": 0,
+        "total_planned": 48000
+      },
+      "train_loss": 0.0649828981993099,
+      "val_ckpt": {
+        "a13_min_dcf": 0.3537001897533207,
+        "a15_min_dcf": 0.14012707722385137,
+        "clean_attack_macro_min_dcf": 0.04124385457995515,
+        "clean_min_dcf": 0.04906417112299471,
+        "clean_per_attack_min_dcf": {
+          "A09": 0.0177807486631016,
+          "A10": 0.0,
+          "A11": 0.0,
+          "A12": 0.012700534759358287,
+          "A13": 0.2664481628428498,
+          "A14": 0.0,
+          "A15": 0.03302139037433155,
+          "A16": 0.0
+        },
+        "coded_bf_fa_bayes": 0.004010695187165776,
+        "condition_macro_min_dcf": 0.09662099537059506,
+        "overall_min_dcf": 0.13455882352941173,
+        "per_condition_min_dcf": {
+          "C01": 0.051724137931034475,
+          "C02": 0.052631578947368474,
+          "C03": 0.09999999999999995,
+          "C04": 0.10350877192982455,
+          "C05": 0.06724137931034478,
+          "C06": 0.06896551724137934,
+          "C07": 0.13620689655172413,
+          "C08": 0.13448275862068967,
+          "C09": 0.050877192982456194,
+          "C10": 0.03448275862068961,
+          "C11_proxy": 0.17368421052631577,
+          "clean": 0.04906417112299471,
+          "dac": 0.03333333333333333,
+          "mimi": 0.29649122807017547
+        },
+        "selection_composite": 0.0689324249752751
+      },
+      "wall_sec": 2489.355591507
+    },
+    {
+      "epoch": 2,
+      "live_aug_counts": {
+        "cached_v14_gpu": 1587,
+        "live_v14_gpu": 13167
+      },
+      "sampler_audit": {
+        "by_class_bank": {
+          "0:c11v2": 1080,
+          "0:neural_codecs": 1620,
+          "0:v15_full": 5400,
+          "0:v15_priority": 2700,
+          "1:c11v2": 1080,
+          "1:neural_codecs": 1620,
+          "1:v15_full": 5400,
+          "1:v15_priority": 2700
+        },
+        "by_class_corpus": {
+          "0:asv5": 13200,
+          "1:asv5": 13200
+        },
+        "by_class_view": {
+          "0:cached": 10800,
+          "0:live_aug": 13200,
+          "1:cached": 10800,
+          "1:live_aug": 13200
+        },
+        "epoch": 1,
+        "total_planned": 48000
+      },
+      "train_loss": 0.06516962738831839,
+      "val_ckpt": {
+        "a13_min_dcf": 0.3619983037203151,
+        "a15_min_dcf": 0.1465628773503536,
+        "clean_attack_macro_min_dcf": 0.0415256859747705,
+        "clean_min_dcf": 0.05160427807486637,
+        "clean_per_attack_min_dcf": {
+          "A09": 0.012700534759358287,
+          "A10": 0.0,
+          "A11": 0.0,
+          "A12": 0.015718511776083702,
+          "A13": 0.27017279052383414,
+          "A14": 0.0,
+          "A15": 0.03361365073888792,
+          "A16": 0.0
+        },
+        "coded_bf_fa_bayes": 0.0053475935828877,
+        "condition_macro_min_dcf": 0.09905807067918738,
+        "overall_min_dcf": 0.13529411764705884,
+        "per_condition_min_dcf": {
+          "C01": 0.051724137931034475,
+          "C02": 0.052631578947368474,
+          "C03": 0.09999999999999995,
+          "C04": 0.12105263157894741,
+          "C05": 0.06724137931034478,
+          "C06": 0.06896551724137934,
+          "C07": 0.153448275862069,
+          "C08": 0.11724137931034481,
+          "C09": 0.050877192982456194,
+          "C10": 0.03448275862068961,
+          "C11_proxy": 0.19122807017543864,
+          "clean": 0.05160427807486637,
+          "dac": 0.03333333333333333,
+          "mimi": 0.2929824561403509
+        },
+        "selection_composite": 0.07029187832697895
+      },
+      "wall_sec": 2481.07189701
+    },
+    {
+      "epoch": 3,
+      "live_aug_counts": {
+        "cached_v14_gpu": 1594,
+        "live_v14_gpu": 13223
+      },
+      "sampler_audit": {
+        "by_class_bank": {
+          "0:c11v2": 1080,
+          "0:neural_codecs": 1620,
+          "0:v15_full": 5400,
+          "0:v15_priority": 2700,
+          "1:c11v2": 1080,
+          "1:neural_codecs": 1620,
+          "1:v15_full": 5400,
+          "1:v15_priority": 2700
+        },
+        "by_class_corpus": {
+          "0:asv5": 13200,
+          "1:asv5": 13200
+        },
+        "by_class_view": {
+          "0:cached": 10800,
+          "0:live_aug": 13200,
+          "1:cached": 10800,
+          "1:live_aug": 13200
+        },
+        "epoch": 2,
+        "total_planned": 48000
+      },
+      "train_loss": 0.06184130313619971,
+      "val_ckpt": {
+        "a13_min_dcf": 0.3597543269507216,
+        "a15_min_dcf": 0.1522353516186533,
+        "clean_attack_macro_min_dcf": 0.04279573945070633,
+        "clean_min_dcf": 0.05173796791443846,
+        "clean_per_attack_min_dcf": {
+          "A09": 0.012700534759358287,
+          "A10": 0.0,
+          "A11": 0.0,
+          "A12": 0.013178404824212044,
+          "A13": 0.27017279052383414,
+          "A14": 0.0,
+          "A15": 0.0463141854982462,
+          "A16": 0.0
+        },
+        "coded_bf_fa_bayes": 0.00267379679144385,
+        "condition_macro_min_dcf": 0.10046551123336649,
+        "overall_min_dcf": 0.1366978609625669,
+        "per_condition_min_dcf": {
+          "C01": 0.051724137931034475,
+          "C02": 0.052631578947368474,
+          "C03": 0.09999999999999995,
+          "C04": 0.13684210526315788,
+          "C05": 0.03448275862068961,
+          "C06": 0.06896551724137934,
+          "C07": 0.153448275862069,
+          "C08": 0.11724137931034481,
+          "C09": 0.050877192982456194,
+          "C10": 0.051724137931034475,
+          "C11_proxy": 0.2070175438596491,
+          "clean": 0.05173796791443846,
+          "dac": 0.03333333333333333,
+          "mimi": 0.29649122807017547
+        },
+        "selection_composite": 0.0716306253420364
+      },
+      "wall_sec": 2481.6956399379997
+    },
+    {
+      "epoch": 4,
+      "live_aug_counts": {
+        "cached_v14_gpu": 1672,
+        "live_v14_gpu": 13194
+      },
+      "sampler_audit": {
+        "by_class_bank": {
+          "0:c11v2": 1080,
+          "0:neural_codecs": 1620,
+          "0:v15_full": 5400,
+          "0:v15_priority": 2700,
+          "1:c11v2": 1080,
+          "1:neural_codecs": 1620,
+          "1:v15_full": 5400,
+          "1:v15_priority": 2700
+        },
+        "by_class_corpus": {
+          "0:asv5": 13200,
+          "1:asv5": 13200
+        },
+        "by_class_view": {
+          "0:cached": 10800,
+          "0:live_aug": 13200,
+          "1:cached": 10800,
+          "1:live_aug": 13200
+        },
+        "epoch": 3,
+        "total_planned": 48000
+      },
+      "train_loss": 0.06170876873532931,
+      "val_ckpt": {
+        "a13_min_dcf": 0.36102438042665747,
+        "a15_min_dcf": 0.15096529814271745,
+        "clean_attack_macro_min_dcf": 0.04279573945070633,
+        "clean_min_dcf": 0.05160427807486637,
+        "clean_per_attack_min_dcf": {
+          "A09": 0.01016042780748663,
+          "A10": 0.0,
+          "A11": 0.0,
+          "A12": 0.013178404824212044,
+          "A13": 0.27017279052383414,
+          "A14": 0.0,
+          "A15": 0.04885429245011787,
+          "A16": 0.0
+        },
+        "coded_bf_fa_bayes": 0.004010695187165776,
+        "condition_macro_min_dcf": 0.10045596195911134,
+        "overall_min_dcf": 0.1366978609625669,
+        "per_condition_min_dcf": {
+          "C01": 0.051724137931034475,
+          "C02": 0.052631578947368474,
+          "C03": 0.09999999999999995,
+          "C04": 0.13684210526315788,
+          "C05": 0.03448275862068961,
+          "C06": 0.06896551724137934,
+          "C07": 0.153448275862069,
+          "C08": 0.11724137931034481,
+          "C09": 0.050877192982456194,
+          "C10": 0.051724137931034475,
+          "C11_proxy": 0.2070175438596491,
+          "clean": 0.05160427807486637,
+          "dac": 0.03333333333333333,
+          "mimi": 0.29649122807017547
+        },
+        "selection_composite": 0.07162585070490884
+      },
+      "wall_sec": 2483.424782744999
+    }
+  ],
+  "kaggle_account": "<KAGGLE_ACCOUNT_ALT>",
+  "kaggle_slug": "v16-w3-wavlmlarge-mhfa-ft",
+  "sources": {
+    "asv5": {
+      "path": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-train-index-and-banks/full_train_index.parquet",
+      "rows": 182356
+    },
+    "bank:c11v2": {
+      "dir": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v16-train-bank-c11v2",
+      "rows": 16000
+    },
+    "bank:neural_codecs": {
+      "dir": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v16-train-bank-neural-codecs",
+      "rows": 8000
+    },
+    "bank:v15_full": {
+      "dir": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full",
+      "rows": 37594
+    },
+    "bank:v15_priority": {
+      "dir": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full-priority",
+      "rows": 37594
+    }
+  },
+  "version": 16,
+  "wall_sec": 10354.023393562,
+  "wandb_dir": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-w3-wavlmlarge-mhfa-ft/wandb/offline-run-20261213_101210-cz6cnkop",
+  "wandb_run_id": "cz6cnkop"
+}

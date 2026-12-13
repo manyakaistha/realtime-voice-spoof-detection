@@ -1,10 +1,10 @@
 # V16 Experiment Progress Capsule
 
-Updated: 2026-12-13T10:06:00+00:00
+Updated: 2026-12-13T15:48:00+00:00
 
 ## Mission & Anchor
 - **Frozen V14 Baseline (cal panel, n=9,008 / 585 spk):** `minDCF 0.11867`, `EER 4.196%`, `actDCF 0.15484`, `Cllr 0.22112` (18k held-out: `minDCF 0.05255`, `EER 2.042%`).
-- **Live Quotas:** `<ACCOUNT_SLUG>` `18.05 h` remaining (2 slots free), `<KAGGLE_ACCOUNT_ALT>` `21.66 h` remaining (`39.71 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
+- **Live Quotas:** `<ACCOUNT_SLUG>` `15.33 h` remaining, `<KAGGLE_ACCOUNT_ALT>` `16.18 h` remaining (`31.51 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
 - **Sealed Panels (UNTOUCHED until Phase 4):** `eval_18k`, `F1_v15_confirm` (`24k`), `F2_reserve`, `external_itw_frozen_manifest` (`8k`), held-out dev `dac` & `mimi`.
 
 ## Completed Phases
@@ -18,7 +18,8 @@ Updated: 2026-12-13T10:06:00+00:00
   - `<ACCOUNT_SLUG>/v16-w3-wavlmlarge-mhfa` (**COMPLETE & VERIFIED**, `295.6m` / `4.93 h`): Best Ep4 `sel=0.07847`, `clean=0.07594`, `cond_macro=0.10312`, `a15=0.14364`, `mimi=0.24211`, `C03=0.10172`; Ep6 `C04=0.07018`.
   - `<ACCOUNT_SLUG>/v16-w3-xlsr-aasist` (**COMPLETE & VERIFIED**, `317.8m` / `5.30 h`): Best Ep4 `sel=0.05718`, `clean=0.03463`, `cond_macro=0.09549`, `dac=0.00000`, `C03=0.08276`; Ep2 `clean=0.03035 a13=0.29401`; Ep8 `cond=0.08899 mimi=0.31579`.
   - `<KAGGLE_ACCOUNT_ALT>/v16-w3-xlsr-nes2net-ft` (**COMPLETE & VERIFIED**, `124.6m` / `2.09 h`, init=`v14_w3_xlsr_nes2net_hard.pt`): **Best Ep3 `sel=0.05640`**, `clean=0.02660`, `cond=0.09419`, `a13=0.29757`, `a15=0.13132`, `mimi=0.34561`, `dac=0.00000`, `C04=0.06842`; Ep1 `clean=0.02513`, `cond=0.09300`, `a13=0.28330`, `a15=0.11900`, `mimi=0.34386`.
-  - `<KAGGLE_ACCOUNT_ALT>/v16-w3-wavlmlarge-mhfa-ft` (`QUEUED`, init=`v14_w2_wavlmlarge_mhfa.pt`, `4 ep`).
+  - `<KAGGLE_ACCOUNT_ALT>/v16-w3-wavlmlarge-mhfa-ft` (**COMPLETE & VERIFIED**, `172.6m` / `2.89 h`, init=`v14_w2_wavlmlarge_mhfa.pt`): **Best Ep1 `sel=0.06893`**, `clean=0.04906`, `cond=0.09662`, `a13=0.35370`, `a15=0.14013`, `mimi=0.29649`, `dac=0.03333`, `C03=0.10000`, `C04=0.10351`, `C11_proxy=0.17368`, `coded_fa=0.00401`; Ep2 `mimi=0.29298`.
+  - `<ACCOUNT_SLUG>/v16-w3-wavlmlarge-pcl2w3-ft` (**COMPLETE & VERIFIED**, `162.3m` / `2.71 h`, init=`v16_pcl_wavlmlarge_mhfa_best.pt`): **Best Ep1 `sel=0.06619`**, `clean=0.05067`, `cond=0.09158`, `a13=0.33495`, `a15=0.15058`, `mimi=0.24035`, `dac=0.01754`, `C03=0.08276`, `C04=0.10351`, `C11_proxy=0.19298`, `coded_fa=0.00134`; Ep2 `overall=0.12393`, `cond=0.08892`, `a15=0.13132`, `C04=0.08772`, `C11p=0.17544`, `mimi=0.24386`.
 
 ## Next
-- Wait up to 30 min from `10:03Z` for `<KAGGLE_ACCOUNT_ALT>/v16-w3-wavlmlarge-mhfa-ft` to dequeue (or run on free `<ACCOUNT_SLUG>` if still stuck `QUEUED` after `10:33Z`); once complete, upload `<KAGGLE_ACCOUNT_ALT>/v16-w3-ckpts` -> `v16-w3-dev-eval-12k` -> local `src.v16.calibrate_v16` -> hand back to plan review.
+- Upload `<KAGGLE_ACCOUNT_ALT>/v16-w3-ckpts` (14 verified EMA checkpoints across all 7 Wave 3 runs) -> launch `<KAGGLE_ACCOUNT_ALT>/v16-w3-dev-eval-12k` -> local Mac mini `src.v16.calibrate_v16` (`v16-w3-cal`) -> hand back to plan review.
