@@ -1,10 +1,10 @@
 # V16 Experiment Progress Capsule
 
-Updated: 2026-12-14T14:02:00+00:00
+Updated: 2026-12-14T15:44:00+00:00
 
 ## Mission & Anchor
 - **Frozen V14 Baseline (cal panel, n=9,008 / 585 spk):** `minDCF 0.11867`, `EER 4.196%`, `actDCF 0.15484`, `Cllr 0.22112` (18k held-out: `minDCF 0.05255`, `EER 2.042%`).
-- **Live Quotas:** `<ACCOUNT_SLUG>` `6.73 h` remaining, `<KAGGLE_ACCOUNT_ALT>` `8.36 h` remaining (`15.09 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
+- **Live Quotas:** `<ACCOUNT_SLUG>` `6.73 h` remaining, `<KAGGLE_ACCOUNT_ALT>` `7.56 h` remaining (`14.29 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
 - **Sealed Panels (UNTOUCHED until Phase 4):** `eval_18k`, `F1_v15_confirm` (`24k`), `F2_reserve`, `external_itw_frozen_manifest` (`8k`), held-out dev `dac` & `mimi`.
 
 ## Completed Phases
