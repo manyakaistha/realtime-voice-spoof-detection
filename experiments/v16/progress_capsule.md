@@ -25,9 +25,8 @@ Updated: 2026-12-14T08:16:00+00:00
 - **Wave 4 Surgical Clean-Bank FT (`v15_full + v15_priority` ONLY, `c11v2=0.0, neural_codecs=0.0`):**
   - `<KAGGLE_ACCOUNT_ALT>/v16-w4-wavlmlarge-v15banks-ft` (**COMPLETE & VERIFIED**, `160.2m` / `2.68 h`, init=`v14_w2_wavlmlarge_mhfa.pt`): **Best WavLM-Large yet! Ep3 `sel=0.06378`**, `overall=0.12761`, `clean=0.04639`, `cond=0.09038`, **`a15=0.12010`** (`Ep4 0.11900`), **`C04=0.08596`**, **`dac=0.01754`**, `mimi=0.29825`, `a13=0.35243` (bank audit confirmed 100% `v15_full`/`v15_priority` only).
   - `<KAGGLE_ACCOUNT_ALT>/v16-w4-xlsr-aasist-v15banks-ft` (**COMPLETE & VERIFIED**, `132.6m` / `2.21 h`, init=`v14_w2_xlsr_aasist.pt`): **Best XLS-R+SLS-AASIST on A15 & A13! Ep1 `sel=0.04100`**, `overall=0.12968`, `clean=0.00936`, `cond=0.07771`, **`a13=0.22514`**, **`a15=0.10787`**, **`C04=0.03333`**, `dac=0.00000`, `mimi=0.40175`; Ep2 `a13=0.21976`, `mimi=0.38421` (100% `v15_full`/`v15_priority` only).
-  - `<ACCOUNT_SLUG>/v16-w4-wavlmlarge-pcl2v15-ft`: `RUNNING` (ep3 `sel=0.07009`, ETA `~10:51Z`).
-  - `<KAGGLE_ACCOUNT_ALT>/v16-w4-dev-eval-p1`: `PUSH_ACCEPTED` (`QUEUED`, 6 ckpts: W4 WavLM best+ep4 + 4 WiSE-FT 50/50 soups).
+  - `<ACCOUNT_SLUG>/v16-w4-wavlmlarge-pcl2v15-ft` (**COMPLETE & VERIFIED**, `157.0m` / `2.62 h`, init=`v16_pcl_wavlmlarge_mhfa_best.pt`): Ep1 `sel=0.06730`, `overall=0.12828`, `clean=0.05040`, `cond=0.09208`, `mimi=0.24386`, `coded_fa=0.00134`; **Ep2 `overall=0.12654`, `mimi=0.20351`, `coded_fa=0.00000`**; Ep3 `a15=0.13475`, `C04=0.08772`, `coded_fa=0.00000` (100% `v15_full`/`v15_priority` only).
   - Phase-4 pre-staged audio datasets verified & uploaded: `<KAGGLE_ACCOUNT_ALT>/v16-phase4-itw-audio` (8k, 2 shards) & `<KAGGLE_ACCOUNT_ALT>/v16-phase4-f1-audio` (24k, 6 shards), both `ready` and shared with `<ACCOUNT_SLUG>`.
 
 ## Next
-- Collect `<ACCOUNT_SLUG>/v16-w4-wavlmlarge-pcl2v15-ft` (`~10:51Z`), build 6th soup, push `v16-w4-dev-eval-p2`, collect Batch P1 + early cal screen -> Batch P2 -> `v16-w4-cal` -> Phase-4 `deploy_bench` + lock + confirmation (`eval_18k`, `f1`, `external_itw`).
+- Launch & collect Batch P1 (6 ckpts) + Batch P2 (7 ckpts) -> `v16-w4-cal` -> Phase-4 `deploy_bench` + lock + confirmation (`eval_18k`, `f1`, `external_itw`).
