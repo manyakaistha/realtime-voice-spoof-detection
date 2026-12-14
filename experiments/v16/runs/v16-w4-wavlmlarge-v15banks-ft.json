@@ -1,0 +1,356 @@
+{
+  "arch": "mhfa_disp",
+  "backbone": "microsoft/wavlm-large",
+  "best_selection_composite": 0.06377707853867717,
+  "best_val": {
+    "a13_min_dcf": 0.35243013627738484,
+    "a15_min_dcf": 0.1201023517911563,
+    "clean_attack_macro_min_dcf": 0.03717591454127043,
+    "clean_min_dcf": 0.04639037433155085,
+    "clean_per_attack_min_dcf": {
+      "A09": 0.0025401069518716573,
+      "A10": 0.0,
+      "A11": 0.0,
+      "A12": 0.015718511776083702,
+      "A13": 0.2607756885745501,
+      "A14": 0.0,
+      "A15": 0.018373009027657976,
+      "A16": 0.0
+    },
+    "coded_bf_fa_bayes": 0.009358288770053475,
+    "condition_macro_min_dcf": 0.09037824253608391,
+    "overall_min_dcf": 0.12760695187165777,
+    "per_condition_min_dcf": {
+      "C01": 0.03448275862068961,
+      "C02": 0.052631578947368474,
+      "C03": 0.08448275862068964,
+      "C04": 0.0859649122807018,
+      "C05": 0.06724137931034478,
+      "C06": 0.06896551724137934,
+      "C07": 0.13448275862068967,
+      "C08": 0.11551724137931037,
+      "C09": 0.03508771929824561,
+      "C10": 0.017241379310344862,
+      "C11_proxy": 0.2070175438596491,
+      "clean": 0.04639037433155085,
+      "dac": 0.01754385964912286,
+      "mimi": 0.29824561403508776
+    },
+    "selection_composite": 0.06377707853867717
+  },
+  "complete": {
+    "exp_id": "v16-w4-wavlmlarge-v15banks-ft",
+    "hashes": {
+      "production/best_model.pt": "9e40a49f4ffc23403532fd849210741cba4f8e759210938aac0c963bf3c3d740",
+      "production/epoch_01.pt": "40c6a0732913a4bf54822bdaaf5d45be1569fdc3eff96700efd4c9568c48e619",
+      "production/epoch_02.pt": "72d848e8a8fb7411fdf4ab7b37b0604963094fd2baab89504934ea5435d4a2a6",
+      "production/epoch_03.pt": "06bffcec814a6bc899d213523ac5f1515221a307288bc27e176ac3b79251bcc1",
+      "production/epoch_04.pt": "089696a0ed95952cf594b86d486398c8cea205722b24a071659b750f2b638a36",
+      "production/last_model.pt": "27e2186395111e475ca7ccfbbf70ad1fb34f9ad64a77aa09f15fc69254dfdbac",
+      "production/train_report.json": "5f3f4b20e0f39339a384d97e62d5e47e46cb495a3ad910f0918666e845eb9b0c"
+    },
+    "status": "completed"
+  },
+  "eval_mil_alpha": 0.0,
+  "exp_id": "v16-w4-wavlmlarge-v15banks-ft",
+  "gate_a": {
+    "banned_codecs": 0,
+    "banned_generators": 0,
+    "dev_sealed_spk_ref_count": 785,
+    "dev_sealed_utt_ref_count": 10000,
+    "gate_a": "PASS",
+    "speaker_overlap": 0,
+    "total_index_rows": 281544,
+    "utt_overlap": 0
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "live_aug_counts": {
+        "cached_v14_gpu": 1427,
+        "live_v14_gpu": 14381
+      },
+      "sampler_audit": {
+        "by_class_bank": {
+          "0:v15_full": 6240,
+          "0:v15_priority": 3360,
+          "1:v15_full": 6240,
+          "1:v15_priority": 3360
+        },
+        "by_class_corpus": {
+          "0:asv5": 14400,
+          "1:asv5": 14400
+        },
+        "by_class_view": {
+          "0:cached": 9600,
+          "0:live_aug": 14400,
+          "1:cached": 9600,
+          "1:live_aug": 14400
+        },
+        "epoch": 0,
+        "total_planned": 48000
+      },
+      "train_loss": 0.05934035800894102,
+      "val_ckpt": {
+        "a13_min_dcf": 0.3744027082973952,
+        "a15_min_dcf": 0.12467583807716631,
+        "clean_attack_macro_min_dcf": 0.04100037375654074,
+        "clean_min_dcf": 0.05641711229946527,
+        "clean_per_attack_min_dcf": {
+          "A09": 0.007620320855614974,
+          "A10": 0.0,
+          "A11": 0.0025401069518716573,
+          "A12": 0.02032085561497326,
+          "A13": 0.27974095796676446,
+          "A14": 0.0,
+          "A15": 0.0177807486631016,
+          "A16": 0.0
+        },
+        "coded_bf_fa_bayes": 0.01871657754010695,
+        "condition_macro_min_dcf": 0.09869317633009318,
+        "overall_min_dcf": 0.1371657754010695,
+        "per_condition_min_dcf": {
+          "C01": 0.03448275862068961,
+          "C02": 0.07017543859649122,
+          "C03": 0.08448275862068964,
+          "C04": 0.08771929824561409,
+          "C05": 0.09999999999999995,
+          "C06": 0.06896551724137934,
+          "C07": 0.13448275862068967,
+          "C08": 0.1017241379310345,
+          "C09": 0.050877192982456194,
+          "C10": 0.03448275862068961,
+          "C11_proxy": 0.19122807017543864,
+          "clean": 0.05641711229946527,
+          "dac": 0.050877192982456194,
+          "mimi": 0.3157894736842105
+        },
+        "selection_composite": 0.06984677504331696
+      },
+      "wall_sec": 2314.97064835
+    },
+    {
+      "epoch": 2,
+      "live_aug_counts": {
+        "cached_v14_gpu": 1418,
+        "live_v14_gpu": 14483
+      },
+      "sampler_audit": {
+        "by_class_bank": {
+          "0:v15_full": 6240,
+          "0:v15_priority": 3360,
+          "1:v15_full": 6240,
+          "1:v15_priority": 3360
+        },
+        "by_class_corpus": {
+          "0:asv5": 14400,
+          "1:asv5": 14400
+        },
+        "by_class_view": {
+          "0:cached": 9600,
+          "0:live_aug": 14400,
+          "1:cached": 9600,
+          "1:live_aug": 14400
+        },
+        "epoch": 1,
+        "total_planned": 48000
+      },
+      "train_loss": 0.060744055453687905,
+      "val_ckpt": {
+        "a13_min_dcf": 0.3670785176240584,
+        "a15_min_dcf": 0.11705551722155136,
+        "clean_attack_macro_min_dcf": 0.03933877436605141,
+        "clean_min_dcf": 0.05307486631016039,
+        "clean_per_attack_min_dcf": {
+          "A09": 0.0025401069518716573,
+          "A10": 0.0,
+          "A11": 0.0025401069518716573,
+          "A12": 0.022860962566844917,
+          "A13": 0.26898826979472146,
+          "A14": 0.0,
+          "A15": 0.0177807486631016,
+          "A16": 0.0
+        },
+        "coded_bf_fa_bayes": 0.017379679144385027,
+        "condition_macro_min_dcf": 0.09703710802915458,
+        "overall_min_dcf": 0.13368983957219252,
+        "per_condition_min_dcf": {
+          "C01": 0.03448275862068961,
+          "C02": 0.052631578947368474,
+          "C03": 0.09999999999999995,
+          "C04": 0.08771929824561409,
+          "C05": 0.09999999999999995,
+          "C06": 0.06896551724137934,
+          "C07": 0.13448275862068967,
+          "C08": 0.11724137931034481,
+          "C09": 0.03508771929824561,
+          "C10": 0.03448275862068961,
+          "C11_proxy": 0.17368421052631577,
+          "clean": 0.05307486631016039,
+          "dac": 0.050877192982456194,
+          "mimi": 0.3157894736842105
+        },
+        "selection_composite": 0.06818794119760299
+      },
+      "wall_sec": 2306.049542207
+    },
+    {
+      "epoch": 3,
+      "live_aug_counts": {
+        "cached_v14_gpu": 1406,
+        "live_v14_gpu": 14388
+      },
+      "sampler_audit": {
+        "by_class_bank": {
+          "0:v15_full": 6240,
+          "0:v15_priority": 3360,
+          "1:v15_full": 6240,
+          "1:v15_priority": 3360
+        },
+        "by_class_corpus": {
+          "0:asv5": 14400,
+          "1:asv5": 14400
+        },
+        "by_class_view": {
+          "0:cached": 9600,
+          "0:live_aug": 14400,
+          "1:cached": 9600,
+          "1:live_aug": 14400
+        },
+        "epoch": 2,
+        "total_planned": 48000
+      },
+      "train_loss": 0.061750796740253765,
+      "val_ckpt": {
+        "a13_min_dcf": 0.35243013627738484,
+        "a15_min_dcf": 0.1201023517911563,
+        "clean_attack_macro_min_dcf": 0.03717591454127043,
+        "clean_min_dcf": 0.04639037433155085,
+        "clean_per_attack_min_dcf": {
+          "A09": 0.0025401069518716573,
+          "A10": 0.0,
+          "A11": 0.0,
+          "A12": 0.015718511776083702,
+          "A13": 0.2607756885745501,
+          "A14": 0.0,
+          "A15": 0.018373009027657976,
+          "A16": 0.0
+        },
+        "coded_bf_fa_bayes": 0.009358288770053475,
+        "condition_macro_min_dcf": 0.09037824253608391,
+        "overall_min_dcf": 0.12760695187165777,
+        "per_condition_min_dcf": {
+          "C01": 0.03448275862068961,
+          "C02": 0.052631578947368474,
+          "C03": 0.08448275862068964,
+          "C04": 0.0859649122807018,
+          "C05": 0.06724137931034478,
+          "C06": 0.06896551724137934,
+          "C07": 0.13448275862068967,
+          "C08": 0.11551724137931037,
+          "C09": 0.03508771929824561,
+          "C10": 0.017241379310344862,
+          "C11_proxy": 0.2070175438596491,
+          "clean": 0.04639037433155085,
+          "dac": 0.01754385964912286,
+          "mimi": 0.29824561403508776
+        },
+        "selection_composite": 0.06377707853867717
+      },
+      "wall_sec": 2305.8016264300004
+    },
+    {
+      "epoch": 4,
+      "live_aug_counts": {
+        "cached_v14_gpu": 1428,
+        "live_v14_gpu": 14453
+      },
+      "sampler_audit": {
+        "by_class_bank": {
+          "0:v15_full": 6240,
+          "0:v15_priority": 3360,
+          "1:v15_full": 6240,
+          "1:v15_priority": 3360
+        },
+        "by_class_corpus": {
+          "0:asv5": 14400,
+          "1:asv5": 14400
+        },
+        "by_class_view": {
+          "0:cached": 9600,
+          "0:live_aug": 14400,
+          "1:cached": 9600,
+          "1:live_aug": 14400
+        },
+        "epoch": 3,
+        "total_planned": 48000
+      },
+      "train_loss": 0.06058619922399521,
+      "val_ckpt": {
+        "a13_min_dcf": 0.36386061756080734,
+        "a15_min_dcf": 0.11900336380886664,
+        "clean_attack_macro_min_dcf": 0.038594033108345346,
+        "clean_min_dcf": 0.04906417112299471,
+        "clean_per_attack_min_dcf": {
+          "A09": 0.0025401069518716573,
+          "A10": 0.0,
+          "A11": 0.0,
+          "A12": 0.01825861872795536,
+          "A13": 0.2695805301592778,
+          "A14": 0.0,
+          "A15": 0.018373009027657976,
+          "A16": 0.0
+        },
+        "coded_bf_fa_bayes": 0.009358288770053475,
+        "condition_macro_min_dcf": 0.09182236085326724,
+        "overall_min_dcf": 0.12827540106951868,
+        "per_condition_min_dcf": {
+          "C01": 0.03448275862068961,
+          "C02": 0.052631578947368474,
+          "C03": 0.08448275862068964,
+          "C04": 0.0859649122807018,
+          "C05": 0.06724137931034478,
+          "C06": 0.06896551724137934,
+          "C07": 0.13448275862068967,
+          "C08": 0.11551724137931037,
+          "C09": 0.03508771929824561,
+          "C10": 0.017241379310344862,
+          "C11_proxy": 0.2070175438596491,
+          "clean": 0.04906417112299471,
+          "dac": 0.03508771929824561,
+          "mimi": 0.29824561403508776
+        },
+        "selection_composite": 0.0652081969808063
+      },
+      "wall_sec": 2298.6164663520003
+    }
+  ],
+  "kaggle_account": "<KAGGLE_ACCOUNT_ALT>",
+  "kaggle_slug": "v16-w4-wavlmlarge-v15banks-ft",
+  "sources": {
+    "asv5": {
+      "path": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-train-index-and-banks/full_train_index.parquet",
+      "rows": 182356
+    },
+    "bank:c11v2": {
+      "dir": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v16-train-bank-c11v2",
+      "rows": 16000
+    },
+    "bank:neural_codecs": {
+      "dir": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v16-train-bank-neural-codecs",
+      "rows": 8000
+    },
+    "bank:v15_full": {
+      "dir": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full",
+      "rows": 37594
+    },
+    "bank:v15_priority": {
+      "dir": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-train-bank-full-priority",
+      "rows": 37594
+    }
+  },
+  "version": 16,
+  "wall_sec": 9613.764278929,
+  "wandb_dir": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-w4-wavlmlarge-v15banks-ft/wandb/offline-run-20261214_052719-m3f7wqtg",
+  "wandb_run_id": "m3f7wqtg"
+}
