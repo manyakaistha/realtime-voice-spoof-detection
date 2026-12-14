@@ -292,14 +292,22 @@ def resolve_audio_index(frame: pd.DataFrame, index_path: Path) -> pd.DataFrame:
         if isinstance(complete_data.get("hashes"), dict) and complete_data["hashes"]:
             expected_hashes = complete_data["hashes"]
 
+    base_dir = Path(index_path).resolve().parent
+    resolved_paths = {}
     shard_sizes = {}
     for raw_sp in index["shard_path"].astype(str).unique():
         if not raw_sp:
             raise ValueError("Audio index contains empty shard_path")
         sp = Path(raw_sp)
+        if not sp.is_absolute():
+            cand = (base_dir / sp).resolve()
+            if cand.is_file():
+                sp = cand
         if not sp.is_file():
             raise FileNotFoundError(f"Audio shard not found: {raw_sp}")
-        shard_sizes[raw_sp] = sp.stat().st_size
+        resolved_sp = str(sp)
+        resolved_paths[raw_sp] = resolved_sp
+        shard_sizes[resolved_sp] = sp.stat().st_size
         if expected_hashes is not None:
             expected = expected_hashes.get(sp.name)
             if expected is None:
@@ -307,6 +315,7 @@ def resolve_audio_index(frame: pd.DataFrame, index_path: Path) -> pd.DataFrame:
             actual = sha256_file(sp)
             if actual != expected.lower():
                 raise RuntimeError(f"Audio shard SHA-256 mismatch for {sp.name}: {actual} != {expected}")
+    index["shard_path"] = index["shard_path"].astype(str).map(resolved_paths)
     bounds_ok = (index["byte_offset"] + index["byte_length"]) <= index["shard_path"].astype(str).map(shard_sizes)
     if not bounds_ok.all():
         raise ValueError("Audio index slice extends past end of shard file")

@@ -259,14 +259,55 @@ def apply_router(router: dict, s, feats, supported) -> tuple[np.ndarray, dict]:
     return out, {"router_applied": use, "router_confidence": conf, "router_group": group}
 
 
+def _apply_softmin_moe_router(calibrator: dict, member_blended: dict, quality: pd.DataFrame | None = None) -> tuple[np.ndarray, dict]:
+    """Strictly monotone soft-min augmented, quality-routed Mixture-of-Experts LLR calibrator."""
+    names = calibrator["model_names"]
+    router = calibrator["router"]
+    x = np.column_stack([np.asarray(member_blended[n], dtype=np.float64) for n in names])
+    if not np.isfinite(x).all():
+        raise ValueError("Calibration inputs must be finite")
+    mu = np.asarray(calibrator["means"], dtype=np.float64)
+    sd = np.asarray(calibrator["stds"], dtype=np.float64)
+    if mu.shape != (len(names),) or sd.shape != (len(names),) or (sd <= 0).any():
+        raise ValueError("Invalid softmin_moe calibrator normalization parameters")
+    z = (x - mu) / sd
+    beta = float(router["softmin_beta"])
+    if not math.isfinite(beta) or beta <= 0.0:
+        raise ValueError(f"Invalid softmin_beta {beta!r}")
+    smin = -logsumexp(-beta * z, axis=1, keepdims=True) / beta
+    phi = np.hstack([z, smin])
+    w0 = np.asarray(router["global_weights"], dtype=np.float64)
+    b0 = float(router["global_bias"])
+    global_llr = phi @ w0 + b0
+    if quality is None:
+        raise ValueError("The locked calibrator enables the quality router, which requires quality features")
+    feats = quality[list(QUALITY_FEATURES)].to_numpy(dtype=np.float64).reshape(len(x), len(QUALITY_FEATURES))
+    supported = quality["quality_supported"].to_numpy(dtype=bool) & np.isfinite(feats).all(axis=1)
+    probs = np.zeros((len(x), len(router["classes"])), dtype=np.float64)
+    if supported.any():
+        probs[supported] = _softmax_probs(router, feats[supported])
+    conf = probs.max(axis=1)
+    preds = np.column_stack([
+        phi @ np.asarray(router["group_weights"][g], dtype=np.float64) + float(router["group_biases"][g])
+        for g in router["classes"]
+    ])
+    mixed = (probs * preds).sum(axis=1)
+    use = supported & (conf >= float(router.get("confidence_threshold", 0.0)))
+    out = np.where(use, mixed, global_llr)
+    group = np.where(supported, np.asarray(router["classes"], dtype=object)[probs.argmax(axis=1)], "")
+    return out, {"router_applied": use, "router_confidence": conf, "router_group": group, "global_llr": global_llr}
+
+
 def apply_v15_calibrator(calibrator: dict, member_blended: dict, quality: pd.DataFrame | None = None):
-    """Frozen V15 score path: positive ridge LLR on blended member scores, then the optional router.
+    """Frozen V15/V16 score path: positive ridge LLR (+ router) or quality-routed softmin_moe LLR.
 
     ``member_blended`` holds ``(1 - mil_alpha) * logit + mil_alpha * mil_logit`` per member (the V14 readout).
     Returns ``(llr, info)``; ``info`` is empty when no router is locked.
     """
-    base = apply_calibrator(calibrator, {n: np.asarray(member_blended[n], dtype=np.float64) for n in calibrator["model_names"]})
     router = calibrator.get("router")
+    if router and router.get("router_type") == "softmin_moe":
+        return _apply_softmin_moe_router(calibrator, member_blended, quality)
+    base = apply_calibrator(calibrator, {n: np.asarray(member_blended[n], dtype=np.float64) for n in calibrator["model_names"]})
     if not router:
         return base, {}
     if quality is None:

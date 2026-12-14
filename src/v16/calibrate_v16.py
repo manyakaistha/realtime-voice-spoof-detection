@@ -12,10 +12,15 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from scipy.optimize import minimize
+from scipy.special import expit, logsumexp
+
 from src.v14.metrics import act_dcf, cllr, cllr_min, eer, min_dcf
 from src.v14.train import choose_device
 from src.v15.calibrate_v15 import (
+    DCF_P_SPOOF,
     DEFAULT_DEV_SPLIT,
+    PRIOR_LOGIT,
     QUALITY_FEATURES,
     RIDGE_LAMBDAS,
     SUBGROUP_REL_MAX,
@@ -27,11 +32,13 @@ from src.v15.calibrate_v15 import (
     _predict,
     _prior_ce,
     _sanitize,
+    _softmax_probs,
     apply_v15_calibrator,
     assemble_table,
     channel_group,
     fit_ridge,
     fit_router,
+    fit_router_classifier,
     held_attacks,
     load_member_scores,
     load_split,
@@ -65,6 +72,202 @@ CLEAN_DELTA_MAX = 0.005
 ATTACK_MISS_DELTA_MAX = 0.02
 MIN_CELL_SUPPORT = 50
 MIN_CELL_SPEAKERS = 20
+
+SOFTMIN_MOE_LAM_BASE = 1e-3
+SOFTMIN_MOE_SHRINKAGE_GRID = (0.012, 0.02, 0.03)
+SOFTMIN_MOE_BETA_GRID = (1.5, 2.0)
+
+
+def _make_softmin_phi(x: np.ndarray, mu: np.ndarray, sd: np.ndarray, beta: float) -> np.ndarray:
+    """Standardize member scores by train moments and append strictly monotone soft-min feature."""
+    z = (x - mu) / sd
+    smin = -logsumexp(-float(beta) * z, axis=1, keepdims=True) / float(beta)
+    return np.hstack([z, smin])
+
+
+def _fit_nonneg_prior_logreg(phi: np.ndarray, y: np.ndarray, lam: float) -> tuple[np.ndarray, float]:
+    """Fit non-negative prior-weighted (P_spoof=0.05) ridge logistic regression in LLR space."""
+    w_row = np.where(y == 1, DCF_P_SPOOF / max(1, (y == 1).sum()), (1.0 - DCF_P_SPOOF) / max(1, (y == 0).sum()))
+    d = phi.shape[1]
+
+    def objective(theta: np.ndarray) -> tuple[float, np.ndarray]:
+        w, b = theta[:d], theta[d]
+        post = phi @ w + b + PRIOR_LOGIT
+        loss = np.sum(w_row * (np.logaddexp(0.0, post) - y * post)) + lam * np.sum(w ** 2)
+        r = w_row * (expit(post) - y)
+        return float(loss), np.append(phi.T @ r + 2.0 * lam * w, np.sum(r))
+
+    res = minimize(
+        objective,
+        np.append(np.ones(d, dtype=np.float64) / d, 0.0),
+        jac=True,
+        method="L-BFGS-B",
+        bounds=[(0.0, None)] * d + [(None, None)],
+        options={"maxiter": 500, "ftol": 1e-12, "gtol": 1e-9},
+    )
+    if not res.success and not np.isfinite(res.x).all():
+        raise RuntimeError(f"Non-negative prior logistic fit failed: {res.message}")
+    return np.asarray(res.x[:d], dtype=np.float64), float(res.x[d])
+
+
+def fit_softmin_moe_calibrator(
+    x_tr: np.ndarray,
+    y_tr: np.ndarray,
+    feats_tr: np.ndarray,
+    supp_tr: np.ndarray,
+    groups_tr: np.ndarray,
+    *,
+    members: list[str],
+    mil_alpha_map: dict[str, float],
+    dev_split_sha: str,
+    deploy_variant: str,
+    lam_base: float = SOFTMIN_MOE_LAM_BASE,
+    moe_lam: float = 0.012,
+    beta: float = 1.5,
+    inner_selection: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Fit quality-routed soft-min Mixture-of-Experts calibrator strictly on train arrays."""
+    mu = np.asarray(x_tr, dtype=np.float64).mean(axis=0)
+    sd = np.maximum(np.asarray(x_tr, dtype=np.float64).std(axis=0), 1e-6)
+    phi_tr = _make_softmin_phi(x_tr, mu, sd, beta)
+    w0, b0 = _fit_nonneg_prior_logreg(phi_tr, y_tr, lam_base)
+    clf_block = fit_router_classifier(feats_tr[supp_tr], groups_tr[supp_tr])
+    classes = list(clf_block["classes"])
+    d = phi_tr.shape[1]
+
+    wg: dict[str, np.ndarray] = {}
+    bg: dict[str, float] = {}
+    for g in classes:
+        gm = groups_tr == g
+        yg = y_tr[gm]
+        if not ((yg == 0).any() and (yg == 1).any()):
+            wg[g], bg[g] = w0.copy(), float(b0)
+            continue
+        pg = phi_tr[gm]
+        w_row = np.where(yg == 1, DCF_P_SPOOF / (yg == 1).sum(), (1.0 - DCF_P_SPOOF) / (yg == 0).sum())
+
+        def obj_g(th: np.ndarray, _pg=pg, _yg=yg, _w_row=w_row) -> tuple[float, np.ndarray]:
+            ww, bb = th[:d], th[d]
+            post = _pg @ ww + bb + PRIOR_LOGIT
+            loss = np.sum(_w_row * (np.logaddexp(0.0, post) - _yg * post)) + moe_lam * (
+                np.sum((ww - w0) ** 2) + (bb - b0) ** 2
+            )
+            r = _w_row * (expit(post) - _yg)
+            return float(loss), np.append(_pg.T @ r + 2.0 * moe_lam * (ww - w0), np.sum(r) + 2.0 * moe_lam * (bb - b0))
+
+        res = minimize(
+            obj_g,
+            np.append(w0, b0),
+            jac=True,
+            method="L-BFGS-B",
+            bounds=[(0.0, None)] * d + [(None, None)],
+            options={"maxiter": 500, "ftol": 1e-12, "gtol": 1e-9},
+        )
+        if not np.isfinite(res.x).all():
+            raise RuntimeError(f"softmin_moe group {g!r} fit failed: {res.message}")
+        wg[g], bg[g] = np.asarray(res.x[:d], dtype=np.float64), float(res.x[d])
+
+    router_obj = {
+        "extractor_version": "v15-quality-1",
+        **clf_block,
+        "router_type": "softmin_moe",
+        "softmin_beta": float(beta),
+        "global_weights": w0.tolist(),
+        "global_bias": float(b0),
+        "group_weights": {g: wg[g].tolist() for g in classes},
+        "group_biases": {g: float(bg[g]) for g in classes},
+        "lam_base": float(lam_base),
+        "moe_shrinkage": float(moe_lam),
+        "confidence_threshold": 0.0,
+    }
+    artifact = {
+        "schema_version": 16,
+        "version": 16,
+        "hypothesis": "SOFTMIN_MOE",
+        "method": f"v16_softmin_moe:lam={lam_base:g}:moe={moe_lam:g}:beta={beta:g}",
+        "deploy_variant": deploy_variant,
+        "dev_split_sha256": dev_split_sha,
+        "score_direction": "higher_is_spoof",
+        "readout": "blended_operational",
+        "model_names": list(members),
+        "feature_names": list(members),
+        "means": mu.tolist(),
+        "stds": sd.tolist(),
+        "weights": w0[: len(members)].tolist(),
+        "bias": float(b0),
+        "mil_alpha": {m: float(mil_alpha_map.get(m, 0.0)) for m in members},
+        "llr_prior": float(math.exp(DCF_LLR_THRESHOLD) / (1.0 + math.exp(DCF_LLR_THRESHOLD))),
+        "optimal_threshold": float(DCF_LLR_THRESHOLD),
+        "threshold_rule": "bayes_llr_log_1_9",
+        "inner_selection": inner_selection,
+        "router": router_obj,
+    }
+    q_tr = pd.DataFrame(feats_tr, columns=list(QUALITY_FEATURES))
+    q_tr["quality_supported"] = supp_tr
+    tr_scores, _ = apply_v15_calibrator(artifact, {m: x_tr[:, i] for i, m in enumerate(members)}, q_tr)
+    _, min_thr = min_dcf(y_tr, tr_scores)
+    _, eer_thr = eer(y_tr, tr_scores)
+    artifact["clean_dev_min_dcf_threshold"] = float(min_thr)
+    artifact["clean_dev_eer_threshold"] = float(eer_thr)
+    return artifact
+
+
+def select_softmin_moe_config(
+    x_tr: np.ndarray,
+    y_tr: np.ndarray,
+    feats_tr: np.ndarray,
+    supp_tr: np.ndarray,
+    groups_tr: np.ndarray,
+    inner_folds: np.ndarray,
+    *,
+    members: list[str],
+    mil_alpha_map: dict[str, float],
+    dev_split_sha: str,
+    deploy_variant: str,
+    lam_base: float = SOFTMIN_MOE_LAM_BASE,
+) -> tuple[float, float, dict[str, Any]]:
+    """Select ``(moe_lam, beta)`` strictly via inner speaker-disjoint folds."""
+    in_folds = sorted(set(inner_folds.tolist()))
+    if len(in_folds) < 2:
+        raise ValueError("softmin_moe inner selection needs at least two speaker folds")
+    q_tr_all = pd.DataFrame(feats_tr, columns=list(QUALITY_FEATURES))
+    q_tr_all["quality_supported"] = supp_tr
+    grid_results = []
+    best_score = float("inf")
+    best_cfg = (SOFTMIN_MOE_SHRINKAGE_GRID[0], SOFTMIN_MOE_BETA_GRID[0])
+    for ml in SOFTMIN_MOE_SHRINKAGE_GRID:
+        for beta in SOFTMIN_MOE_BETA_GRID:
+            in_oof = np.full(len(y_tr), np.nan, dtype=np.float64)
+            for inf in in_folds:
+                tr_i, va_i = inner_folds != inf, inner_folds == inf
+                art_i = fit_softmin_moe_calibrator(
+                    x_tr[tr_i],
+                    y_tr[tr_i],
+                    feats_tr[tr_i],
+                    supp_tr[tr_i],
+                    groups_tr[tr_i],
+                    members=members,
+                    mil_alpha_map=mil_alpha_map,
+                    dev_split_sha=dev_split_sha,
+                    deploy_variant=deploy_variant,
+                    lam_base=lam_base,
+                    moe_lam=ml,
+                    beta=beta,
+                )
+                s_i, _ = apply_v15_calibrator(
+                    art_i,
+                    {m: x_tr[va_i, idx] for idx, m in enumerate(members)},
+                    q_tr_all.loc[va_i].reset_index(drop=True),
+                )
+                in_oof[va_i] = s_i
+            c_min = float(min_dcf(y_tr, in_oof)[0])
+            c_act = float(act_dcf(y_tr, in_oof, thr=DCF_LLR_THRESHOLD))
+            obj = c_min + 0.5 * c_act
+            grid_results.append({"moe_lam": float(ml), "beta": float(beta), "inner_min_dcf": c_min, "inner_act_dcf": c_act, "objective": float(obj)})
+            if obj < best_score:
+                best_score = obj
+                best_cfg = (float(ml), float(beta))
+    return best_cfg[0], best_cfg[1], {"selected": {"moe_lam": best_cfg[0], "beta": best_cfg[1]}, "grid": grid_results}
 
 
 def _fit_temp_prior_1d(scores: np.ndarray, y: np.ndarray, lam: float = 1e-4) -> tuple[float, float]:
@@ -365,6 +568,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--panel", default="cal")
     p.add_argument("--quality-cache", default=str(DEFAULT_QUALITY_CACHE))
     p.add_argument("--run-router", action="store_true")
+    p.add_argument("--run-softmin-moe", action="store_true")
     p.add_argument("--deploy-variant", default="distinct_3bb_trio_fp16")
     p.add_argument("--n-boot", type=int, default=N_BOOT_DRAWS)
     p.add_argument("--disable-wandb", action="store_true")
@@ -441,7 +645,9 @@ def main(argv=None) -> dict[str, Any]:
             portfolios["v14_control"] = ctrl_names
 
         qdf = None
-        if args.run_router and Path(args.quality_cache).is_file():
+        if (args.run_router or args.run_softmin_moe):
+            if not Path(args.quality_cache).is_file():
+                raise FileNotFoundError(f"Quality cache required for router/softmin_moe: {args.quality_cache}")
             qdf = pd.read_parquet(args.quality_cache)
             # Align to table order on (utt_id, condition)
             q_idx = qdf.set_index(["utt_id", "condition"])
@@ -490,7 +696,7 @@ def main(argv=None) -> dict[str, Any]:
             oof_out[f"oof_{pname}__temp_prior_cal"] = tpc["oof"]
 
             # 3. SAFE_ROUTER (optional quality-feature router)
-            if qdf is not None:
+            if args.run_router and qdf is not None:
                 feats = qdf[list(QUALITY_FEATURES)].to_numpy(dtype=np.float64)
                 supp = qdf["quality_supported"].to_numpy(dtype=bool)
                 groups_all = np.array([channel_group(c) for c in conds], dtype=object)
@@ -515,9 +721,60 @@ def main(argv=None) -> dict[str, Any]:
                 evaluations[f"{pname}::safe_router"] = ev_r
                 oof_out[f"oof_{pname}__safe_router"] = r_oof
 
+            # 4. SOFTMIN_MOE (strictly nested inner-CV quality-routed Mixture-of-Experts on softmin-augmented z-scores)
+            if args.run_softmin_moe and qdf is not None:
+                feats = qdf[list(QUALITY_FEATURES)].to_numpy(dtype=np.float64)
+                supp = qdf["quality_supported"].to_numpy(dtype=bool)
+                groups_all = np.array([channel_group(c) for c in conds], dtype=object)
+                x_all = table[pmembers].to_numpy(dtype=np.float64)
+                m_oof = np.full(len(table), np.nan, dtype=np.float64)
+                m_folds = []
+                for k in range(N_CAL_FOLDS):
+                    fit_mask = (folds != k) & ~((y == 1) & (atks == held[k]))
+                    va_mask = folds == k
+                    ml_k, beta_k, sel_info_k = select_softmin_moe_config(
+                        x_all[fit_mask],
+                        y[fit_mask],
+                        feats[fit_mask],
+                        supp[fit_mask],
+                        groups_all[fit_mask],
+                        folds[fit_mask],
+                        members=pmembers,
+                        mil_alpha_map=mil_alpha_map,
+                        dev_split_sha=dev_split_sha,
+                        deploy_variant=args.deploy_variant,
+                    )
+                    art_k = fit_softmin_moe_calibrator(
+                        x_all[fit_mask],
+                        y[fit_mask],
+                        feats[fit_mask],
+                        supp[fit_mask],
+                        groups_all[fit_mask],
+                        members=pmembers,
+                        mil_alpha_map=mil_alpha_map,
+                        dev_split_sha=dev_split_sha,
+                        deploy_variant=args.deploy_variant,
+                        moe_lam=ml_k,
+                        beta=beta_k,
+                        inner_selection=sel_info_k,
+                    )
+                    s_m, _ = apply_v15_calibrator(
+                        art_k,
+                        {m: table.loc[va_mask, m].to_numpy() for m in pmembers},
+                        qdf.loc[va_mask].reset_index(drop=True),
+                    )
+                    m_oof[va_mask] = s_m
+                    m_folds.append({"fold": k, "moe_lam": float(ml_k), "beta": float(beta_k), "inner_selection": sel_info_k})
+                ev_m = _evaluate_candidate(pname, "softmin_moe", table, base_oof, m_oof, base_attr, held, n_boot=args.n_boot)
+                ev_m["fold_softmin_moe_configs"] = m_folds
+                evaluations[f"{pname}::softmin_moe"] = ev_m
+                oof_out[f"oof_{pname}__softmin_moe"] = m_oof
+
             cand_entries = [(f"{pname}::bosaris_ridge", ev_bos), (f"{pname}::temp_prior_cal", ev_tpc)]
-            if qdf is not None:
+            if args.run_router and qdf is not None:
                 cand_entries.append((f"{pname}::safe_router", ev_r))
+            if args.run_softmin_moe and qdf is not None:
+                cand_entries.append((f"{pname}::softmin_moe", ev_m))
             for key_c, ev_c in cand_entries:
                 score_tuple = (
                     not ev_c["gates"]["ALL_DEV_GATES_PASS"],
@@ -530,26 +787,54 @@ def main(argv=None) -> dict[str, Any]:
 
         win_pname, win_method = winner_key.split("::", 1)
         win_members = portfolios[win_pname]
-        win_router_obj = None
-        if win_method == "safe_router" and qdf is not None:
-            tpc_global = _fit_temp_prior_cv(table, win_members, held)
+        if win_method == "softmin_moe":
+            if qdf is None:
+                raise RuntimeError("softmin_moe selected as winner without quality features")
             feats = qdf[list(QUALITY_FEATURES)].to_numpy(dtype=np.float64)
             supp = qdf["quality_supported"].to_numpy(dtype=bool)
             groups_all = np.array([channel_group(c) for c in conds], dtype=object)
-            cfg = select_router_config(tpc_global["oof"], y, groups_all, feats, supp, folds, conds, atks)
-            if cfg.get("winner") is not None:
-                win_router_obj = fit_router(
-                    tpc_global["oof"], y, groups_all, feats, supp,
-                    confidence_threshold=cfg["winner"]["confidence_threshold"],
-                    shrinkage=cfg["winner"]["shrinkage"],
-                )
-        frozen_cal = _build_global_artifact(
-            table, win_members, "temp_prior_cal" if win_method == "safe_router" else win_method,
-            mil_alpha_map=mil_alpha_map,
-            dev_split_sha=dev_split_sha,
-            deploy_variant=args.deploy_variant,
-            router_obj=win_router_obj,
-        )
+            x_win = table[win_members].to_numpy(dtype=np.float64)
+            ml_full, beta_full, sel_full = select_softmin_moe_config(
+                x_win, y, feats, supp, groups_all, folds,
+                members=win_members,
+                mil_alpha_map=mil_alpha_map,
+                dev_split_sha=dev_split_sha,
+                deploy_variant=args.deploy_variant,
+            )
+            frozen_cal = fit_softmin_moe_calibrator(
+                x_win, y, feats, supp, groups_all,
+                members=win_members,
+                mil_alpha_map=mil_alpha_map,
+                dev_split_sha=dev_split_sha,
+                deploy_variant=args.deploy_variant,
+                moe_lam=ml_full,
+                beta=beta_full,
+                inner_selection=sel_full,
+            )
+            rt_llr, _ = apply_v15_calibrator(frozen_cal, {m: table[m].to_numpy() for m in win_members}, qdf)
+            if not np.isfinite(rt_llr).all():
+                raise FloatingPointError("Frozen softmin_moe calibrator round-trip produced non-finite scores")
+        else:
+            win_router_obj = None
+            if win_method == "safe_router" and qdf is not None:
+                tpc_global = _fit_temp_prior_cv(table, win_members, held)
+                feats = qdf[list(QUALITY_FEATURES)].to_numpy(dtype=np.float64)
+                supp = qdf["quality_supported"].to_numpy(dtype=bool)
+                groups_all = np.array([channel_group(c) for c in conds], dtype=object)
+                cfg = select_router_config(tpc_global["oof"], y, groups_all, feats, supp, folds, conds, atks)
+                if cfg.get("winner") is not None:
+                    win_router_obj = fit_router(
+                        tpc_global["oof"], y, groups_all, feats, supp,
+                        confidence_threshold=cfg["winner"]["confidence_threshold"],
+                        shrinkage=cfg["winner"]["shrinkage"],
+                    )
+            frozen_cal = _build_global_artifact(
+                table, win_members, "temp_prior_cal" if win_method == "safe_router" else win_method,
+                mil_alpha_map=mil_alpha_map,
+                dev_split_sha=dev_split_sha,
+                deploy_variant=args.deploy_variant,
+                router_obj=win_router_obj,
+            )
         cal_json_path = out / "stage6_v16_calibrator_frozen.json"
         write_json(cal_json_path, _sanitize(frozen_cal))
         oof_path = out / "oof_scores.parquet"

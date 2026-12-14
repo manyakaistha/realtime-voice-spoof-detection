@@ -19,7 +19,7 @@ from src.v14.metrics import act_dcf, eer, evaluate_condition_metrics, min_dcf, p
 from src.v14.models.backbone_utils import resolve_backbone_name
 from src.v14.train import V14EvalDataset, choose_device, score_eval_dataset, seed_all, setup_distributed, teardown_distributed
 from src.v15.calibrate_v15 import QUALITY_FEATURES, _sanitize, apply_v15_calibrator
-from src.v15.deploy_bench import ARCH_TO_SLOT, XLSR_BACKBONE, SharedXLSRDualHead
+from src.v15.deploy_bench import ARCH_TO_SLOT, WAVLM_BACKBONE, XLSR_BACKBONE, SharedXLSRDualHead
 from src.v15.eval_confirm import (
     FROZEN_MANIFEST_SHA256,
     ITW_MIN_SPEAKERS_PER_CLASS,
@@ -38,7 +38,14 @@ from src.v15.eval_confirm import (
 from src.v15.eval_dev import _complete, _resolve_input_file, finish_offline_run, init_offline_run, sha256_file, write_json
 
 from .config import DCF_LLR_THRESHOLD, EVAL_FAMILIES, EVAL_MAX_WINDOWS, OPERATIONAL_MIL_ALPHA, SUPPORTED_ARCHS, V14_FROZEN_SPECS
-from .deploy_bench import SHARED_VARIANTS, V16_VARIANTS, _build_v16_detector
+from .deploy_bench import (
+    SHARED_VARIANTS,
+    SHARED_WAVLM_VARIANTS,
+    SHARED_XLSR_VARIANTS,
+    V16_VARIANTS,
+    SharedWavLMDualHead,
+    _build_v16_detector,
+)
 
 V16_CONFIRM_VARIANTS = ("default_trio_fp16", "duo_fp16", *V16_VARIANTS)
 
@@ -119,7 +126,7 @@ def _prepare(args):
 
     lock_variant = (lock or {}).get("deploy_variant")
     variant = args.deploy_variant or lock_variant or ("duo_fp16" if len(names) == 2 else "distinct_3bb_trio_fp16")
-    trio = {"default_trio_fp16", "shared_xlsr_trio_fp16", "distinct_3bb_trio_fp16"}
+    trio = {"default_trio_fp16", "shared_xlsr_trio_fp16", "shared_wavlm_trio_fp16", "distinct_3bb_trio_fp16"}
     quad = {"shared_trio_plus_nonssl_fp16", "distinct_3bb_plus_nonssl_fp16"}
     if lock_variant and variant != lock_variant and not ({variant, lock_variant} <= trio or {variant, lock_variant} <= quad):
         raise ValueError(f"--deploy-variant {variant} conflicts with locked {lock_variant}")
@@ -149,7 +156,18 @@ def _prepare(args):
         raise ValueError("--short-policy conflicts with candidate lock")
 
     slots = None
-    if variant in SHARED_VARIANTS:
+    shared_kind = None
+    if variant in SHARED_WAVLM_VARIANTS:
+        wav_names = [n for n in names if members[n][1]["arch"] == "mhfa_disp"]
+        if len(wav_names) != 2:
+            raise ValueError(f"{variant} needs two mhfa_disp members, got {wav_names}")
+        slots = {"wavlm_0": wav_names[0], "wavlm_1": wav_names[1]}
+        for s_name in slots.values():
+            m = members[s_name][1]
+            if m["mode"] != "lora" or resolve_backbone_name(m["backbone"]) != WAVLM_BACKBONE:
+                raise ValueError(f"{s_name}: shared WavLM requires a LoRA {WAVLM_BACKBONE} member")
+        shared_kind = "wavlm"
+    elif variant in SHARED_XLSR_VARIANTS:
         slots = {ARCH_TO_SLOT[m["arch"]]: n for n, (_, m) in members.items() if m["arch"] in ARCH_TO_SLOT}
         if set(slots) != {"aasist", "nes2net"}:
             raise ValueError(f"{variant} needs one SLS-AASIST and one Nes2Net-X member")
@@ -157,6 +175,7 @@ def _prepare(args):
             m = members[s_name][1]
             if m["mode"] != "lora" or resolve_backbone_name(m["backbone"]) != XLSR_BACKBONE:
                 raise ValueError(f"{s_name}: shared XLS-R requires a LoRA {XLSR_BACKBONE} member")
+        shared_kind = "xlsr"
 
     if args.manifest:
         manifest_path = _resolve_input_file(args.manifest, args.input_root)
@@ -191,6 +210,7 @@ def _prepare(args):
         "members": members,
         "short_policy": short_policy,
         "slots": slots,
+        "shared_kind": shared_kind,
         "manifest_path": manifest_path,
         "manifest_sha256": manifest_sha,
         "frame": frame,
@@ -252,11 +272,23 @@ def main(argv=None):
         if prep["slots"]:
             began = time.perf_counter()
             pair = {slot: _build_ranked(prep["members"][name][0], rank, world_size) for slot, name in prep["slots"].items()}
-            dual = SharedXLSRDualHead(
-                pair["aasist"],
-                pair["nes2net"],
-                expected_base_sha256=args.shared_xlsr_base_sha256 or (prep["lock"] or {}).get("shared_xlsr_base_sha256"),
-            )
+            if prep.get("shared_kind") == "wavlm":
+                expected_shared_base = (
+                    args.shared_xlsr_base_sha256
+                    or (prep["lock"] or {}).get("shared_wavlm_base_sha256")
+                    or (prep["lock"] or {}).get("shared_xlsr_base_sha256")
+                )
+                dual = SharedWavLMDualHead(
+                    pair["wavlm_0"],
+                    pair["wavlm_1"],
+                    expected_base_sha256=expected_shared_base,
+                )
+            else:
+                dual = SharedXLSRDualHead(
+                    pair["aasist"],
+                    pair["nes2net"],
+                    expected_base_sha256=args.shared_xlsr_base_sha256 or (prep["lock"] or {}).get("shared_xlsr_base_sha256"),
+                )
             del pair
             dual = dual.to(device).eval()
             scored = score_shared(
@@ -365,7 +397,8 @@ def main(argv=None):
             "hypothesis": calibrator.get("hypothesis", "v16"),
             "candidate_lock_sha256": prep["lock_sha256"],
             "deploy_variant": prep["variant"],
-            "shared_xlsr_base_sha256": prep.get("shared_base_sha256"),
+            "shared_xlsr_base_sha256": prep.get("shared_base_sha256") if prep.get("shared_kind") != "wavlm" else None,
+            "shared_wavlm_base_sha256": prep.get("shared_base_sha256") if prep.get("shared_kind") == "wavlm" else None,
             "short_policy": prep["short_policy"],
             "precision": "cuda_autocast_fp16" if device.type == "cuda" else "fp32",
             "members": {n: m for n, (_, m) in prep["members"].items()},

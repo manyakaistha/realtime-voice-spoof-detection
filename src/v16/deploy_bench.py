@@ -6,6 +6,7 @@ import gc
 import json
 import math
 import statistics
+import threading
 import time
 from pathlib import Path
 
@@ -13,8 +14,10 @@ import numpy as np
 import pandas as pd
 import soundfile as sf
 import torch
+from torch import nn
 
-from src.v14.audio_ops import crop_or_pad_wave
+from src.v14.audio_ops import crop_or_pad_wave, normalize_wave_fp32
+from src.v14.lora_fix import AttnLoraLinear
 from src.v14.metrics import eer, min_dcf
 from src.v14.models import build_detector, load_trainable_state
 from src.v14.models.backbone_utils import resolve_backbone_name
@@ -27,8 +30,11 @@ from src.v15.deploy_bench import (
     LATENCY_LIMIT_MS,
     SAMPLE_RATE,
     VRAM_LIMIT_GB,
+    WAVLM_BACKBONE,
     XLSR_BACKBONE,
     SharedXLSRDualHead,
+    _ActiveSlot,
+    _LoRASlot,
     _complete,
     _decode,
     _device_cleanup,
@@ -37,6 +43,7 @@ from src.v15.deploy_bench import (
     _memory_peaks,
     _resolve_input_file,
     _sync,
+    frozen_backbone_sha256,
 )
 from src.v15.eval_dev import finish_offline_run, init_offline_run, sha256_file, write_json
 
@@ -46,11 +53,117 @@ from .non_ssl_v16 import MaskedNonSSLCQTPhaseDetector
 V16_VARIANTS = (
     "duo_fp16",
     "shared_xlsr_trio_fp16",
+    "shared_wavlm_trio_fp16",
     "distinct_3bb_trio_fp16",
     "shared_trio_plus_nonssl_fp16",
     "distinct_3bb_plus_nonssl_fp16",
 )
-SHARED_VARIANTS = {"shared_xlsr_trio_fp16", "shared_trio_plus_nonssl_fp16"}
+SHARED_XLSR_VARIANTS = {"shared_xlsr_trio_fp16", "shared_trio_plus_nonssl_fp16"}
+SHARED_WAVLM_VARIANTS = {"shared_wavlm_trio_fp16"}
+SHARED_VARIANTS = SHARED_XLSR_VARIANTS | SHARED_WAVLM_VARIANTS
+
+
+class NamedDualSlotAttnLoraLinear(nn.Module):
+    """One frozen linear projection and two named LoRA adapter slots sharing a selector."""
+
+    def __init__(self, slot_a: str, left: AttnLoraLinear, slot_b: str, right: AttnLoraLinear, selector=None):
+        super().__init__()
+        self.base_layer = left.base_layer
+        self.base_layer.requires_grad_(False)
+        self.slots = nn.ModuleDict({slot_a: _LoRASlot(left), slot_b: _LoRASlot(right)})
+        self._selector = selector if selector is not None else _ActiveSlot(slot_a)
+        self.in_features = self.base_layer.in_features
+        self.out_features = self.base_layer.out_features
+
+    @property
+    def active_slot(self) -> str:
+        return self._selector.name
+
+    @active_slot.setter
+    def active_slot(self, value: str) -> None:
+        if value not in self.slots:
+            raise ValueError(f"Unknown adapter slot {value!r}")
+        self._selector.name = value
+
+    @property
+    def weight(self):
+        adapter = self.slots[self.active_slot]
+        delta = (adapter.lora_B.weight @ adapter.lora_A.weight) * adapter.scaling
+        return self.base_layer.weight + delta.to(dtype=self.base_layer.weight.dtype)
+
+    @property
+    def bias(self):
+        return self.base_layer.bias
+
+    def forward(self, x):
+        base = self.base_layer(x)
+        delta = self.slots[self.active_slot](x)
+        return base + delta.to(dtype=base.dtype)
+
+
+class SharedWavLMDualHead(nn.Module):
+    """Share one frozen WavLM-Large backbone across two LoRA MHFA-Disp detectors."""
+
+    def __init__(self, left, right, *, slot_names: tuple[str, str] = ("wavlm_0", "wavlm_1"), expected_base_sha256: str | None = None):
+        super().__init__()
+        slot_0, slot_1 = slot_names
+        if (left.arch, right.arch) != ("mhfa_disp", "mhfa_disp"):
+            raise ValueError(f"Shared WavLM requires two mhfa_disp detectors, got {(left.arch, right.arch)}")
+        if left.mode != "lora" or right.mode != "lora":
+            raise ValueError("Shared WavLM requires two LoRA checkpoints")
+        if resolve_backbone_name(left.backbone_name) != WAVLM_BACKBONE or resolve_backbone_name(right.backbone_name) != WAVLM_BACKBONE:
+            raise ValueError(f"Shared WavLM requires {WAVLM_BACKBONE} backbones")
+        left_bb, right_bb = left.ssl.backbone, right.ssl.backbone
+        if type(left_bb) is not type(right_bb) or left_bb.config.to_dict() != right_bb.config.to_dict():
+            raise ValueError("Shared WavLM requires identical backbone configurations")
+        left_hash, right_hash = frozen_backbone_sha256(left_bb), frozen_backbone_sha256(right_bb)
+        if left_hash != right_hash or (expected_base_sha256 is not None and left_hash != expected_base_sha256):
+            raise ValueError(f"Frozen WavLM SHA-256 mismatch: {left_hash}, {right_hash}, expected={expected_base_sha256}")
+        self.base_sha256 = left_hash
+        left_lora = {name: layer for name, layer in left_bb.named_modules() if isinstance(layer, AttnLoraLinear)}
+        right_lora = {name: layer for name, layer in right_bb.named_modules() if isinstance(layer, AttnLoraLinear)}
+        if not left_lora or left_lora.keys() != right_lora.keys():
+            raise ValueError("WavLM checkpoints have different adapted projections")
+        self._selector = _ActiveSlot(slot_0)
+        self._forward_lock = threading.Lock()
+        for name, layer in left_lora.items():
+            parent, _, attr = name.rpartition(".")
+            setattr(left_bb.get_submodule(parent), attr, NamedDualSlotAttnLoraLinear(slot_0, layer, slot_1, right_lora[name], self._selector))
+        self.ssl = left.ssl
+        self.norms = nn.ModuleDict({slot_0: left.ssl.per_layer_ln, slot_1: right.ssl.per_layer_ln})
+        self.heads = nn.ModuleDict({slot_0: left.head, slot_1: right.head})
+        self.slot_names = (slot_0, slot_1)
+        self.eval()
+
+    def forward(self, wave, wave_mask=None):
+        normalized = normalize_wave_fp32(wave, wave_mask)
+        kwargs = {"output_hidden_states": True}
+        if wave_mask is not None:
+            kwargs["attention_mask"] = wave_mask.long()
+        outputs = {}
+        with self._forward_lock:
+            try:
+                for slot in self.slot_names:
+                    self._selector.name = slot
+                    try:
+                        hidden = self.ssl.backbone(normalized, **kwargs).hidden_states
+                    except TypeError:
+                        no_mask_kwargs = {k: v for k, v in kwargs.items() if k != "attention_mask"}
+                        hidden = self.ssl.backbone(normalized, **no_mask_kwargs).hidden_states
+                    states = self.norms[slot](hidden)
+                    mask = self.ssl.downsample_mask(wave_mask, states.shape[2])
+                    outputs[slot] = self.heads[slot](states, mask)
+            finally:
+                self._selector.name = self.slot_names[0]
+        return outputs
+
+
+def resolve_wavlm_slots(records: dict, names: list[str]) -> dict[str, str]:
+    """Pair the two MHFA-Disp WavLM-Large members in calibrator order for backbone sharing."""
+    wav_names = [n for n in names if records[n].get("arch") == "mhfa_disp"]
+    if len(wav_names) != 2:
+        raise ValueError(f"shared_wavlm_trio_fp16 requires 2 mhfa_disp members, got {wav_names}")
+    return {"wavlm_0": wav_names[0], "wavlm_1": wav_names[1]}
 
 
 def _read_v16_checkpoint(path: Path, expected_sha256: str | None, name: str):
@@ -140,21 +253,43 @@ def _member_scores(model: torch.nn.Module, samples: list[torch.Tensor], device: 
     return np.stack(rows)
 
 
-def _verify_shared_fp32(records: dict, names: list[str], samples: list[torch.Tensor], device: torch.device, short_policy: str, expected_base: str | None):
-    pair = {
-        ARCH_TO_SLOT[records[n]["arch"]]: _build_v16_detector(records[n])
-        for n in names
-        if records[n]["arch"] in ARCH_TO_SLOT
-    }
-    if set(pair) != {"aasist", "nes2net"}:
-        raise ValueError(f"Shared XLS-R variant requires both sls_aasist and nes2net_x slots, got {sorted(pair)}")
+def _verify_shared_fp32(
+    records: dict,
+    names: list[str],
+    samples: list[torch.Tensor],
+    device: torch.device,
+    short_policy: str,
+    expected_base: str | None,
+    variants: tuple[str, ...] = (),
+):
+    use_wavlm = any(v in SHARED_WAVLM_VARIANTS for v in variants)
+    use_xlsr = any(v in SHARED_XLSR_VARIANTS for v in variants)
+    if use_wavlm and use_xlsr:
+        raise ValueError("Cannot mix shared_wavlm and shared_xlsr variants in a single parity check")
+    if use_wavlm:
+        slots = resolve_wavlm_slots(records, names)
+        pair = {slot: _build_v16_detector(records[mname]) for slot, mname in slots.items()}
+        kind = "wavlm"
+    else:
+        slots = {
+            ARCH_TO_SLOT[records[n]["arch"]]: n
+            for n in names
+            if records[n]["arch"] in ARCH_TO_SLOT
+        }
+        if set(slots) != {"aasist", "nes2net"}:
+            raise ValueError(f"Shared XLS-R variant requires both sls_aasist and nes2net_x slots, got {sorted(slots)}")
+        pair = {slot: _build_v16_detector(records[mname]) for slot, mname in slots.items()}
+        kind = "xlsr"
     baseline = {
         slot: _member_scores(model.to(device), samples, device, short_policy, amp=False)
         for slot, model in pair.items()
     }
     for m in pair.values():
         m.cpu()
-    dual = SharedXLSRDualHead(pair["aasist"], pair["nes2net"], expected_base_sha256=expected_base).to(device)
+    if kind == "wavlm":
+        dual = SharedWavLMDualHead(pair["wavlm_0"], pair["wavlm_1"], expected_base_sha256=expected_base).to(device)
+    else:
+        dual = SharedXLSRDualHead(pair["aasist"], pair["nes2net"], expected_base_sha256=expected_base).to(device)
     actual = {slot: [] for slot in baseline}
     with torch.inference_mode():
         for pcm in samples:
@@ -164,7 +299,7 @@ def _verify_shared_fp32(records: dict, names: list[str], samples: list[torch.Ten
     diff = {slot: float(np.max(np.abs(np.asarray(actual[slot]) - ref))) for slot, ref in baseline.items()}
     if not all(math.isfinite(val) and val < FP32_TOLERANCE for val in diff.values()):
         raise ValueError(f"FP32 shared-base parity exceeded {FP32_TOLERANCE}: {diff}")
-    return {"base_sha256": dual.base_sha256, "fp32_max_abs_score_diff_per_head": diff}
+    return {"kind": kind, "slots": slots, "base_sha256": dual.base_sha256, "fp32_max_abs_score_diff_per_head": diff}
 
 
 class _V16Deployment:
@@ -197,7 +332,15 @@ def _build_deployment(variant: str, records: dict, cal: dict, device: torch.devi
     names = list(cal["model_names"])
     members = {}
     shared = None
-    if variant in SHARED_VARIANTS:
+    if variant in SHARED_WAVLM_VARIANTS:
+        slots = resolve_wavlm_slots(records, names)
+        left = _build_v16_detector(records[slots["wavlm_0"]])
+        right = _build_v16_detector(records[slots["wavlm_1"]])
+        dual = SharedWavLMDualHead(left, right, expected_base_sha256=expected_base)
+        del left, right
+        shared = (_move_v16_detector(dual, device, half=True), slots)
+        names = [n for n in names if n not in slots.values()]
+    elif variant in SHARED_XLSR_VARIANTS:
         slots = {ARCH_TO_SLOT[records[n]["arch"]]: n for n in names if records[n]["arch"] in ARCH_TO_SLOT}
         aasist = _build_v16_detector(records[slots["aasist"]])
         nes2net = _build_v16_detector(records[slots["nes2net"]])
@@ -299,7 +442,7 @@ def run_v16_deploy_benchmark(
 
         shared_check = None
         if any(v in SHARED_VARIANTS for v in variants):
-            shared_check = _verify_shared_fp32(records, names, pcms, device, short_policy, expected_base_sha256)
+            shared_check = _verify_shared_fp32(records, names, pcms, device, short_policy, expected_base_sha256, variants=variants)
             _device_cleanup(device)
 
         batches = {}
@@ -390,7 +533,9 @@ def run_v16_deploy_benchmark(
             "manifest_sha256": sha256_file(manifest_p),
             "calibrator_sha256": cal_sha,
             "checkpoint_sha256s": ck_hashes,
-            "shared_xlsr_parity": shared_check,
+            "shared_parity": shared_check,
+            "shared_xlsr_parity": shared_check if (shared_check and shared_check.get("kind") != "wavlm") else None,
+            "shared_wavlm_parity": shared_check if (shared_check and shared_check.get("kind") == "wavlm") else None,
             "flac_decode_p95_ms": float(np.percentile(decode_ms, 95)),
             "variants": summaries,
             "release_gate_limits": {"p95_ms": LATENCY_LIMIT_MS, "peak_allocated_gb_dec": VRAM_LIMIT_GB},
