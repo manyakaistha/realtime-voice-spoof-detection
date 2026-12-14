@@ -1,10 +1,10 @@
 # V16 Experiment Progress Capsule
 
-Updated: 2026-12-14T08:16:00+00:00
+Updated: 2026-12-14T14:02:00+00:00
 
 ## Mission & Anchor
 - **Frozen V14 Baseline (cal panel, n=9,008 / 585 spk):** `minDCF 0.11867`, `EER 4.196%`, `actDCF 0.15484`, `Cllr 0.22112` (18k held-out: `minDCF 0.05255`, `EER 2.042%`).
-- **Live Quotas:** `<ACCOUNT_SLUG>` `11.66 h` remaining, `<KAGGLE_ACCOUNT_ALT>` `11.09 h` remaining (`22.75 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
+- **Live Quotas:** `<ACCOUNT_SLUG>` `6.73 h` remaining, `<KAGGLE_ACCOUNT_ALT>` `8.36 h` remaining (`15.09 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
 - **Sealed Panels (UNTOUCHED until Phase 4):** `eval_18k`, `F1_v15_confirm` (`24k`), `F2_reserve`, `external_itw_frozen_manifest` (`8k`), held-out dev `dac` & `mimi`.
 
 ## Completed Phases
@@ -29,6 +29,7 @@ Updated: 2026-12-14T08:16:00+00:00
   - `<ACCOUNT_SLUG>/v16-w4-dev-eval-p2` (**COMPLETE & VERIFIED**, `35.5m` / `0.59 h`, 7 ckpts) & `<KAGGLE_ACCOUNT_ALT>/v16-w4-dev-eval-p1-r2` (**COMPLETE & VERIFIED**, `31.0m` / `0.52 h`, 6 ckpts: `v16-w4-soup-aasist-v14-w3ep1=0.12462`, lowest standalone 12k `minDCF`).
   - `v16-w4-cal` (**COMPLETE**, Mac mini CPU, `NO_KEEP_HAND_BACK_AFTER_W4_CAL`): Screened 220 + ~500 targeted portfolios across all 41 models + 26 official `n_boot=1000 + safe_router` runs (`w4_calibration` + `w4_calibration_r2`). Best CI-passing frontier `w3pcl2w3_spa15w4_spnes::safe_router` (`v16-w3-wavlmlarge-pcl2w3-ft + v16-w4-soup-aasist-v14-w4v15 + v16-w4-soup-nes2net-v14-w3ep1`) hits `minDCF=0.11368` (**95% CI `[-0.0105, -0.0009]`**), `actDCF=0.14443`, `Cllr=0.20387`, `A13=-9.29pp`, `574` errors (vs V14 `620`), clearing **25/27 subgroup cells** (`C01/C02/C03/C05..C11p/dac/mimi/clean/A09..A14/A16`) and missing ONLY `condition:C04` (`0.0943->0.1138`) & `attack:A15` (`+3.57pp`, `107` vs `87` misses; `within_fold min=0.1069 < 0.1090`); Phase 4 halted strictly before touching sealed panels.
   - Phase-4 pre-staged audio datasets verified & uploaded: `<KAGGLE_ACCOUNT_ALT>/v16-phase4-itw-audio` (8k, 2 shards) & `<KAGGLE_ACCOUNT_ALT>/v16-phase4-f1-audio` (24k, 6 shards), both `ready` and shared with `<ACCOUNT_SLUG>`.
+- **Wave 5 (`b58bac9` -> `<ACCOUNT_SLUG>/v16-w5-wavlmlarge-pcl2dfadd-ft`, COMPLETE & VERIFIED, `102.4m` / `1.72 h`, init=`v16_w3_wavlmlarge_pcl2w3_ft_best.pt`):** 3ep × 21k/class balanced ASV5+DFADD (`--skip-asv19 --skip-mlaad`, `1,167/class` DFADD), `v15_full=0.45 / v15_priority=0.55` ONLY, `gate_a=PASS` (`304,744` rows). `Ep2` (`best_model.pt`) `sel=0.12204`, `clean=0.12594`, `a13=0.63903`, `a15=0.14199`, `C04=0.13684`, `mimi=0.29649`, `dac=0.11930`; `Ep3` `a15=0.13691`, `C04=0.13684`.
 
 ## Next
-- Hand back to planning model (`ALL_DEV_GATES_PASS == False` after `v16-w4-cal`) with `8.45 h` (`<ACCOUNT_SLUG>`) + `8.36 h` (`<KAGGLE_ACCOUNT_ALT>`) remaining quota (`16.81 h` total).
+- Build small-alpha same-basin WiSE-FT soups (`a05..a25`) + Group-B W3/W4 soups, prescreen on Mac mini MPS `dev_ckpt`, evaluate top 8–9 on Kaggle 12k dev bank, then run `v16-w5-cal` (`n_boot=1000` + `safe_router`) and Phase 4 if 7/7 gates pass.
