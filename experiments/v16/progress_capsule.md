@@ -1,10 +1,10 @@
 # V16 Experiment Progress Capsule
 
-Updated: 2026-12-14T16:34:00+00:00
+Updated: 2026-12-14T16:43:00+00:00
 
 ## Mission & Anchor
 - **Frozen V14 Baseline (cal panel, n=9,008 / 585 spk):** `minDCF 0.11867`, `EER 4.196%`, `actDCF 0.15484`, `Cllr 0.22112` (18k held-out: `minDCF 0.05255`, `EER 2.042%`).
-- **Live Quotas:** `<ACCOUNT_SLUG>` `6.73 h` remaining, `<KAGGLE_ACCOUNT_ALT>` `7.56 h` remaining (`14.29 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
+- **Live Quotas:** `<ACCOUNT_SLUG>` `6.67 h` remaining, `<KAGGLE_ACCOUNT_ALT>` `7.56 h` remaining (`14.23 h` total).
 - **Sealed Panels (UNTOUCHED until Phase 4):** `eval_18k`, `F1_v15_confirm` (`24k`), `F2_reserve`, `external_itw_frozen_manifest` (`8k`), held-out dev `dac` & `mimi`.
 
 ## Completed Phases
@@ -42,5 +42,9 @@ Updated: 2026-12-14T16:34:00+00:00
   - Winner `trio_w3pcl_v14w_ep2a30::softmin_moe` (`v16-w3-wavlmlarge-pcl2w3-ft` + `v14-w2-wavlmlarge-mhfa` + `v16-w5-soup-aasist-v14-w4ep2-a30`): `minDCF = 0.11554` (vs V14 `0.11867`, paired speaker-bootstrap 95% CI `[-0.00770, -0.00036]`, `p = 0.987`, `1000/1000` valid draws), `EER = 4.063%`, `actDCF = 0.14636` (< `0.15484`), `Cllr = 0.21376` (< `0.22112`), `clean minDCF = 0.01661` (`-0.00306`), `A13 = -6.07 pp` (`344` vs `378`), `A15 = +1.07 pp` (`93` vs `87`), `C04 = 0.10000`, `mimi = 0.22294`, `total_errors = 580` (vs `620`).
   - Frozen calibrator copied to `experiments/v16/stage6_v16_calibrator_frozen.json` (SHA-256 `2aac0f837162b58cb54a8344e80331518b9c7275fffcf80b3b469a2a86515c35`).
 
+- **`v16-phase4-deploy-bench` (`PASS_LOCKED_PHASE4B`, `<ACCOUNT_SLUG>/v16-phase4-deploy-bench`, `3.91m` / `0.065 h`, W&B `ryleatoy`):**
+  - Single-T4 FP16 replay over `shared_wavlm_trio_fp16` + live 16 kHz quality extraction + `softmin_moe` (`5 runs × 50 4s clips`, `warmup=10`): `passes_release_gate=True`, `p95_ms=172.39 ms` (median `171.23 ms`, limit `<= 250.0`), `peak_allocated_gb_dec=1.4488 GB` (`1.349 GiB`, limit `<= 2.0`), `FP32 max_abs_diff = {wavlm_0: 0.0, wavlm_1: 0.0}` (`base_sha=f53c728eb0e2717a213e8c301d4f7e8c9683a060aa12bd057c0c9915e81ae7f5`), `fused_fp16_max_abs_diff=0.00793 < 0.10`, `0` errors.
+  - Immutable `experiments/v16/candidate_lock.json` written & validated (`sha256: 923f7cdfb513de58a5f7e3fc1984941731a61aa11fceda1f6ba000b1c3ea8f6b`).
+
 ## Next
-- Phase 4a: Stage & upload `<KAGGLE_ACCOUNT_ALT>/v16-locked-candidate` (shared with `<ACCOUNT_SLUG>`), run single-T4 FP16 `<ACCOUNT_SLUG>/v16-phase4-deploy-bench` (`shared_wavlm_trio_fp16`) on dev clips (`deploy_manifest_50.csv`), commit `experiments/v16/candidate_lock.json`, upload v2 dataset, then launch Phase 4b sealed confirmation (`eval_18k`, `f1`, `external_itw`; never touch `F2_reserve`).
+- Phase 4b: Upload `<KAGGLE_ACCOUNT_ALT>/v16-locked-candidate` v2 (with `candidate_lock.json`) and run locked one-shot 2×T4 DDP confirmation across `eval_18k`, `F1_v15_confirm` (`24k`), and `external_itw` (`8k`) + matched V14 baselines for `f1` and `external_itw` (`F2_reserve` strictly untouched).

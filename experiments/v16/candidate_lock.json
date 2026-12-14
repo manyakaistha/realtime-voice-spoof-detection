@@ -1,0 +1,89 @@
+{
+  "schema_version": "v16-candidate-lock/1",
+  "exp_id": "v16-w5-cal-moe",
+  "created_utc": "2026-12-14T16:40:31+00:00",
+  "hypothesis": "trio_w3pcl_v14w_ep2a30::softmin_moe",
+  "deploy_variant": "shared_wavlm_trio_fp16",
+  "short_policy": "xfa",
+  "members": {
+    "v16-w3-wavlmlarge-pcl2w3-ft": {
+      "path": "v16-w3-wavlmlarge-pcl2w3-ft.pt",
+      "sha256": "996500cf5472a3afb3dd0511e83e9379aa84c3488d5705d5de06d1db7d3f8a91",
+      "mil_alpha": 0.0
+    },
+    "v14-w2-wavlmlarge-mhfa": {
+      "path": "v14-w2-wavlmlarge-mhfa.pt",
+      "sha256": "1d3c088fbc2fef55fb3babe41f13b8b8957b94978f7b76a1ed95a0bf3c298711",
+      "mil_alpha": 0.0
+    },
+    "v16-w5-soup-aasist-v14-w4ep2-a30": {
+      "path": "v16-w5-soup-aasist-v14-w4ep2-a30.pt",
+      "sha256": "92df22839a0e8fce2884d39c7ac35adf04f28dc57f4b02fe3c4a7e1da7aa94fb",
+      "mil_alpha": 0.15
+    }
+  },
+  "calibrator": {
+    "path": "stage6_v16_calibrator_frozen.json",
+    "sha256": "2aac0f837162b58cb54a8344e80331518b9c7275fffcf80b3b469a2a86515c35",
+    "method": "v16_softmin_moe:lam=0.001:moe=0.012:beta=1.5"
+  },
+  "readout": {
+    "max_windows": 4,
+    "window_aggregation": "mean",
+    "mil_alpha": {
+      "v16-w3-wavlmlarge-pcl2w3-ft": 0.0,
+      "v14-w2-wavlmlarge-mhfa": 0.0,
+      "v16-w5-soup-aasist-v14-w4ep2-a30": 0.15
+    },
+    "score_direction": "higher_is_spoof",
+    "threshold": 0.6418538861723947,
+    "threshold_rule": "bayes_llr_log_1_9",
+    "bayes_llr_threshold": 0.6418538861723947
+  },
+  "router": {
+    "enabled": true,
+    "router_type": "softmin_moe",
+    "softmin_beta": 1.5,
+    "extractor_version": "v15-quality-1",
+    "features": [
+      "spectral_rolloff_85_hz",
+      "low_band_ratio_0_1k",
+      "mid_band_ratio_1_4k",
+      "high_band_ratio_4_8k",
+      "clipping_frac",
+      "voicing_active_frac",
+      "zero_crossing_rate"
+    ],
+    "groups": [
+      "clean",
+      "dsp_nb",
+      "dsp_wb",
+      "neural",
+      "compound"
+    ],
+    "confidence_threshold": 0.0,
+    "moe_shrinkage": 0.012,
+    "min_samples": 8000,
+    "host_pcm": "first Stage 5 window, decoded 16 kHz mono samples [0, 64000)"
+  },
+  "dev_split_sha256": "caedfa3b54bbe93ee520e918eb84c86a8bd053953462f7b81696b429d37933b6",
+  "calibration_report_sha256": "931e7d5d96d8a2aeef03e9d3ded760506c04d4522499b1a914dccaaac1e30565",
+  "shared_wavlm_base_sha256": "f53c728eb0e2717a213e8c301d4f7e8c9683a060aa12bd057c0c9915e81ae7f5",
+  "shared_xlsr_base_sha256": null,
+  "deploy_bench": {
+    "kernel": "<ACCOUNT_SLUG>/v16-phase4-deploy-bench",
+    "report_sha256": "15e9244e86e2e81956cd838714242dba017038d42da5c49d55443af1c284804b",
+    "device": "cuda",
+    "p95_ms": 172.39308779998623,
+    "median_run_p95_ms": 171.233438849967,
+    "mean_ms": 162.43702643199845,
+    "peak_allocated_gb_dec": 1.44881152,
+    "peak_reserved_gb_dec": 1.516240896,
+    "fp32_max_abs_score_diff_per_head": {
+      "wavlm_0": 0.0,
+      "wavlm_1": 0.0
+    },
+    "fused_fp16_max_abs_diff": 0.007925204612558412,
+    "passes_release_gate": true
+  }
+}
