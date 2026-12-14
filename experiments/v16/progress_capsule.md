@@ -1,10 +1,10 @@
 # V16 Experiment Progress Capsule
 
-Updated: 2026-12-13T22:56:00+00:00
+Updated: 2026-12-14T05:22:00+00:00
 
 ## Mission & Anchor
 - **Frozen V14 Baseline (cal panel, n=9,008 / 585 spk):** `minDCF 0.11867`, `EER 4.196%`, `actDCF 0.15484`, `Cllr 0.22112` (18k held-out: `minDCF 0.05255`, `EER 2.042%`).
-- **Live Quotas:** `<ACCOUNT_SLUG>` `11.81 h` remaining (`v16-w3-dev-eval-ft` `RUNNING`), `<KAGGLE_ACCOUNT_ALT>` `13.77 h` remaining (`25.58 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
+- **Live Quotas:** `<ACCOUNT_SLUG>` `11.66 h` remaining (`v16-w3-dev-eval-ft` `COMPLETE`), `<KAGGLE_ACCOUNT_ALT>` `13.77 h` remaining (`25.43 h` total; `>= 14.0 h` total / `>= 6.0 h` per account hard-reserved for Phase 4).
 - **Sealed Panels (UNTOUCHED until Phase 4):** `eval_18k`, `F1_v15_confirm` (`24k`), `F2_reserve`, `external_itw_frozen_manifest` (`8k`), held-out dev `dac` & `mimi`.
 
 ## Completed Phases
@@ -21,6 +21,7 @@ Updated: 2026-12-13T22:56:00+00:00
   - `<KAGGLE_ACCOUNT_ALT>/v16-w3-wavlmlarge-mhfa-ft` (**COMPLETE & VERIFIED**, `172.6m` / `2.89 h`, init=`v14_w2_wavlmlarge_mhfa.pt`): **Best Ep1 `sel=0.06893`**, `clean=0.04906`, `cond=0.09662`, `a13=0.35370`, `a15=0.14013`, `mimi=0.29649`, `dac=0.03333`, `C03=0.10000`, `C04=0.10351`, `C11_proxy=0.17368`, `coded_fa=0.00401`; Ep2 `mimi=0.29298`.
   - `<ACCOUNT_SLUG>/v16-w3-wavlmlarge-pcl2w3-ft` (**COMPLETE & VERIFIED**, `162.3m` / `2.71 h`, init=`v16_pcl_wavlmlarge_mhfa_best.pt`): **Best Ep1 `sel=0.06619`**, `clean=0.05067`, `cond=0.09158`, `a13=0.33495`, `a15=0.15058`, `mimi=0.24035`, `dac=0.01754`, `C03=0.08276`, `C04=0.10351`, `C11_proxy=0.19298`, `coded_fa=0.00134`; Ep2 `overall=0.12393`, `cond=0.08892`, `a15=0.13132`, `C04=0.08772`, `C11p=0.17544`, `mimi=0.24386`.
   - `<KAGGLE_ACCOUNT_ALT>/v16-w3-dev-eval-12k` (**COMPLETE & VERIFIED**, `77.5m` / `1.29 h`, 14 checkpoints via `<KAGGLE_ACCOUNT_ALT>/v16-w3-ckpts`): Best standalone 12k overall `v16-w3-xlsr-aasist-ft-ep1=0.12525` (`cal=0.12607`, `clean=0.0109`, `A13=0.2153`, `mimi=0.2453`, `cBFFA=0.010`), `v16-w3-xlsr-nes2net-ft-ep1=0.12840` (`cal=0.12940`, `clean=0.0259`, `A13=0.2504`, `mimi=0.2676`), `v16-w3-wavlmlarge-pcl2w3-ft=0.13385` (`mimi=0.2047`, `C10=0.0224`, `cBFFA=0.001`).
+  - `v16-w3-cal` (**COMPLETE**, Mac mini CPU, `NO_KEEP_REPLAN_W4`): Screened 55 portfolios (110 fits) + ran official `src.v16.calibrate_v16` (`n_boot=1000`, `safe_router`) on top 12. **Breakthrough `hyb_wpcl2w3_a14_nft1::safe_router`** (`v16-w3-wavlmlarge-pcl2w3-ft + v14-w2-xlsr-aasist + v16-w3-xlsr-nes2net-ft-ep1`) **PASSED 5/7 gates**: `minDCF=0.11443` (95% CI **`[-0.0100, -0.0006]`** `< 0`!), `actDCF=0.14369` (`-0.01115`), `Cllr=0.20713`, `clean=-0.0044`, `A13=-9.11pp`, `errs=577` (vs V14 `620`), failing ONLY `A15` (`+4.64pp`) and 4 subgroup cells (`C04` pooled/fold `1.207x`/`1.273x`, `dac act` `1.143x`, `A15 act` `1.225x`); `hyb_wpcl2w3_a14_nft::safe_router` reached `minDCF=0.11334` (CI `[-0.0112, -0.0009]`, `A13=-8.21pp`, 5 breaches); pure W3-FT `w3pclft_trio_allalt::tpc` reached `minDCF=0.11290` (`mimiFA=0.224` vs `0.424`) but regressed `C01/C02/C04/A15`.
 
 ## Next
-- Running local Mac mini `src.v16.calibrate_v16` (`v16-w3-cal`) -> hand back to plan review (`enter_plan_mode`) before Phase 4 or Wave 4.
+- Hand back to plan review (`enter_plan_mode`) with `v16-w3-cal` leaderboard and targeted Wave 4 options (closing the remaining `A15`/`C04` gap cleanly within `25.43 h` GPU quota while preserving `>= 14.0 h` total / `>= 6.0 h` per account for Phase 4).
