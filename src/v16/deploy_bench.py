@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import soundfile as sf
 import torch
 
@@ -18,7 +19,7 @@ from src.v14.metrics import eer, min_dcf
 from src.v14.models import build_detector, load_trainable_state
 from src.v14.models.backbone_utils import resolve_backbone_name
 from src.v14.train import choose_device
-from src.v15.calibrate_v15 import apply_v15_calibrator
+from src.v15.calibrate_v15 import apply_v15_calibrator, extract_quality_features, quality_supported
 from src.v15.deploy_bench import (
     ARCH_TO_SLOT,
     CLIP_SAMPLES,
@@ -43,6 +44,7 @@ from .config import BACKBONE_ALIASES, OPERATIONAL_MIL_ALPHA, SUPPORTED_ARCHS, V1
 from .non_ssl_v16 import MaskedNonSSLCQTPhaseDetector
 
 V16_VARIANTS = (
+    "duo_fp16",
     "shared_xlsr_trio_fp16",
     "distinct_3bb_trio_fp16",
     "shared_trio_plus_nonssl_fp16",
@@ -60,8 +62,9 @@ def _read_v16_checkpoint(path: Path, expected_sha256: str | None, name: str):
         raise ValueError(f"Checkpoint version mismatch for {name}: {saved.get('version') if isinstance(saved, dict) else type(saved)}")
     if saved.get("score_direction") != "higher_is_spoof":
         raise ValueError(f"Checkpoint score_direction mismatch for {name}")
-    if saved.get("exp_id") and saved.get("exp_id") != name:
-        raise ValueError(f"Checkpoint identity mismatch for {name}: exp_id={saved.get('exp_id')!r}")
+    exp_id = saved.get("exp_id")
+    if exp_id and name != exp_id and not name.startswith(f"{exp_id}-"):
+        raise ValueError(f"Checkpoint identity mismatch for {name}: exp_id={exp_id!r}")
     if saved.get("arch") not in SUPPORTED_ARCHS:
         raise ValueError(f"Unsupported deployment member arch {saved.get('arch')!r}")
     return saved, digest
@@ -107,13 +110,22 @@ def _load_v16_fusion(path: Path, expected_sha256: str):
     return cal, digest
 
 
-def _fuse_v16(cal: dict, scores: np.ndarray) -> np.ndarray:
+def _quality_df_from_pcms(pcms: list[torch.Tensor]) -> pd.DataFrame:
+    rows = []
+    for pcm in pcms:
+        feats = extract_quality_features(pcm, sr=SAMPLE_RATE)
+        feats["quality_supported"] = bool(quality_supported(feats))
+        rows.append(feats)
+    return pd.DataFrame(rows)
+
+
+def _fuse_v16(cal: dict, scores: np.ndarray, quality: pd.DataFrame | None = None) -> np.ndarray:
     mil_alpha = cal.get("mil_alpha") or {}
     blended = {}
     for i, name in enumerate(cal["model_names"]):
         a = float(mil_alpha.get(name, 0.0))
         blended[name] = (1.0 - a) * scores[:, i, 0] + a * scores[:, i, 1]
-    llr, _ = apply_v15_calibrator(cal, blended, None)
+    llr, _ = apply_v15_calibrator(cal, blended, quality)
     return llr
 
 
@@ -177,7 +189,8 @@ class _V16Deployment:
             torch.stack([outputs[name][key].float().reshape(()) for key in ("logit", "mil_logit")])
             for name in self.fusion["model_names"]
         ]).cpu().numpy()
-        return _fuse_v16(self.fusion, scores[None, ...]).item(), scores
+        quality = _quality_df_from_pcms([host_pcm]) if self.fusion.get("router") else None
+        return _fuse_v16(self.fusion, scores[None, ...], quality=quality).item(), scores
 
 
 def _build_deployment(variant: str, records: dict, cal: dict, device: torch.device, short_policy: str, expected_base: str | None) -> _V16Deployment:
@@ -282,6 +295,8 @@ def run_v16_deploy_benchmark(
             del m
             _device_cleanup(device)
 
+        ref_quality = _quality_df_from_pcms(pcms) if cal.get("router") else None
+
         shared_check = None
         if any(v in SHARED_VARIANTS for v in variants):
             shared_check = _verify_shared_fp32(records, names, pcms, device, short_policy, expected_base_sha256)
@@ -315,7 +330,7 @@ def run_v16_deploy_benchmark(
                         member_scores.append(m_scores)
                     reference = np.stack([baseline[name] for name in names], axis=1)
                     actual = np.stack(member_scores)
-                    expected = _fuse_v16(cal, reference)
+                    expected = _fuse_v16(cal, reference, quality=ref_quality)
                     delta = np.abs(actual - reference)
                     fused_delta = np.abs(np.asarray(fused) - expected)
                     tol = fp16_tolerance if device.type == "cuda" else FP32_TOLERANCE
