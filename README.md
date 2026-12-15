@@ -155,7 +155,8 @@ art = api.artifact("sih-telephoney-audio-deepfake-detection/realtime-voice-deepf
 bundle_dir = art.download(root="bundles/v16")
 ```
 
-Training and evaluation runs are logged at [https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection); see
+Training and evaluation runs (114 runs, V6 to V16) are archived at [https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection).
+The project is currently private at the W&B team level; access is available on request. See
 [docs/reproducibility.md](docs/reproducibility.md) for which runs were reconstructed from logs.
 
 ## Documentation

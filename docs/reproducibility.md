@@ -93,9 +93,16 @@ held out of training. The EnCodec 24 kHz checkpoint used for C04 and C07 views h
 
 ## 6. Experiment archive on W&B
 
-Training, calibration and evaluation runs for V6 to V16 are archived at [https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection). Each run
-carries its version, kind (train, eval, calibration, bench, analysis, smoke) and the project decision
-(keep, no_keep, reference, sealed) as tags, and the run groups follow the project's ledger.
+Training, calibration and evaluation runs for V6 to V16 are archived in the W&B project
+[https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection):
+114 runs, 89 replayed from offline logs and 25 reconstructed, with 4,054 history rows in total. The
+project is currently private because the owning W&B team enforces private projects; access is
+available on request. Each run carries its version (`v6` to `v16`), its kind (`train`, `eval`,
+`calibration`, `bench`, `analysis`, `smoke`) and its ledger outcome (`keep`, `no_keep`, `not_selected`,
+`reference`, `failed`, `aborted`) as tags; sealed confirmation runs are also tagged `sealed`, and the
+three V14 members carry `v14-ensemble-member`. Run groups follow the project's ledger (for example
+`v14-wave2`, `v15-pilot`, `v16-wave5`, `v16-phase4-confirm`). Configuration paths were rewritten to
+`<root>/<last two components>` before upload; no other value was changed.
 
 - **Replayed runs.** These came from offline W&B logs written during the original jobs. Their
   configurations, histories, summaries and logged tables were replayed from those logs.
