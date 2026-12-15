@@ -1,0 +1,30 @@
+version,value_display,comparable_group,metric,panel,unit,value,decision,note
+V6,3.97,dev_pooled_eer,"pooled dev EER, best epoch",ASVspoof5 dev A09-A16,percent,3.97,superseded,Saved epoch 5.
+V7,3.57,dev_pooled_eer,"pooled dev EER, best epoch",ASVspoof5 dev A09-A16,percent,3.57,superseded,Saved epoch 4; epoch 5 collapsed to 12.29%.
+V7,0.07840,dev_pooled_min_dcf,pooled dev minDCF,ASVspoof5 dev A09-A16,fraction,0.0784,superseded,
+V8,4.95,dev_pooled_eer,pooled dev EER,ASVspoof5 dev A09-A16,percent,4.95,superseded,
+V8,11.12,eval_18k_eer,EER,eval_18k (inspected subset),percent,11.12,superseded,"Reported in the project's version notes as the V8 result on the inspected 18,000-file eval subset."
+V9,0.07786,dev_selection_score,"selection score (0.5 clean + 0.5 worst channel; lower is better), best epoch","ASVspoof5 dev A09-A16, clean + MP3/Opus8/Speex8 views",fraction,0.07785555555555555,KEEP (complementary member),epoch 6; fused clean EER 3.00%
+V9,3.00,dev_clean_eer,clean fused EER at the selected epoch,ASVspoof5 dev A09-A16 clean,percent,3.0000000000000027,KEEP (complementary member),epoch 6
+V10,0.22989,dev_selection_score,"selection score (0.5 clean + 0.5 worst channel; lower is better), best epoch","ASVspoof5 dev A09-A16, clean + MP3/Opus8/Speex8 views",fraction,0.22989035087719295,NO_KEEP,epoch 2; fused clean EER 13.12%
+V10,13.12,dev_clean_eer,clean fused EER at the selected epoch,ASVspoof5 dev A09-A16 clean,percent,13.116666666666665,NO_KEEP,epoch 2
+V11,0.10983,dev_selection_score,"selection score (0.5 clean + 0.5 worst channel; lower is better), best epoch","ASVspoof5 dev A09-A16, clean + MP3/Opus8/Speex8 views",fraction,0.10983333333333337,NO_KEEP,epoch 1; fused clean EER 7.22%
+V11,7.22,dev_clean_eer,clean fused EER at the selected epoch,ASVspoof5 dev A09-A16 clean,percent,7.216666666666671,NO_KEEP,epoch 1
+V12,0.06107,dev_selection_score,"selection score (0.5 clean + 0.5 worst channel; lower is better), best epoch","ASVspoof5 dev A09-A16, clean + MP3/Opus8/Speex8 views",fraction,0.061073855701257354,KEEP (ensemble member),epoch 5; fused clean EER 4.04%
+V12,4.04,dev_clean_eer,clean fused EER at the selected epoch,ASVspoof5 dev A09-A16 clean,percent,4.040000000000004,KEEP (ensemble member),epoch 5
+V13,0.04212,dev_selection_score,"selection score, fixed 0.75 V12 + 0.25 V9 blend","ASVspoof5 dev A09-A16, clean + MP3/Opus8/Speex8 views",fraction,0.042124999999999996,superseded by V14,
+V9,0.17998,eval_18k_min_dcf,minDCF,eval_18k (held-out-informed),fraction,0.17998333333333327,KEEP (complementary member),
+V9,7.275,eval_18k_eer,EER,eval_18k (held-out-informed),percent,7.274999999999999,KEEP (complementary member),
+V12,0.17035,eval_18k_min_dcf,minDCF,eval_18k (held-out-informed),fraction,0.17034999999999997,KEEP (ensemble member),
+V12,6.228,eval_18k_eer,EER,eval_18k (held-out-informed),percent,6.228494623655916,KEEP (ensemble member),
+V13,0.11928,eval_18k_min_dcf,minDCF,eval_18k (held-out-informed),fraction,0.11928333333333338,superseded by V14,
+V13,4.258,eval_18k_eer,EER,eval_18k (held-out-informed),percent,4.258333333333331,superseded by V14,
+V14,0.05255,eval_18k_min_dcf,minDCF,eval_18k (held-out-informed),fraction,0.05254999999999996,KEEP (champion),
+V14,2.042,eval_18k_eer,EER,eval_18k (held-out-informed),percent,2.041666666666664,KEEP (champion),
+V16,0.05477,eval_18k_min_dcf,minDCF,eval_18k (held-out-informed),fraction,0.05476666666666666,NO_KEEP as replacement,Registered gate FAIL; V14 remains the ASVspoof 5 champion.
+V16,2.150,eval_18k_eer,EER,eval_18k (held-out-informed),percent,2.15,NO_KEEP as replacement,
+V14,0.05194,dev_v14_selection,"v14_selection_min_dcf (dev OOF, ledger)","ASVspoof5 dev A09-A16 OOF, V14 selection proxy",fraction,0.05194,KEEP (champion),Different formula from the V9-V13 selection score; do not plot on the same axis. The V14 postmortem shows this proxy ranked members in reverse of held-out.
+V15,0.13142,dev_12k_overall_min_dcf,"overall minDCF on the 12k codec-bank dev panel, V15 Nes2Net-X member","dev_12k codec bank (C01-C11, DAC, Mimi)",fraction,0.13142,NO_KEEP,"Single member vs the frozen V14 Nes2Net member (0.13998), not an ensemble. Step 5 calibration verdict NO_KEEP_INCONCLUSIVE."
+V14,0.13998,dev_12k_overall_min_dcf,"overall minDCF on the 12k codec-bank dev panel, frozen V14 Nes2Net member","dev_12k codec bank (C01-C11, DAC, Mimi)",fraction,0.13998,KEEP (champion),Reference for the V15 row above.
+V14,0.11867,dev_cal_9008_min_dcf,minDCF on the calibration panel (frozen V14 control),"dev cal panel, 9,008 utt / 585 spk",fraction,0.11867,KEEP (champion),Never share an axis with eval_18k.
+V16,0.11554,dev_cal_9008_min_dcf,minDCF on the calibration panel (locked candidate),"dev cal panel, 9,008 utt / 585 spk",fraction,0.11554,NO_KEEP as replacement,

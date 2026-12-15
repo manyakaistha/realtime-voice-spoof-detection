@@ -1,0 +1,89 @@
+{
+  "frozen_threshold_llr": 0.6418538861723947,
+  "v14_calibrator": {
+    "method": "bosaris_ridge_recalib:lam=5e-4",
+    "ridge_lambda": 0.0005,
+    "recalib_lambda": 1e-06,
+    "recalib_scale": 1.199536,
+    "llr_prior_calibration_parameter": 0.05,
+    "sha256": "3b185d81e8d80f531bfc5e6deaa24a00c1d47ce319f372de309bd975bc09ba2d",
+    "member_weights": {
+      "WavLM-Large + MHFA-Disp": 3.1138,
+      "XLS-R-300M + SLS-AASIST": 3.5055,
+      "XLS-R-300M + Nes2Net-X": 1.1889
+    }
+  },
+  "v16_calibrator": {
+    "method": "v16_softmin_moe:lam=0.001:moe=0.012:beta=1.5",
+    "ridge_lambda": 0.001,
+    "moe_shrinkage": 0.012,
+    "softmin_beta": 1.5,
+    "router_features": [
+      "spectral_rolloff_85_hz",
+      "low_band_ratio_0_1k",
+      "mid_band_ratio_1_4k",
+      "high_band_ratio_4_8k",
+      "clipping_frac",
+      "voicing_active_frac",
+      "zero_crossing_rate"
+    ],
+    "router_groups": [
+      "clean",
+      "dsp_nb",
+      "dsp_wb",
+      "neural",
+      "compound"
+    ],
+    "sha256": "2aac0f837162b58cb54a8344e80331518b9c7275fffcf80b3b469a2a86515c35"
+  },
+  "v16_candidate_lock": {
+    "experiment": "v16-w5-cal-moe",
+    "deploy_variant": "shared_wavlm_trio_fp16",
+    "sha256": "923f7cdfb513de58a5f7e3fc1984941731a61aa11fceda1f6ba000b1c3ea8f6b",
+    "shared_wavlm_base_sha256": "f53c728eb0e2717a213e8c301d4f7e8c9683a060aa12bd057c0c9915e81ae7f5",
+    "fused_fp16_max_abs_diff": 0.00793
+  },
+  "f2_reserve_manifest_sha256_preregistered": "55b5414720d3854d1be893caa0373d4dcd8f66a243e47e7f0a19094209739f32",
+  "v16_candidate_score_file_sha256": {
+    "eval_18k": "420aab134812d5838cbbd9da2bdc303721445533f257fd4fb48a0f6909ee8320",
+    "f1": "28a155389aab1fb58d071977ff5e752ae05af97cd0ca5ca735247879ede5a91f",
+    "itw": "4c69ae2f5c344a72cda8ff2c8d03c80cfe85d63ec04c363630ad63a72a6d701d"
+  },
+  "deploy_bench_manifest_sha256": "3b7118a39515c8c12acfafdeb9dd8ddb60a81dca23f273e9c8a2b3577988961b",
+  "encodec_24khz_checkpoint_sha256": "d7cc33bcf1aad7f2dad9836f36431530744abeace3ca033005e3290ed4fa47bf",
+  "mimi_revision": "89091b3e466eb6a9d11e537bf26b144f194978f7",
+  "members": {
+    "v14-w2-wavlmlarge-mhfa": {
+      "arch": "mhfa_disp",
+      "backbone": "microsoft/wavlm-large",
+      "sha256": "1d3c088fbc2fef55fb3babe41f13b8b8957b94978f7b76a1ed95a0bf3c298711",
+      "mil_alpha": 0.0,
+      "eval_18k_min_dcf_alone": 0.06612,
+      "eval_18k_eer_percent_alone": 2.592
+    },
+    "v14-w2-xlsr-aasist": {
+      "arch": "sls_aasist",
+      "backbone": "facebook/wav2vec2-xls-r-300m",
+      "sha256": "7093fcb47ef7869c4694399ac53802fdb151793a3fce2e1889deccf4337ccbfd",
+      "mil_alpha": 0.15,
+      "eval_18k_min_dcf_alone": 0.07573,
+      "eval_18k_eer_percent_alone": 2.683
+    },
+    "v14-w3-xlsr-nes2net-hard": {
+      "arch": "nes2net_x",
+      "backbone": "facebook/wav2vec2-xls-r-300m",
+      "sha256": "35544b38a5bdf73c04d95ce673c7bb8381509bdaaee5ae5e82cf8aab40669260",
+      "mil_alpha": 0.15,
+      "eval_18k_min_dcf_alone": 0.05258,
+      "eval_18k_eer_percent_alone": 2.175
+    },
+    "v16-w3-wavlmlarge-pcl2w3-ft": {
+      "sha256": "996500cf5472a3afb3dd0511e83e9379aa84c3488d5705d5de06d1db7d3f8a91",
+      "mil_alpha": 0.0
+    },
+    "v16-w5-soup-aasist-v14-w4ep2-a30": {
+      "sha256": "92df22839a0e8fce2884d39c7ac35adf04f28dc57f4b02fe3c4a7e1da7aa94fb",
+      "mil_alpha": 0.15
+    }
+  }
+}

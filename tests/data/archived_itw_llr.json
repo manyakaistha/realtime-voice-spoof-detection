@@ -1,0 +1,42 @@
+{
+ "_provenance": "Archived calibrated LLRs (column ensemble_llr) of the sealed V14/V16 In-the-Wild confirmation runs, for 6 clips. Source: external_itw_utt_scores.parquet of each run; scored on a T4 with FP16 autocast.",
+ "tolerance_llr": 0.05,
+ "clips": [
+  {
+   "utt_id": "ITW_31223",
+   "label": 0,
+   "v14_llr": -2.904880845914593,
+   "v16_llr": -2.281659685775713
+  },
+  {
+   "utt_id": "ITW_1858",
+   "label": 0,
+   "v14_llr": -2.978430102283805,
+   "v16_llr": -2.3034161204821824
+  },
+  {
+   "utt_id": "ITW_10569",
+   "label": 0,
+   "v14_llr": -2.755108537161912,
+   "v16_llr": -2.383720524831171
+  },
+  {
+   "utt_id": "ITW_31380",
+   "label": 1,
+   "v14_llr": 0.18887242902182333,
+   "v16_llr": -0.6195454469876789
+  },
+  {
+   "utt_id": "ITW_29294",
+   "label": 1,
+   "v14_llr": 2.2873727204414616,
+   "v16_llr": 0.12449885772642819
+  },
+  {
+   "utt_id": "ITW_19138",
+   "label": 1,
+   "v14_llr": 1.6858493581745257,
+   "v16_llr": -0.17447817714203012
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+  "model_names": [
+    "v14-w2-wavlmlarge-mhfa",
+    "v14-w2-xlsr-aasist",
+    "v14-w3-xlsr-nes2net-hard"
+  ],
+  "feature_names": [
+    "v14-w2-wavlmlarge-mhfa",
+    "v14-w2-xlsr-aasist",
+    "v14-w3-xlsr-nes2net-hard"
+  ],
+  "means": [
+    -0.8443868899531662,
+    -0.19994467586846693,
+    -0.431899018977033
+  ],
+  "stds": [
+    6.729661327889967,
+    6.614346183692241,
+    3.7444932054832814
+  ],
+  "weights": [
+    3.113806249136457,
+    3.5054984942880827,
+    1.1888529456532015
+  ],
+  "bias": 5.890605307326783,
+  "method": "bosaris_ridge_recalib:lam=5e-4",
+  "regularization": {
+    "lambda": 0.0005,
+    "recalib_lambda": 1e-06,
+    "recalib_scale": 1.199535652246978
+  },
+  "score_direction": "higher_is_spoof",
+  "llr_prior": 0.05,
+  "optimal_threshold": 0.6418538861723947,
+  "mil_alpha": {
+    "v14-w2-wavlmlarge-mhfa": 0.0,
+    "v14-w2-xlsr-aasist": 0.15,
+    "v14-w3-xlsr-nes2net-hard": 0.15
+  },
+  "clean_dev_eer_threshold": -2.198450434950936,
+  "clean_dev_min_dcf_threshold": -1.9615776964320553
+}

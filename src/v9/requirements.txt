@@ -1,9 +1,0 @@
-torch
-torchaudio
-transformers==4.57.1
-peft==0.17.1
-scikit-learn
-numpy
-pandas
-soundfile
-wandb

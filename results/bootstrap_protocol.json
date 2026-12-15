@@ -1,0 +1,15 @@
+{
+  "n_boot": 1000,
+  "seed": 1337,
+  "min_valid_draws": 950,
+  "paired": true,
+  "clustering_unit": "speaker_id (eval_18k and F1: 737 speakers; ITW: 54 speakers)",
+  "ci": "two-sided 95% percentile interval, np.percentile(deltas, [2.5, 97.5])",
+  "statistic": "delta = minDCF(candidate) - minDCF(baseline), threshold re-optimised on every resample for both systems",
+  "p_cand_better_definition": "Fraction of valid bootstrap draws in which delta < 0, i.e. in which V16 minDCF is strictly lower than V14 minDCF on the same resample.",
+  "caveats": [
+    "Test-set panels are small in speaker count (ITW 54), so speaker-cluster intervals are wide.",
+    "eval_18k is held-out-informed (inspected since V8).",
+    "V14 and V16 share SSL pretraining (WavLM-Large, XLS-R) and the same threshold; the bootstrap does not model shared-pretraining correlation."
+  ]
+}

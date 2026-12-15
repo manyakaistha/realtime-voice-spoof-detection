@@ -1,0 +1,173 @@
+{
+  "banks": [
+    {
+      "bank": "v16-train-bank-c11v2",
+      "status": "verified",
+      "rows": 16000,
+      "family_counts": {
+        "C11_v2": 16000
+      },
+      "sealed_overlap": 0,
+      "banned_codecs": 0,
+      "decoded_samples_checked": 128,
+      "class_symmetry_required": null
+    },
+    {
+      "bank": "v16-train-bank-neural-codecs",
+      "status": "verified",
+      "rows": 8000,
+      "family_counts": {
+        "encodec_48k": 2800,
+        "snac_24k": 2800,
+        "speechtokenizer": 2400
+      },
+      "sealed_overlap": 0,
+      "banned_codecs": 0,
+      "decoded_samples_checked": 130,
+      "class_symmetry_required": null
+    },
+    {
+      "bank": "v16-ext-mlaad-en-vc",
+      "status": "verified",
+      "rows": 17755,
+      "family_counts": null,
+      "sealed_overlap": 0,
+      "banned_codecs": 0,
+      "decoded_samples_checked": 128,
+      "class_symmetry_required": null
+    },
+    {
+      "bank": "v16-ext-dfadd-train",
+      "status": "verified",
+      "rows": 23200,
+      "family_counts": null,
+      "sealed_overlap": 0,
+      "banned_codecs": 0,
+      "decoded_samples_checked": 128,
+      "class_symmetry_required": null
+    },
+    {
+      "bank": "v15/codec_bank_dev_12k",
+      "status": "verified",
+      "rows": null,
+      "family_counts": null,
+      "sealed_overlap": null,
+      "banned_codecs": null,
+      "decoded_samples_checked": null,
+      "class_symmetry_required": true
+    },
+    {
+      "bank": "v15/codec_bank_train_full_c01_c10",
+      "status": "verified",
+      "rows": null,
+      "family_counts": null,
+      "sealed_overlap": null,
+      "banned_codecs": null,
+      "decoded_samples_checked": null,
+      "class_symmetry_required": true
+    },
+    {
+      "bank": "v15/codec_bank_train_full_priority_c04_c07_c08_c10",
+      "status": "verified",
+      "rows": null,
+      "family_counts": null,
+      "sealed_overlap": null,
+      "banned_codecs": null,
+      "decoded_samples_checked": null,
+      "class_symmetry_required": true
+    }
+  ],
+  "eval_codec_family_names": {
+    "C01": "opus_wb",
+    "C02": "amr_wb",
+    "C03": "speex_wb",
+    "C04": "encodec_wb",
+    "C05": "mp3_wb",
+    "C06": "m4a_wb",
+    "C07": "mp3_encodec_wb",
+    "C08": "opus_nb",
+    "C09": "amr_nb",
+    "C10": "speex_nb",
+    "C11_proxy": "C11_proxy",
+    "dac": "dac",
+    "mimi": "mimi"
+  },
+  "expected_encoders": {
+    "C01": [
+      "libopus"
+    ],
+    "C02": [
+      "libvo_amrwbenc"
+    ],
+    "C03": [
+      "libspeex",
+      "speexenc"
+    ],
+    "C04": [
+      "encodec"
+    ],
+    "C05": [
+      "libmp3lame"
+    ],
+    "C06": [
+      "aac"
+    ],
+    "C07": [
+      "libmp3lame+encodec"
+    ],
+    "C08": [
+      "libopus"
+    ],
+    "C09": [
+      "libopencore_amrnb"
+    ],
+    "C10": [
+      "libspeex",
+      "speexenc"
+    ],
+    "C11_proxy": [
+      "v14_rir_musan_bandpass"
+    ],
+    "dac": [
+      "dac"
+    ],
+    "mimi": [
+      "MimiModel"
+    ]
+  },
+  "banned_train_codecs": [
+    "dac",
+    "mimi"
+  ],
+  "banned_external_generators": [
+    "xtts",
+    "yourtts",
+    "sesame_csm",
+    "sesame-csm",
+    "sesame"
+  ],
+  "c11_v2_submodes": {
+    "1": "C11_voip_plc",
+    "2": "C11_teams_nc",
+    "3": "C11_bt_hfp",
+    "4": "C11_analog_reverb"
+  },
+  "neural_codec_bank": {
+    "encodec_48khz_bandwidths_kbps": [
+      3.0,
+      6.0,
+      12.0,
+      24.0
+    ],
+    "speechtokenizer_nq": [
+      4,
+      6,
+      8
+    ],
+    "family_counts": {
+      "encodec_48k": 2800,
+      "snac_24k": 2800,
+      "speechtokenizer": 2400
+    }
+  }
+}

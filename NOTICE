@@ -1,0 +1,68 @@
+NOTICE: third-party models, datasets and tools
+
+The code in this repository is released under the MIT License (see LICENSE). This file lists the
+third-party models and datasets that the released systems depend on or were built with. It is a
+pointer list, not legal advice. Where a license is not stated in a file we inspected, the entry says
+"see upstream card" and you should read the upstream terms before use.
+
+What this repository does and does not redistribute
+---------------------------------------------------
+- No audio, protocol file or dataset content is redistributed.
+- No model weights are redistributed in this repository. Weights are distributed separately, on request
+  and for research use only (see "Model weights" in README.md).
+- Weights derived from the models and datasets below inherit their terms. Treat the V14 and V16 weights
+  as research-use only, and as subject to the most restrictive upstream term that applies.
+- The V14 and V16 checkpoints contain LoRA adapters and detector heads only. The pretrained backbones
+  are fetched by the user from their upstream sources.
+
+Pretrained backbones
+--------------------
+facebook/wav2vec2-xls-r-300m (XLS-R, 300M)
+    Used as the front end of the SLS-AASIST and Nes2Net-X members. License: see upstream card.
+
+microsoft/wavlm-large (WavLM-Large)
+    Used as the front end of the MHFA-Disp members. License: see upstream card.
+
+Pretrained neural codecs (used to render training conditions; not part of inference)
+-------------------------------------------------------------------------------------
+facebook/encodec_48khz and the EnCodec 24 kHz checkpoint: see upstream card.
+hubertsiuzdak/snac_24khz (SNAC): see upstream card.
+fnlp/SpeechTokenizer: the model card in the local Hugging Face cache states that the code in that
+    repository is released under the Apache 2.0 license. It does not state a license for the model
+    weights; see upstream card for the weights.
+kyutai/mimi (held out of training, development diagnostics only): see upstream card.
+DAC, 16 kHz 8 kbps weights, release 0.0.5 of descript-audio-codec (held out of training): see upstream
+    release terms.
+
+Datasets
+--------
+ASVspoof 5
+    Training, development and evaluation material for all reported results. See the license that
+    accompanies the ASVspoof 5 distribution. A copy of the Open Data Commons Attribution License text
+    (ODC-BY) was present in the project workspace, but no file we inspected ties it to a particular
+    dataset, so we do not assign it here; see upstream card.
+
+In-the-Wild (Fraunhofer AISEC), used through a Hugging Face mirror
+(SpeechAntiSpoofingBenchmarks/InTheWild)
+    External confirmation panel. No dataset card was available locally; see upstream card.
+
+MLAAD
+    English voice-conversion material used for V16 training data (XTTS, YourTTS and Sesame generators were
+    excluded). License: see upstream card.
+
+DFADD
+    Used for V16 training data (7 generators). License: see upstream card.
+
+MUSAN
+    Noise material used by the augmentation recipe. License: see upstream card.
+
+Encoders and tools used to render codec conditions (not distributed)
+---------------------------------------------------------------------
+FFmpeg with libopus, libvo_amrwbenc, libspeex, libmp3lame, the native AAC encoder and
+libopencore_amrnb. Each library carries its own license; see the respective upstream projects.
+
+Method references
+-----------------
+AASIST, SLS, MHFA, Nes2Net, LoRA, WiSE-FT-style weight interpolation and the BOSARIS toolkit are cited as
+methods in docs/technical_report.md. The implementations in src/rvsd follow those methods; where one was
+adapted from upstream code, the upstream repository's license applies to that part.

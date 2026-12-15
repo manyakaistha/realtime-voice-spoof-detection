@@ -1,0 +1,39 @@
+# V16 locked candidate: two WavLM-Large MHFA-Disp heads on one shared frozen backbone plus an
+# XLS-R SLS-AASIST weight soup, fused by a quality-routed softmin mixture-of-experts calibrator.
+# Scores are LLRs with higher meaning spoof. Decision rule: llr >= threshold -> spoof.
+system: v16
+short_policy: xfa
+max_windows: 4
+window_aggregation: mean
+threshold: 0.6418538861723947
+lock_file: candidate_lock.json   # optional; when present in the bundle its hashes are checked too
+calibrator:
+  file: stage6_v16_calibrator_frozen.json
+  method: v16_softmin_moe:lam=0.001:moe=0.012:beta=1.5
+  router_extractor: v15-quality-1
+  sha256: 2aac0f837162b58cb54a8344e80331518b9c7275fffcf80b3b469a2a86515c35
+shared_wavlm:
+  members: [v16-w3-wavlmlarge-pcl2w3-ft, v14-w2-wavlmlarge-mhfa]
+  base_sha256: f53c728eb0e2717a213e8c301d4f7e8c9683a060aa12bd057c0c9915e81ae7f5
+members:
+  - exp_id: v16-w3-wavlmlarge-pcl2w3-ft
+    description: WavLM-Large + MHFA-Disp
+    file: v16-w3-wavlmlarge-pcl2w3-ft.pt
+    sha256: 996500cf5472a3afb3dd0511e83e9379aa84c3488d5705d5de06d1db7d3f8a91
+    arch: mhfa_disp
+    backbone: microsoft/wavlm-large
+    mil_alpha: 0.0
+  - exp_id: v14-w2-wavlmlarge-mhfa
+    description: WavLM-Large + MHFA-Disp (V14 member)
+    file: v14-w2-wavlmlarge-mhfa.pt
+    sha256: 1d3c088fbc2fef55fb3babe41f13b8b8957b94978f7b76a1ed95a0bf3c298711
+    arch: mhfa_disp
+    backbone: microsoft/wavlm-large
+    mil_alpha: 0.0
+  - exp_id: v16-w5-soup-aasist-v14-w4ep2-a30
+    description: XLS-R-300M + SLS-AASIST weight soup
+    file: v16-w5-soup-aasist-v14-w4ep2-a30.pt
+    sha256: 92df22839a0e8fce2884d39c7ac35adf04f28dc57f4b02fe3c4a7e1da7aa94fb
+    arch: sls_aasist
+    backbone: facebook/wav2vec2-xls-r-300m
+    mil_alpha: 0.15

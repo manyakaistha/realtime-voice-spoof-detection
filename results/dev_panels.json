@@ -1,0 +1,12 @@
+{
+  "calibration_panel": {
+    "description": "Speaker-disjoint development calibration panel, 9,008 utterances, 585 speakers",
+    "v14_min_dcf": 0.11867,
+    "v16_min_dcf": 0.11554
+  },
+  "per_panel_caveats": {
+    "eval_18k": "ASVspoof 5 eval A17-A32 capped subset (18,000 of 680,774 utterances, V8 export); inspected since V8 and used in V14 postmortem analysis, so held-out-informed, not a fresh test.",
+    "f1": "ASVspoof 5 F1_v15_confirm slice (24,000 utt); frozen for V15, first scored by V14/V16 in V16 Phase 4.",
+    "itw": "External In-the-Wild frozen manifest (8,000 utt, 54 speakers); first scored in V16 Phase 4."
+  }
+}

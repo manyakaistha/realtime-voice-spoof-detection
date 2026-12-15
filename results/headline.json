@@ -1,0 +1,153 @@
+{
+  "description": "Sealed confirmation of the V16 candidate against the V14 champion. Candidate minus baseline; lower is better.",
+  "decision": "CONFIRM_PASS_ITW_FAIL_18K_F1",
+  "cost_parameters": {
+    "pi_spoof": 0.05,
+    "c_miss": 1.0,
+    "c_fa": 10.0,
+    "normaliser": 0.5
+  },
+  "frozen_threshold_llr": 0.6418538861723947,
+  "frozen_threshold_expression": "ln((1 - 0.05) * 1 / (0.05 * 10)) = ln(1.9)",
+  "subgroup_relative_margin": 1.1,
+  "panels": {
+    "eval_18k": {
+      "label": "eval_18k",
+      "n_utterances": 18000,
+      "n_speakers": 737,
+      "n_bona_fide": 6000,
+      "n_spoof": 12000,
+      "systems": {
+        "V14": {
+          "min_dcf": 0.05255,
+          "eer_percent": 2.042,
+          "act_dcf": 0.08908,
+          "cllr": 0.14176,
+          "cllr_min": 0.08162,
+          "spoof_acceptance_at_frozen_threshold_percent": 8.43
+        },
+        "V16": {
+          "min_dcf": 0.05477,
+          "eer_percent": 2.15,
+          "act_dcf": 0.1239,
+          "cllr": 0.19877,
+          "cllr_min": 0.08266,
+          "spoof_acceptance_at_frozen_threshold_percent": 12.2
+        }
+      },
+      "bootstrap": {
+        "n_boot": 1000,
+        "n_valid_boot": 1000,
+        "seed": 1337,
+        "delta_point": 0.00222,
+        "delta_ci95_low": -0.00066,
+        "delta_ci95_high": 0.00467,
+        "p_cand_better": 0.058
+      },
+      "verdict": "FAIL",
+      "primary_pass": false,
+      "eer_no_regression_pass": false,
+      "relative_change_min_dcf_percent": 4.22,
+      "subgroup_point_failures_1p10x": [
+        "codec:uncompressed",
+        "codec:C01",
+        "codec:C02",
+        "codec:C05"
+      ]
+    },
+    "f1": {
+      "label": "F1",
+      "n_utterances": 24000,
+      "n_speakers": 737,
+      "n_bona_fide": 8000,
+      "n_spoof": 16000,
+      "systems": {
+        "V14": {
+          "min_dcf": 0.04805,
+          "eer_percent": 1.725,
+          "act_dcf": 0.08436,
+          "cllr": 0.13552,
+          "cllr_min": 0.07484,
+          "spoof_acceptance_at_frozen_threshold_percent": 7.82
+        },
+        "V16": {
+          "min_dcf": 0.04849,
+          "eer_percent": 1.8,
+          "act_dcf": 0.12315,
+          "cllr": 0.19444,
+          "cllr_min": 0.07699,
+          "spoof_acceptance_at_frozen_threshold_percent": 11.89
+        }
+      },
+      "bootstrap": {
+        "n_boot": 1000,
+        "n_valid_boot": 1000,
+        "seed": 1337,
+        "delta_point": 0.00044,
+        "delta_ci95_low": -0.00122,
+        "delta_ci95_high": 0.00277,
+        "p_cand_better": 0.205
+      },
+      "verdict": "FAIL",
+      "primary_pass": false,
+      "eer_no_regression_pass": false,
+      "relative_change_min_dcf_percent": 0.91,
+      "subgroup_point_failures_1p10x": [
+        "family:TTS",
+        "family:VC",
+        "codec:C01"
+      ]
+    },
+    "itw": {
+      "label": "In-the-Wild",
+      "n_utterances": 8000,
+      "n_speakers": 54,
+      "n_bona_fide": 4000,
+      "n_spoof": 4000,
+      "systems": {
+        "V14": {
+          "min_dcf": 0.27318,
+          "eer_percent": 9.625,
+          "act_dcf": 0.44265,
+          "cllr": 0.57956,
+          "cllr_min": 0.33836,
+          "spoof_acceptance_at_frozen_threshold_percent": 39.33
+        },
+        "V16": {
+          "min_dcf": 0.25903,
+          "eer_percent": 9.15,
+          "act_dcf": 0.54637,
+          "cllr": 0.64826,
+          "cllr_min": 0.32521,
+          "spoof_acceptance_at_frozen_threshold_percent": 51.55
+        }
+      },
+      "bootstrap": {
+        "n_boot": 1000,
+        "n_valid_boot": 1000,
+        "seed": 1337,
+        "delta_point": -0.01415,
+        "delta_ci95_low": -0.02681,
+        "delta_ci95_high": -0.00365,
+        "p_cand_better": 0.997
+      },
+      "verdict": "PASS",
+      "primary_pass": true,
+      "eer_no_regression_pass": true,
+      "relative_change_min_dcf_percent": -5.18
+    }
+  },
+  "v14_baseline_provenance": {
+    "eval_18k": "archived Stage 5 score file of the separate-backbone deployment, replayed exactly",
+    "f1": "reference run with the shared_xlsr_trio_fp16 deployment variant",
+    "itw": "reference run with the shared_xlsr_trio_fp16 deployment variant"
+  },
+  "integrity": {
+    "f2_reserve_untouched_flag": true,
+    "f2_manifest_sha256_preregistered": "55b5414720d3854d1be893caa0373d4dcd8f66a243e47e7f0a19094209739f32",
+    "all_downloads_sha_verified": true,
+    "all_io_errors_zero": true,
+    "all_nonfinite_zero": true,
+    "stage5_replay_pass": true
+  }
+}
