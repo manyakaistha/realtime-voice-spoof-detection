@@ -1,11 +1,11 @@
 # V16 Experiment Progress Capsule
 
-Updated: 2026-12-14T16:43:00+00:00
+Updated: 2026-12-15T07:45:00+00:00
 
 ## Mission & Anchor
 - **Frozen V14 Baseline (cal panel, n=9,008 / 585 spk):** `minDCF 0.11867`, `EER 4.196%`, `actDCF 0.15484`, `Cllr 0.22112` (18k held-out: `minDCF 0.05255`, `EER 2.042%`).
-- **Live Quotas:** `<ACCOUNT_SLUG>` `6.67 h` remaining, `<KAGGLE_ACCOUNT_ALT>` `7.56 h` remaining (`14.23 h` total).
-- **Sealed Panels (UNTOUCHED until Phase 4):** `eval_18k`, `F1_v15_confirm` (`24k`), `F2_reserve`, `external_itw_frozen_manifest` (`8k`), held-out dev `dac` & `mimi`.
+- **Live Quotas (post-Phase 4b):** `<ACCOUNT_SLUG>` `5.02 h` remaining (`39.98 / 45.0 h`), `<KAGGLE_ACCOUNT_ALT>` `6.67 h` remaining (`38.33 / 45.0 h`), **`11.69 h` total** remaining.
+- **Sealed Panel Status:** `eval_18k`, `F1_v15_confirm` (`24k`), and `external_itw_frozen_manifest` (`8k`) scored **one-shot** against locked `experiments/v16/candidate_lock.json`; **`F2_reserve` remains 100% UNTOUCHED** (`sha256: 55b5414720d3854d1be893caa0373d4dcd8f66a243e47e7f0a19094209739f32`).
 
 ## Completed Phases
 - **Data & Preflight:** Built & verified `v16-train-bank-c11v2` (16k), `v16-train-bank-neural-codecs` (8k), `v16-ext-mlaad-en-vc` (17,755), and `v16-ext-dfadd-train` (23,200, 1.3 GB). Eliminated FUSE stat bottlenecks (`90b4fbf`, `22.7s` startup).
@@ -46,5 +46,15 @@ Updated: 2026-12-14T16:43:00+00:00
   - Single-T4 FP16 replay over `shared_wavlm_trio_fp16` + live 16 kHz quality extraction + `softmin_moe` (`5 runs × 50 4s clips`, `warmup=10`): `passes_release_gate=True`, `p95_ms=172.39 ms` (median `171.23 ms`, limit `<= 250.0`), `peak_allocated_gb_dec=1.4488 GB` (`1.349 GiB`, limit `<= 2.0`), `FP32 max_abs_diff = {wavlm_0: 0.0, wavlm_1: 0.0}` (`base_sha=f53c728eb0e2717a213e8c301d4f7e8c9683a060aa12bd057c0c9915e81ae7f5`), `fused_fp16_max_abs_diff=0.00793 < 0.10`, `0` errors.
   - Immutable `experiments/v16/candidate_lock.json` written & validated (`sha256: 923f7cdfb513de58a5f7e3fc1984941731a61aa11fceda1f6ba000b1c3ea8f6b`).
 
-## Next
-- Phase 4b: Upload `<KAGGLE_ACCOUNT_ALT>/v16-locked-candidate` v2 (with `candidate_lock.json`) and run locked one-shot 2×T4 DDP confirmation across `eval_18k`, `F1_v15_confirm` (`24k`), and `external_itw` (`8k`) + matched V14 baselines for `f1` and `external_itw` (`F2_reserve` strictly untouched).
+- **Phase 4b Locked One-Shot Confirmation (`v16-phase4-confirm-summary`, Mac mini CPU W&B `4y4u56gd`):**
+  - **Kaggle Runs (2×T4 DDP, all SHA-verified, `0` IO errors, `0` nonfinite scores):**
+    - `<ACCOUNT_SLUG>/v16-phase4-confirm-eval18k-r2` (`60.93m`, W&B `95cdwzd7`), `<ACCOUNT_SLUG>/v16-phase4-confirm-f1` (`37.97m`, W&B `yt7d20z4`), `<KAGGLE_ACCOUNT_ALT>/v16-phase4-confirm-itw` (`9.35m`, W&B `oyv39lzv`), `<KAGGLE_ACCOUNT_ALT>/v16-phase4-v14ref-f1-r2` (`35.55m`, W&B `mn620ewl`), `<KAGGLE_ACCOUNT_ALT>/v16-phase4-v14ref-itw` (`8.60m`, W&B `yrsxfgpi`).
+    - `eval_18k` Stage-5 replay check (`stage5_replay.pass`): **`True`** (exact match on all metrics, `n=18,000`, `calibrator_sha256`).
+  - **Paired Speaker-Bootstrap Verdicts (`src.v15.compare_confirm`, `n_boot=1,000`, `seed=1337`, `1,000/1,000` valid draws):**
+    - **`eval_18k` (`18,000` utts, `737` spk) — `FAIL`:** V16 `minDCF 0.05477` vs V14 `0.05255` (`+0.00222`, 95% CI `[-0.00066, +0.00467]`, `p=0.058`), `EER 2.150%` vs `2.042%`, `actDCF 0.12390` vs `0.08908`, `Cllr 0.19877` vs `0.14176`, `FPR@1%FNR 4.667%` vs `4.567%`. Subgroups: improved hard codecs (`C04 0.14419->0.11999`, `0.8322x`; `C07 0.10961->0.08446`, `0.7706x`; `C03 0.8870x`; `C08 0.9457x`; `C09 0.9334x`) and `TTS` (`0.9441x`), but breached `1.10x` on clean/simple codecs (`uncompressed 1.1560x`, `C01 1.2087x`, `C02 1.2128x`, `C05 1.2297x`) and `A24` (`1.2152x`), while `CLONE/A28` stayed slightly worse (`0.21487->0.22157`, `1.0312x`).
+    - **`F1_v15_confirm` (`24,000` utts, `737` spk) — `FAIL`:** V16 `minDCF 0.04849` vs V14 `0.04805` (`+0.00044`, 95% CI `[-0.00122, +0.00277]`, `p=0.205`), `EER 1.800%` vs `1.725%`, `actDCF 0.12315` vs `0.08436`, `Cllr 0.19444` vs `0.13552`, `FPR@1%FNR 3.425%` vs `3.363%`, `first_win minDCF 0.05774` vs `0.05744`. Subgroups: held/improved `C04 (0.9912x)`, `C05 (0.8000x)`, `C06 (0.8889x)`, `C07 (0.9916x)`, `C08 (0.9849x)`, `ADVERSARIAL` (`A32 0.7767x`, `A20 0.7782x`, `A18 0.8089x`), but breached `1.10x` on `family:TTS` (`1.1740x`), `family:VC` (`1.1356x`), and `codec:C01` (`1.1302x`).
+    - **`external_itw` (`8,000` utts, `54` spk) — `PASS`:** V16 `minDCF 0.25903` vs V14 `0.27318` (**`-0.01415`**, 95% CI **`[-0.02681, -0.00365]`**, `p=0.997`), `EER 9.150%` vs `9.625%`, `FPR@1%FNR 31.275%` vs `35.275%`, `Cllr_min 0.32521` vs `0.33836`, `first_win minDCF 0.27415` vs `0.28583` (`EER 9.475%` vs `10.050%`); `actDCF 0.54638` vs `0.44265` and `Cllr 0.64826` vs `0.57956` reflected a more conservative LLR shift (`spoof_acc 0.5155` vs `0.3933` at threshold `0.64185`).
+
+## Key Scientific Takeaways & Status
+- **Cross-Domain Gain vs ASVspoof 5 In-Domain Tradeoff:** Locked V16 (`SharedWavLMDualHead` + `w5-soup-aasist` + `softmin_moe`) **generalized significantly better out-of-domain on External In-the-Wild (`-0.01415` minDCF, `p=0.997`)** and strengthened hard telephony/neural codecs (`C04 -16.8%`, `C07 -22.9%` on `eval_18k`), **but did not surpass frozen V14 on ASVspoof 5 `eval_18k` or `F1`** because (1) replacing `v14-w3-xlsr-nes2net-hard` (`0.04978` on `F1`) with a second WavLM-Large head (`0.07340` on `F1`, `0.08077` on `18k`) traded away clean/TTS/VC discrimination on `uncompressed/C01/C02/C05`, and (2) `softmin_moe` shifted LLR calibration (`actDCF 0.089->0.124` on `18k`, `0.084->0.123` on `F1`, `0.443->0.546` on `ITW`).
+- **Frozen V14 remains the active ASVspoof 5 champion; V16 sealed Phase 4b is complete (`F2_reserve` strictly untouched; no post-confirm retuning).**

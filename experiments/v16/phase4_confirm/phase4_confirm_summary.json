@@ -1,0 +1,1556 @@
+{
+  "schema_version": "v16-phase4-confirm-summary/1",
+  "created_utc": "2026-12-15T07:44:12.686050+00:00",
+  "git_sha": "ee6a7a5",
+  "candidate_lock": {
+    "path": "experiments/v16/candidate_lock.json",
+    "sha256": "923f7cdfb513de58a5f7e3fc1984941731a61aa11fceda1f6ba000b1c3ea8f6b",
+    "exp_id": "v16-w5-cal-moe",
+    "hypothesis": "trio_w3pcl_v14w_ep2a30::softmin_moe",
+    "deploy_variant": "shared_wavlm_trio_fp16",
+    "calibrator_sha256": "2aac0f837162b58cb54a8344e80331518b9c7275fffcf80b3b469a2a86515c35",
+    "calibrator_method": "v16_softmin_moe:lam=0.001:moe=0.012:beta=1.5",
+    "frozen_threshold": 0.6418538861723947
+  },
+  "deploy_bench_t4_fp16": {
+    "kernel": "<ACCOUNT_SLUG>/v16-phase4-deploy-bench",
+    "wall_minutes": 3.907757125383333,
+    "p95_ms": 172.39308779998623,
+    "median_run_p95_ms": 171.233438849967,
+    "mean_ms": 162.43702643199845,
+    "flac_decode_p95_ms": 101.54349109999,
+    "peak_allocated_gb_dec": 1.44881152,
+    "peak_reserved_gb_dec": 1.516240896,
+    "fused_fp16_max_abs_diff": 0.007925204612558412,
+    "fp32_shared_max_abs_diff": {
+      "wavlm_0": 0.0,
+      "wavlm_1": 0.0
+    },
+    "passes_release_gate": true,
+    "error_count": 0
+  },
+  "integrity_checks": {
+    "all_downloads_sha_verified": true,
+    "all_io_errors_zero": true,
+    "all_nonfinite_zero": true,
+    "stage5_replay_pass": true,
+    "f2_reserve_untouched": true,
+    "f2_manifest_sha256": "55b5414720d3854d1be893caa0373d4dcd8f66a243e47e7f0a19094209739f32"
+  },
+  "overall_verdicts": {
+    "eval_18k": "FAIL",
+    "f1": "FAIL",
+    "external_itw": "PASS",
+    "all_asvspoof5_confirm_pass": false,
+    "all_three_panels_pass": false
+  },
+  "panels": {
+    "eval_18k": {
+      "panel": "eval_18k",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "primary: paired minDCF upper 95% bound is not below zero",
+        "pooled EER(V15) > EER(V14)",
+        "subgroup point limit 1.10x breached: ['codec:uncompressed', 'codec:C01', 'codec:C02', 'codec:C05']"
+      ],
+      "n_utterances": 18000,
+      "n_bona_fide": 6000,
+      "n_spoof": 12000,
+      "n_speakers": 737,
+      "baseline": {
+        "eer": 0.02041666666666664,
+        "min_dcf": 0.05254999999999996,
+        "min_dcf_threshold": -1.4728368196004142,
+        "act_dcf_frozen_threshold": 0.08908333333333333,
+        "frozen_threshold": 0.6418538861723947,
+        "act_dcf_bayes_llr": 0.08908333333333333,
+        "cllr": 0.14176309806534226,
+        "cllr_min": 0.08162153761909063,
+        "fpr_at_1fnr": 0.04566666666666667,
+        "classwise_costs": {
+          "threshold": 0.6418538861723947,
+          "bona_rejection_rate": 0.0025,
+          "spoof_acceptance_rate": 0.08433333333333333,
+          "bona_cost": 0.00475,
+          "spoof_cost": 0.08433333333333333
+        },
+        "first_window": {
+          "status": "unavailable",
+          "note": "parquet has no first_window_llr (archived Stage 5 scores)"
+        }
+      },
+      "candidate": {
+        "eer": 0.0215,
+        "min_dcf": 0.05476666666666666,
+        "min_dcf_threshold": -1.358794695747772,
+        "act_dcf_frozen_threshold": 0.1239,
+        "frozen_threshold": 0.6418538861723947,
+        "act_dcf_bayes_llr": 0.1239,
+        "cllr": 0.19877421898319098,
+        "cllr_min": 0.08265598516053992,
+        "fpr_at_1fnr": 0.04666666666666667,
+        "classwise_costs": {
+          "threshold": 0.6418538861723947,
+          "bona_rejection_rate": 0.001,
+          "spoof_acceptance_rate": 0.122,
+          "bona_cost": 0.0019,
+          "spoof_cost": 0.122
+        },
+        "first_window": {
+          "status": "ok",
+          "min_dcf": 0.06653333333333332,
+          "eer": 0.02516666666666667,
+          "accuracy_at_frozen_threshold": 0.9003333333333333,
+          "act_dcf_frozen_threshold": 0.1509
+        }
+      },
+      "primary_bootstrap": {
+        "point_base": 0.05254999999999996,
+        "point_cand": 0.05476666666666666,
+        "point_delta_cand_minus_base": 0.0022166666666667,
+        "delta_ci95_low": -0.0006563760984437128,
+        "delta_ci95_high": 0.004674176905974189,
+        "p_cand_better": 0.058,
+        "n_boot": 1000,
+        "n_valid_boot": 1000,
+        "n_discarded": 0,
+        "n_utterances": 18000,
+        "n_speakers": 737,
+        "primary_pass": false
+      },
+      "eer_no_regression": {
+        "base": 0.02041666666666664,
+        "cand": 0.0215,
+        "pass": false
+      },
+      "v16_individual_members": {
+        "v16-w3-wavlmlarge-pcl2w3-ft": {
+          "eer": 0.03233333333333333,
+          "min_dcf": 0.08076666666666667
+        },
+        "v14-w2-wavlmlarge-mhfa": {
+          "eer": 0.0259166666666667,
+          "min_dcf": 0.06611666666666663
+        },
+        "v16-w5-soup-aasist-v14-w4ep2-a30": {
+          "eer": 0.02666666666666667,
+          "min_dcf": 0.07490000000000002
+        }
+      },
+      "v14_individual_members": null,
+      "v16_per_codec": {
+        "uncompressed": {
+          "eer": 0.005047106325706596,
+          "min_dcf": 0.009971726194538663,
+          "act_dcf_llr": 0.09724091520861373,
+          "n_real": 1479,
+          "n_spoof": 2972
+        },
+        "C01": {
+          "eer": 0.01664684898929847,
+          "min_dcf": 0.032893583412170066,
+          "act_dcf_llr": 0.12009512485136742,
+          "n_real": 411,
+          "n_spoof": 841
+        },
+        "C02": {
+          "eer": 0.010088272383354302,
+          "min_dcf": 0.015293751835409097,
+          "act_dcf_llr": 0.1223203026481715,
+          "n_real": 365,
+          "n_spoof": 793
+        },
+        "C03": {
+          "eer": 0.021505376344086023,
+          "min_dcf": 0.04551222128572523,
+          "act_dcf_llr": 0.1508313539192399,
+          "n_real": 465,
+          "n_spoof": 842
+        },
+        "C04": {
+          "eer": 0.05107832009080593,
+          "min_dcf": 0.11998849791903146,
+          "act_dcf_llr": 0.18319091940976162,
+          "n_real": 375,
+          "n_spoof": 881
+        },
+        "C05": {
+          "eer": 0.004801920768307322,
+          "min_dcf": 0.012853010056481578,
+          "act_dcf_llr": 0.09123649459783914,
+          "n_real": 427,
+          "n_spoof": 833
+        },
+        "C06": {
+          "eer": 0.012594458438287154,
+          "min_dcf": 0.026613997890041645,
+          "act_dcf_llr": 0.11186903137789904,
+          "n_real": 397,
+          "n_spoof": 733
+        },
+        "C07": {
+          "eer": 0.03986332574031892,
+          "min_dcf": 0.08446116255853336,
+          "act_dcf_llr": 0.12314086052937835,
+          "n_real": 413,
+          "n_spoof": 878
+        },
+        "C08": {
+          "eer": 0.03110047846889952,
+          "min_dcf": 0.057003710575139165,
+          "act_dcf_llr": 0.13903061224489796,
+          "n_real": 418,
+          "n_spoof": 784
+        },
+        "C09": {
+          "eer": 0.029885057471264367,
+          "min_dcf": 0.06072249589490974,
+          "act_dcf_llr": 0.14160401002506265,
+          "n_real": 435,
+          "n_spoof": 798
+        },
+        "C10": {
+          "eer": 0.03422982885085579,
+          "min_dcf": 0.07609020053491285,
+          "act_dcf_llr": 0.14425427872860636,
+          "n_real": 426,
+          "n_spoof": 818
+        },
+        "C11": {
+          "eer": 0.01571946795646917,
+          "min_dcf": 0.022974607013301118,
+          "act_dcf_llr": 0.13059250302297462,
+          "n_real": 389,
+          "n_spoof": 827
+        }
+      },
+      "v14_per_codec": null,
+      "v16_timing_sec": {
+        "per_member": {
+          "v16-w3-wavlmlarge-pcl2w3-ft": 1090.962185756,
+          "v14-w2-wavlmlarge-mhfa": 1090.9621916810001,
+          "v16-w5-soup-aasist-v14-w4ep2-a30": 507.1378124509997
+        },
+        "wall": 3627.7375216160003
+      },
+      "v16_wall_minutes": 60.928778835033334,
+      "v14_wall_minutes": null,
+      "v16_confirm_report": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-phase4-confirm-eval18k-r2/production/confirm_eval_report.json",
+      "v14_confirm_report": "experiments/v14-stage5-frozen-eval/production/stage5_eval_report.json",
+      "subgroups": {
+        "all_point_pass": false,
+        "all_sim_ub_below_zero": false,
+        "n_joint_valid": 1000,
+        "n_discarded": 0,
+        "n_boot": 1000,
+        "q95_sup_offset": 0.015661576168737822,
+        "rel_margin": 1.1,
+        "groups": {
+          "family:ADVERSARIAL": {
+            "base_min_dcf": 0.043871428571428533,
+            "cand_min_dcf": 0.04419523809523809,
+            "rel_ratio": 1.0073808748507551,
+            "point_pass": true,
+            "D_obs": -0.004063333333333301,
+            "n_real": 6000,
+            "n_spoof": 5250,
+            "n_speakers": 737,
+            "sim_ub95": 0.011598242835404522
+          },
+          "family:CLONE": {
+            "base_min_dcf": 0.14414999999999997,
+            "cand_min_dcf": 0.15080000000000005,
+            "rel_ratio": 1.0461325008671527,
+            "point_pass": true,
+            "D_obs": -0.007764999999999939,
+            "n_real": 6000,
+            "n_spoof": 1500,
+            "n_speakers": 737,
+            "sim_ub95": 0.007896576168737884
+          },
+          "family:TTS": {
+            "base_min_dcf": 0.014600000000000005,
+            "cand_min_dcf": 0.013783333333333378,
+            "rel_ratio": 0.944063926940642,
+            "point_pass": true,
+            "D_obs": -0.00227666666666663,
+            "n_real": 6000,
+            "n_spoof": 3000,
+            "n_speakers": 737,
+            "sim_ub95": 0.013384909502071192
+          },
+          "family:VC": {
+            "base_min_dcf": 0.017372222222222206,
+            "cand_min_dcf": 0.01820555555555554,
+            "rel_ratio": 1.0479692996482253,
+            "point_pass": true,
+            "D_obs": -0.0009038888888888881,
+            "n_real": 6000,
+            "n_spoof": 2250,
+            "n_speakers": 737,
+            "sim_ub95": 0.014757687279848934
+          },
+          "codec:uncompressed": {
+            "base_min_dcf": 0.008625831174350326,
+            "cand_min_dcf": 0.009971726194538663,
+            "rel_ratio": 1.1560307630632136,
+            "point_pass": false,
+            "D_obs": 0.0004833119027533028,
+            "n_real": 1479,
+            "n_spoof": 2972,
+            "n_speakers": 709,
+            "sim_ub95": 0.016144888071491125
+          },
+          "codec:C01": {
+            "base_min_dcf": 0.027215023245990892,
+            "cand_min_dcf": 0.032893583412170066,
+            "rel_ratio": 1.2086553487333764,
+            "point_pass": false,
+            "D_obs": 0.0029570578415800824,
+            "n_real": 411,
+            "n_spoof": 841,
+            "n_speakers": 504,
+            "sim_ub95": 0.018618634010317905
+          },
+          "codec:C02": {
+            "base_min_dcf": 0.01261034047919296,
+            "cand_min_dcf": 0.015293751835409097,
+            "rel_ratio": 1.2127945205479393,
+            "point_pass": false,
+            "D_obs": 0.0014223773082968402,
+            "n_real": 365,
+            "n_spoof": 793,
+            "n_speakers": 499,
+            "sim_ub95": 0.01708395347703466
+          },
+          "codec:C03": {
+            "base_min_dcf": 0.0513089673843639,
+            "cand_min_dcf": 0.04551222128572523,
+            "rel_ratio": 0.8870227487679825,
+            "point_pass": true,
+            "D_obs": -0.010927642837075063,
+            "n_real": 465,
+            "n_spoof": 842,
+            "n_speakers": 525,
+            "sim_ub95": 0.004733933331662759
+          },
+          "codec:C04": {
+            "base_min_dcf": 0.14418675747256907,
+            "cand_min_dcf": 0.11998849791903146,
+            "rel_ratio": 0.8321741886862167,
+            "point_pass": true,
+            "D_obs": -0.03861693530079452,
+            "n_real": 375,
+            "n_spoof": 881,
+            "n_speakers": 509,
+            "sim_ub95": -0.022955359132056697
+          },
+          "codec:C05": {
+            "base_min_dcf": 0.010452049672327973,
+            "cand_min_dcf": 0.012853010056481578,
+            "rel_ratio": 1.2297119186593803,
+            "point_pass": false,
+            "D_obs": 0.001355755416920807,
+            "n_real": 427,
+            "n_spoof": 833,
+            "n_speakers": 533,
+            "sim_ub95": 0.01701733158565863
+          },
+          "codec:C06": {
+            "base_min_dcf": 0.024556616643929052,
+            "cand_min_dcf": 0.026613997890041645,
+            "rel_ratio": 1.0837811363000296,
+            "point_pass": true,
+            "D_obs": -0.000398280418280314,
+            "n_real": 397,
+            "n_spoof": 733,
+            "n_speakers": 512,
+            "sim_ub95": 0.015263295750457508
+          },
+          "codec:C07": {
+            "base_min_dcf": 0.10960746137766333,
+            "cand_min_dcf": 0.08446116255853336,
+            "rel_ratio": 0.7705785855902099,
+            "point_pass": true,
+            "D_obs": -0.03610704495689632,
+            "n_real": 413,
+            "n_spoof": 878,
+            "n_speakers": 522,
+            "sim_ub95": -0.020445468788158495
+          },
+          "codec:C08": {
+            "base_min_dcf": 0.060273654916512036,
+            "cand_min_dcf": 0.057003710575139165,
+            "rel_ratio": 0.9457483647556759,
+            "point_pass": true,
+            "D_obs": -0.009297309833024077,
+            "n_real": 418,
+            "n_spoof": 784,
+            "n_speakers": 510,
+            "sim_ub95": 0.006364266335713745
+          },
+          "codec:C09": {
+            "base_min_dcf": 0.06505401434621037,
+            "cand_min_dcf": 0.06072249589490974,
+            "rel_ratio": 0.9334165847437367,
+            "point_pass": true,
+            "D_obs": -0.010836919885921677,
+            "n_real": 435,
+            "n_spoof": 798,
+            "n_speakers": 522,
+            "sim_ub95": 0.004824656282816146
+          },
+          "codec:C10": {
+            "base_min_dcf": 0.07407509441326031,
+            "cand_min_dcf": 0.07609020053491285,
+            "rel_ratio": 1.0272035579247512,
+            "point_pass": true,
+            "D_obs": -0.0053924033196735,
+            "n_real": 426,
+            "n_spoof": 818,
+            "n_speakers": 508,
+            "sim_ub95": 0.010269172849064322
+          },
+          "codec:C11": {
+            "base_min_dcf": 0.021765417170495738,
+            "cand_min_dcf": 0.022974607013301118,
+            "rel_ratio": 1.0555555555555585,
+            "point_pass": true,
+            "D_obs": -0.0009673518742441961,
+            "n_real": 389,
+            "n_spoof": 827,
+            "n_speakers": 483,
+            "sim_ub95": 0.014694224294493626
+          }
+        },
+        "statistical_non_inferiority": "INCONCLUSIVE",
+        "point_failures": [
+          "codec:uncompressed",
+          "codec:C01",
+          "codec:C02",
+          "codec:C05"
+        ]
+      },
+      "per_attack_diagnostics": {
+        "A17": {
+          "family": "TTS",
+          "base_min_dcf": 0.0006333333333333333,
+          "cand_min_dcf": 0.00031666666666666665,
+          "rel_ratio": 0.5,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A18": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.018450000000000008,
+          "cand_min_dcf": 0.014399999999999972,
+          "rel_ratio": 0.7804878048780469,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A19": {
+          "family": "TTS",
+          "base_min_dcf": 0.013950000000000042,
+          "cand_min_dcf": 0.011666666666666634,
+          "rel_ratio": 0.836320191158896,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A20": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.01431666666666663,
+          "cand_min_dcf": 0.009883333333333296,
+          "rel_ratio": 0.6903376018626302,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A21": {
+          "family": "TTS",
+          "base_min_dcf": 0.010216666666666674,
+          "cand_min_dcf": 0.01046666666666671,
+          "rel_ratio": 1.0244698205546527,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A22": {
+          "family": "TTS",
+          "base_min_dcf": 0.023149999999999976,
+          "cand_min_dcf": 0.024550000000000013,
+          "rel_ratio": 1.0604751619870427,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A23": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.03301666666666667,
+          "cand_min_dcf": 0.028766666666666635,
+          "rel_ratio": 0.8712771327612305,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A24": {
+          "family": "VC",
+          "base_min_dcf": 0.02586666666666671,
+          "cand_min_dcf": 0.03143333333333334,
+          "rel_ratio": 1.2152061855670084,
+          "point_within_1_10": false,
+          "n_spoof": 750
+        },
+        "A25": {
+          "family": "VC",
+          "base_min_dcf": 0.005766666666666631,
+          "cand_min_dcf": 0.0038666666666666307,
+          "rel_ratio": 0.6705202312138707,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A26": {
+          "family": "VC",
+          "base_min_dcf": 0.011100000000000044,
+          "cand_min_dcf": 0.007483333333333337,
+          "rel_ratio": 0.6741741741741718,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A27": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.024649999999999964,
+          "cand_min_dcf": 0.017049999999999968,
+          "rel_ratio": 0.6916835699797157,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A28": {
+          "family": "CLONE",
+          "base_min_dcf": 0.21486666666666662,
+          "cand_min_dcf": 0.22156666666666663,
+          "rel_ratio": 1.031182128451753,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A29": {
+          "family": "CLONE",
+          "base_min_dcf": 0.0029833333333333725,
+          "cand_min_dcf": 0.0029833333333333725,
+          "rel_ratio": 1.0,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A30": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.03218333333333334,
+          "cand_min_dcf": 0.028516666666666707,
+          "rel_ratio": 0.8860693940963242,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A31": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.09605000000000002,
+          "cand_min_dcf": 0.09799999999999995,
+          "rel_ratio": 1.0203019260801658,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        },
+        "A32": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.011783333333333297,
+          "cand_min_dcf": 0.00956666666666663,
+          "rel_ratio": 0.8118811881188113,
+          "point_within_1_10": true,
+          "n_spoof": 750
+        }
+      },
+      "top_improved_attacks": [
+        {
+          "family": "TTS",
+          "base_min_dcf": 0.0006333333333333333,
+          "cand_min_dcf": 0.00031666666666666665,
+          "rel_ratio": 0.5,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A17"
+        },
+        {
+          "family": "VC",
+          "base_min_dcf": 0.005766666666666631,
+          "cand_min_dcf": 0.0038666666666666307,
+          "rel_ratio": 0.6705202312138707,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A25"
+        },
+        {
+          "family": "VC",
+          "base_min_dcf": 0.011100000000000044,
+          "cand_min_dcf": 0.007483333333333337,
+          "rel_ratio": 0.6741741741741718,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A26"
+        },
+        {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.01431666666666663,
+          "cand_min_dcf": 0.009883333333333296,
+          "rel_ratio": 0.6903376018626302,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A20"
+        },
+        {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.024649999999999964,
+          "cand_min_dcf": 0.017049999999999968,
+          "rel_ratio": 0.6916835699797157,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A27"
+        }
+      ],
+      "top_regressed_attacks": [
+        {
+          "family": "VC",
+          "base_min_dcf": 0.02586666666666671,
+          "cand_min_dcf": 0.03143333333333334,
+          "rel_ratio": 1.2152061855670084,
+          "point_within_1_10": false,
+          "n_spoof": 750,
+          "attack_id": "A24"
+        },
+        {
+          "family": "TTS",
+          "base_min_dcf": 0.023149999999999976,
+          "cand_min_dcf": 0.024550000000000013,
+          "rel_ratio": 1.0604751619870427,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A22"
+        },
+        {
+          "family": "CLONE",
+          "base_min_dcf": 0.21486666666666662,
+          "cand_min_dcf": 0.22156666666666663,
+          "rel_ratio": 1.031182128451753,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A28"
+        },
+        {
+          "family": "TTS",
+          "base_min_dcf": 0.010216666666666674,
+          "cand_min_dcf": 0.01046666666666671,
+          "rel_ratio": 1.0244698205546527,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A21"
+        },
+        {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.09605000000000002,
+          "cand_min_dcf": 0.09799999999999995,
+          "rel_ratio": 1.0203019260801658,
+          "point_within_1_10": true,
+          "n_spoof": 750,
+          "attack_id": "A31"
+        }
+      ],
+      "stage5_replay": {
+        "report": "experiments/v14-stage5-frozen-eval/production/stage5_eval_report.json",
+        "report_sha256": "31f70c9ada89f2e7916acd111f22d0483803197353cd4306831ea22fcd8879ca",
+        "pass": true,
+        "checks": {
+          "eer": {
+            "archived": 0.02041666666666664,
+            "recomputed": 0.02041666666666664,
+            "match": true
+          },
+          "min_dcf": {
+            "archived": 0.05254999999999996,
+            "recomputed": 0.05254999999999996,
+            "match": true
+          },
+          "act_dcf_llr": {
+            "archived": 0.08908333333333333,
+            "recomputed": 0.08908333333333333,
+            "match": true
+          },
+          "cllr": {
+            "archived": 0.14176309806534226,
+            "recomputed": 0.14176309806534226,
+            "match": true
+          },
+          "n_utterances": {
+            "archived": 18000,
+            "recomputed": 18000,
+            "match": true
+          },
+          "calibrator_sha256": {
+            "archived": "3b185d81e8d80f531bfc5e6deaa24a00c1d47ce319f372de309bd975bc09ba2d",
+            "expected": "3b185d81e8d80f531bfc5e6deaa24a00c1d47ce319f372de309bd975bc09ba2d",
+            "match": true
+          }
+        },
+        "baseline_threshold": 0.6418538861723947
+      }
+    },
+    "f1": {
+      "panel": "f1",
+      "verdict": "FAIL",
+      "fail_reasons": [
+        "primary: paired minDCF upper 95% bound is not below zero",
+        "pooled EER(V15) > EER(V14)",
+        "subgroup point limit 1.10x breached: ['family:TTS', 'family:VC', 'codec:C01']"
+      ],
+      "n_utterances": 24000,
+      "n_bona_fide": 8000,
+      "n_spoof": 16000,
+      "n_speakers": 737,
+      "baseline": {
+        "eer": 0.017249999999999988,
+        "min_dcf": 0.04804999999999999,
+        "min_dcf_threshold": -1.5529939224593692,
+        "act_dcf_frozen_threshold": 0.08436249999999999,
+        "frozen_threshold": 0.6418538861723947,
+        "act_dcf_bayes_llr": 0.08436249999999999,
+        "cllr": 0.13552384040541327,
+        "cllr_min": 0.07483900627870108,
+        "fpr_at_1fnr": 0.033625,
+        "classwise_costs": {
+          "threshold": 0.6418538861723947,
+          "bona_rejection_rate": 0.00325,
+          "spoof_acceptance_rate": 0.0781875,
+          "bona_cost": 0.006174999999999999,
+          "spoof_cost": 0.0781875
+        },
+        "first_window": {
+          "status": "ok",
+          "min_dcf": 0.05743749999999998,
+          "eer": 0.022,
+          "accuracy_at_frozen_threshold": 0.930625,
+          "act_dcf_frozen_threshold": 0.1093125
+        }
+      },
+      "candidate": {
+        "eer": 0.018000000000000016,
+        "min_dcf": 0.048487499999999975,
+        "min_dcf_threshold": -1.4615102084409257,
+        "act_dcf_frozen_threshold": 0.12315,
+        "frozen_threshold": 0.6418538861723947,
+        "act_dcf_bayes_llr": 0.12315,
+        "cllr": 0.19444439316165052,
+        "cllr_min": 0.07699329195406696,
+        "fpr_at_1fnr": 0.03425,
+        "classwise_costs": {
+          "threshold": 0.6418538861723947,
+          "bona_rejection_rate": 0.00225,
+          "spoof_acceptance_rate": 0.118875,
+          "bona_cost": 0.004274999999999999,
+          "spoof_cost": 0.118875
+        },
+        "first_window": {
+          "status": "ok",
+          "min_dcf": 0.05773750000000005,
+          "eer": 0.022125,
+          "accuracy_at_frozen_threshold": 0.901625,
+          "act_dcf_frozen_threshold": 0.1507125
+        }
+      },
+      "primary_bootstrap": {
+        "point_base": 0.04804999999999999,
+        "point_cand": 0.048487499999999975,
+        "point_delta_cand_minus_base": 0.0004374999999999865,
+        "delta_ci95_low": -0.001220543942462179,
+        "delta_ci95_high": 0.002768164962761418,
+        "p_cand_better": 0.205,
+        "n_boot": 1000,
+        "n_valid_boot": 1000,
+        "n_discarded": 0,
+        "n_utterances": 24000,
+        "n_speakers": 737,
+        "primary_pass": false
+      },
+      "eer_no_regression": {
+        "base": 0.017249999999999988,
+        "cand": 0.018000000000000016,
+        "pass": false
+      },
+      "v16_individual_members": {
+        "v16-w3-wavlmlarge-pcl2w3-ft": {
+          "eer": 0.028625,
+          "min_dcf": 0.07340000000000002
+        },
+        "v14-w2-wavlmlarge-mhfa": {
+          "eer": 0.0235,
+          "min_dcf": 0.06194999999999999
+        },
+        "v16-w5-soup-aasist-v14-w4ep2-a30": {
+          "eer": 0.022625,
+          "min_dcf": 0.0637125
+        }
+      },
+      "v14_individual_members": {
+        "v14-w2-wavlmlarge-mhfa": {
+          "eer": 0.0235,
+          "min_dcf": 0.06194999999999999
+        },
+        "v14-w2-xlsr-aasist": {
+          "eer": 0.02256250000000004,
+          "min_dcf": 0.06456250000000004
+        },
+        "v14-w3-xlsr-nes2net-hard": {
+          "eer": 0.019125,
+          "min_dcf": 0.049774999999999986
+        }
+      },
+      "v16_per_codec": {
+        "uncompressed": {
+          "eer": 0.0071107241329270154,
+          "min_dcf": 0.017489170687968736,
+          "act_dcf_llr": 0.10419387607023654,
+          "n_real": 3558,
+          "n_spoof": 6891
+        },
+        "C01": {
+          "eer": 0.01674641148325359,
+          "min_dcf": 0.02926455566905009,
+          "act_dcf_llr": 0.12696629213483146,
+          "n_real": 418,
+          "n_spoof": 890
+        },
+        "C02": {
+          "eer": 0.009456264775413711,
+          "min_dcf": 0.020244712797904282,
+          "act_dcf_llr": 0.10022522522522523,
+          "n_real": 423,
+          "n_spoof": 888
+        },
+        "C03": {
+          "eer": 0.021929824561403466,
+          "min_dcf": 0.039435545385202136,
+          "act_dcf_llr": 0.16228070175438597,
+          "n_real": 437,
+          "n_spoof": 912
+        },
+        "C04": {
+          "eer": 0.04460093896713615,
+          "min_dcf": 0.12363110811700015,
+          "act_dcf_llr": 0.1669269976551933,
+          "n_real": 426,
+          "n_spoof": 899
+        },
+        "C05": {
+          "eer": 0.008064516129032251,
+          "min_dcf": 0.009216589861751112,
+          "act_dcf_llr": 0.09907834101382489,
+          "n_real": 448,
+          "n_spoof": 868
+        },
+        "C06": {
+          "eer": 0.012367491166077715,
+          "min_dcf": 0.014134275618374548,
+          "act_dcf_llr": 0.10070671378091872,
+          "n_real": 354,
+          "n_spoof": 566
+        },
+        "C07": {
+          "eer": 0.05504587155963303,
+          "min_dcf": 0.13312877097280762,
+          "act_dcf_llr": 0.16916480700884373,
+          "n_real": 436,
+          "n_spoof": 888
+        },
+        "C08": {
+          "eer": 0.03378378378378377,
+          "min_dcf": 0.07362561425061427,
+          "act_dcf_llr": 0.1853450040950041,
+          "n_real": 352,
+          "n_spoof": 888
+        },
+        "C09": {
+          "eer": 0.022408963585434174,
+          "min_dcf": 0.055182072829131665,
+          "act_dcf_llr": 0.1463935574229692,
+          "n_real": 357,
+          "n_spoof": 560
+        },
+        "C10": {
+          "eer": 0.041189931350114416,
+          "min_dcf": 0.08768608892832495,
+          "act_dcf_llr": 0.14701764763876565,
+          "n_real": 437,
+          "n_spoof": 882
+        },
+        "C11": {
+          "eer": 0.00847457627118644,
+          "min_dcf": 0.01382488479262678,
+          "act_dcf_llr": 0.09907834101382489,
+          "n_real": 354,
+          "n_spoof": 868
+        }
+      },
+      "v14_per_codec": {
+        "uncompressed": {
+          "eer": 0.0070264193367060145,
+          "min_dcf": 0.016815784598676116,
+          "act_dcf_llr": 0.0614366124595392,
+          "n_real": 3558,
+          "n_spoof": 6891
+        },
+        "C01": {
+          "eer": 0.017977528089887618,
+          "min_dcf": 0.025893769152196128,
+          "act_dcf_llr": 0.09106230847803881,
+          "n_real": 418,
+          "n_spoof": 890
+        },
+        "C02": {
+          "eer": 0.009009009009009028,
+          "min_dcf": 0.022484186313973566,
+          "act_dcf_llr": 0.0731854194620152,
+          "n_real": 423,
+          "n_spoof": 888
+        },
+        "C03": {
+          "eer": 0.02083333333333337,
+          "min_dcf": 0.03830091533180773,
+          "act_dcf_llr": 0.12171052631578948,
+          "n_real": 437,
+          "n_spoof": 912
+        },
+        "C04": {
+          "eer": 0.04560622914349277,
+          "min_dcf": 0.12473274948168801,
+          "act_dcf_llr": 0.14692616208933243,
+          "n_real": 426,
+          "n_spoof": 899
+        },
+        "C05": {
+          "eer": 0.010368663594470084,
+          "min_dcf": 0.011520737327188946,
+          "act_dcf_llr": 0.06451612903225806,
+          "n_real": 448,
+          "n_spoof": 868
+        },
+        "C06": {
+          "eer": 0.010600706713780883,
+          "min_dcf": 0.01590106007067138,
+          "act_dcf_llr": 0.06537102473498234,
+          "n_real": 354,
+          "n_spoof": 566
+        },
+        "C07": {
+          "eer": 0.052752293577981654,
+          "min_dcf": 0.1342548970989338,
+          "act_dcf_llr": 0.13650714935118605,
+          "n_real": 436,
+          "n_spoof": 888
+        },
+        "C08": {
+          "eer": 0.030405405405405372,
+          "min_dcf": 0.07475174037674033,
+          "act_dcf_llr": 0.13692158067158067,
+          "n_real": 352,
+          "n_spoof": 888
+        },
+        "C09": {
+          "eer": 0.019642857142857184,
+          "min_dcf": 0.055182072829131665,
+          "act_dcf_llr": 0.0946078431372549,
+          "n_real": 357,
+          "n_spoof": 560
+        },
+        "C10": {
+          "eer": 0.038901601830663615,
+          "min_dcf": 0.08258897762003353,
+          "act_dcf_llr": 0.11376318643399388,
+          "n_real": 437,
+          "n_spoof": 882
+        },
+        "C11": {
+          "eer": 0.008064516129032251,
+          "min_dcf": 0.012672811059907807,
+          "act_dcf_llr": 0.059907834101382486,
+          "n_real": 354,
+          "n_spoof": 868
+        }
+      },
+      "v16_timing_sec": {
+        "per_member": {
+          "v16-w3-wavlmlarge-pcl2w3-ft": 1461.130151264,
+          "v14-w2-wavlmlarge-mhfa": 1461.13015828,
+          "v16-w5-soup-aasist-v14-w4ep2-a30": 677.6750747410001
+        },
+        "wall": 2251.307695479
+      },
+      "v16_wall_minutes": 37.97106123061667,
+      "v14_wall_minutes": 35.550678164733334,
+      "v16_confirm_report": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-phase4-confirm-f1/production/confirm_eval_report.json",
+      "v14_confirm_report": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-phase4-v14ref-f1-r2/production/confirm_eval_report.json",
+      "subgroups": {
+        "all_point_pass": false,
+        "all_sim_ub_below_zero": false,
+        "n_joint_valid": 1000,
+        "n_discarded": 0,
+        "n_boot": 1000,
+        "q95_sup_offset": 0.014757207778041825,
+        "rel_margin": 1.1,
+        "groups": {
+          "family:ADVERSARIAL": {
+            "base_min_dcf": 0.04240051821833314,
+            "cand_min_dcf": 0.04245760471955247,
+            "rel_ratio": 1.001346363290311,
+            "point_pass": true,
+            "D_obs": -0.0041829653206139905,
+            "n_real": 8000,
+            "n_spoof": 6971,
+            "n_speakers": 737,
+            "sim_ub95": 0.010574242457427835
+          },
+          "family:CLONE": {
+            "base_min_dcf": 0.1228921851942941,
+            "cand_min_dcf": 0.1271503012788982,
+            "rel_ratio": 1.0346492014758462,
+            "point_pass": true,
+            "D_obs": -0.008031102434825299,
+            "n_real": 8000,
+            "n_spoof": 2033,
+            "n_speakers": 737,
+            "sim_ub95": 0.006726105343216526
+          },
+          "family:TTS": {
+            "base_min_dcf": 0.012915110098709218,
+            "cand_min_dcf": 0.015161813464945552,
+            "rel_ratio": 1.1739592886986598,
+            "point_pass": false,
+            "D_obs": 0.0009551923563654117,
+            "n_real": 8000,
+            "n_spoof": 3951,
+            "n_speakers": 737,
+            "sim_ub95": 0.015712400134407237
+          },
+          "family:VC": {
+            "base_min_dcf": 0.0154670155993432,
+            "cand_min_dcf": 0.017563587848932687,
+            "rel_ratio": 1.1355511821995263,
+            "point_pass": false,
+            "D_obs": 0.0005498706896551638,
+            "n_real": 8000,
+            "n_spoof": 3045,
+            "n_speakers": 737,
+            "sim_ub95": 0.015307078467696989
+          },
+          "codec:uncompressed": {
+            "base_min_dcf": 0.016815784598676116,
+            "cand_min_dcf": 0.017489170687968736,
+            "rel_ratio": 1.040044880769086,
+            "point_pass": true,
+            "D_obs": -0.0010081923705749923,
+            "n_real": 3558,
+            "n_spoof": 6891,
+            "n_speakers": 735,
+            "sim_ub95": 0.013749015407466833
+          },
+          "codec:C01": {
+            "base_min_dcf": 0.025893769152196128,
+            "cand_min_dcf": 0.02926455566905009,
+            "rel_ratio": 1.1301775147929005,
+            "point_pass": false,
+            "D_obs": 0.0007814096016343468,
+            "n_real": 418,
+            "n_spoof": 890,
+            "n_speakers": 492,
+            "sim_ub95": 0.015538617379676172
+          },
+          "codec:C02": {
+            "base_min_dcf": 0.022484186313973566,
+            "cand_min_dcf": 0.020244712797904282,
+            "rel_ratio": 0.9003978402955376,
+            "point_pass": true,
+            "D_obs": -0.004487892147466643,
+            "n_real": 423,
+            "n_spoof": 888,
+            "n_speakers": 502,
+            "sim_ub95": 0.010269315630575182
+          },
+          "codec:C03": {
+            "base_min_dcf": 0.03830091533180773,
+            "cand_min_dcf": 0.039435545385202136,
+            "rel_ratio": 1.029624097585264,
+            "point_pass": true,
+            "D_obs": -0.0026954614797863735,
+            "n_real": 437,
+            "n_spoof": 912,
+            "n_speakers": 527,
+            "sim_ub95": 0.012061746298255452
+          },
+          "codec:C04": {
+            "base_min_dcf": 0.12473274948168801,
+            "cand_min_dcf": 0.12363110811700015,
+            "rel_ratio": 0.9911679862003716,
+            "point_pass": true,
+            "D_obs": -0.013574916312856677,
+            "n_real": 426,
+            "n_spoof": 899,
+            "n_speakers": 515,
+            "sim_ub95": 0.0011822914651851476
+          },
+          "codec:C05": {
+            "base_min_dcf": 0.011520737327188946,
+            "cand_min_dcf": 0.009216589861751112,
+            "rel_ratio": 0.7999999999999962,
+            "point_pass": true,
+            "D_obs": -0.0034562211981567295,
+            "n_real": 448,
+            "n_spoof": 868,
+            "n_speakers": 512,
+            "sim_ub95": 0.011300986579885096
+          },
+          "codec:C06": {
+            "base_min_dcf": 0.01590106007067138,
+            "cand_min_dcf": 0.014134275618374548,
+            "rel_ratio": 0.8888888888888881,
+            "point_pass": true,
+            "D_obs": -0.0033568904593639717,
+            "n_real": 354,
+            "n_spoof": 566,
+            "n_speakers": 470,
+            "sim_ub95": 0.011400317318677853
+          },
+          "codec:C07": {
+            "base_min_dcf": 0.1342548970989338,
+            "cand_min_dcf": 0.13312877097280762,
+            "rel_ratio": 0.9916120294271551,
+            "point_pass": true,
+            "D_obs": -0.014551615836019549,
+            "n_real": 436,
+            "n_spoof": 888,
+            "n_speakers": 505,
+            "sim_ub95": 0.00020559194202227592
+          },
+          "codec:C08": {
+            "base_min_dcf": 0.07475174037674033,
+            "cand_min_dcf": 0.07362561425061427,
+            "rel_ratio": 0.9849351182935606,
+            "point_pass": true,
+            "D_obs": -0.008601300163800105,
+            "n_real": 352,
+            "n_spoof": 888,
+            "n_speakers": 482,
+            "sim_ub95": 0.00615590761424172
+          },
+          "codec:C09": {
+            "base_min_dcf": 0.055182072829131665,
+            "cand_min_dcf": 0.055182072829131665,
+            "rel_ratio": 1.0,
+            "point_pass": true,
+            "D_obs": -0.005518207282913169,
+            "n_real": 357,
+            "n_spoof": 560,
+            "n_speakers": 467,
+            "sim_ub95": 0.009239000495128656
+          },
+          "codec:C10": {
+            "base_min_dcf": 0.08258897762003353,
+            "cand_min_dcf": 0.08768608892832495,
+            "rel_ratio": 1.061716604989853,
+            "point_pass": true,
+            "D_obs": -0.0031617864537119428,
+            "n_real": 437,
+            "n_spoof": 882,
+            "n_speakers": 528,
+            "sim_ub95": 0.011595421324329882
+          },
+          "codec:C11": {
+            "base_min_dcf": 0.012672811059907807,
+            "cand_min_dcf": 0.01382488479262678,
+            "rel_ratio": 1.0909090909090973,
+            "point_pass": true,
+            "D_obs": -0.00011520737327181015,
+            "n_real": 354,
+            "n_spoof": 868,
+            "n_speakers": 493,
+            "sim_ub95": 0.014642000404770015
+          }
+        },
+        "statistical_non_inferiority": "INCONCLUSIVE",
+        "point_failures": [
+          "family:TTS",
+          "family:VC",
+          "codec:C01"
+        ]
+      },
+      "per_attack_diagnostics": {
+        "A17": {
+          "family": "TTS",
+          "base_min_dcf": 0.0019332841691248538,
+          "cand_min_dcf": 0.002170784169124854,
+          "rel_ratio": 1.1228479515805017,
+          "point_within_1_10": false,
+          "n_spoof": 1017
+        },
+        "A18": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.01720857988165682,
+          "cand_min_dcf": 0.013919773175542426,
+          "rel_ratio": 0.8088856414223908,
+          "point_within_1_10": true,
+          "n_spoof": 1014
+        },
+        "A19": {
+          "family": "TTS",
+          "base_min_dcf": 0.009025942350332567,
+          "cand_min_dcf": 0.011084589800443422,
+          "rel_ratio": 1.2280811654015276,
+          "point_within_1_10": false,
+          "n_spoof": 902
+        },
+        "A20": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.015464502164502146,
+          "cand_min_dcf": 0.012034253246753274,
+          "rel_ratio": 0.7781856227080619,
+          "point_within_1_10": true,
+          "n_spoof": 924
+        },
+        "A21": {
+          "family": "TTS",
+          "base_min_dcf": 0.009570443349753713,
+          "cand_min_dcf": 0.01137383004926103,
+          "rel_ratio": 1.1884329318509288,
+          "point_within_1_10": false,
+          "n_spoof": 1015
+        },
+        "A22": {
+          "family": "TTS",
+          "base_min_dcf": 0.018487205014749236,
+          "cand_min_dcf": 0.021337205014749235,
+          "rel_ratio": 1.154160674787035,
+          "point_within_1_10": false,
+          "n_spoof": 1017
+        },
+        "A23": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.025712057522123907,
+          "cand_min_dcf": 0.02717034169124876,
+          "rel_ratio": 1.056715965568686,
+          "point_within_1_10": true,
+          "n_spoof": 1017
+        },
+        "A24": {
+          "family": "VC",
+          "base_min_dcf": 0.020706773399014746,
+          "cand_min_dcf": 0.022334051724137945,
+          "rel_ratio": 1.0785867645222131,
+          "point_within_1_10": true,
+          "n_spoof": 1015
+        },
+        "A25": {
+          "family": "VC",
+          "base_min_dcf": 0.009127755905511806,
+          "cand_min_dcf": 0.0078375,
+          "rel_ratio": 0.8586447842308444,
+          "point_within_1_10": true,
+          "n_spoof": 1016
+        },
+        "A26": {
+          "family": "VC",
+          "base_min_dcf": 0.008457273175542426,
+          "cand_min_dcf": 0.00747107988165682,
+          "rel_ratio": 0.8833911033242279,
+          "point_within_1_10": true,
+          "n_spoof": 1014
+        },
+        "A27": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.023521481665014877,
+          "cand_min_dcf": 0.022210740832507386,
+          "rel_ratio": 0.9442747335744139,
+          "point_within_1_10": true,
+          "n_spoof": 1009
+        },
+        "A28": {
+          "family": "CLONE",
+          "base_min_dcf": 0.1791774606299213,
+          "cand_min_dcf": 0.18637096456692917,
+          "rel_ratio": 1.0401473707224012,
+          "point_within_1_10": true,
+          "n_spoof": 1016
+        },
+        "A29": {
+          "family": "CLONE",
+          "base_min_dcf": 0.006037352507374673,
+          "cand_min_dcf": 0.006849705014749235,
+          "rel_ratio": 1.1345544270244725,
+          "point_within_1_10": false,
+          "n_spoof": 1017
+        },
+        "A30": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.0367160714285714,
+          "cand_min_dcf": 0.031980952380952325,
+          "rel_ratio": 0.871034158520175,
+          "point_within_1_10": true,
+          "n_spoof": 1008
+        },
+        "A31": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.08457015968063866,
+          "cand_min_dcf": 0.07915062375249504,
+          "rel_ratio": 0.9359166880066284,
+          "point_within_1_10": true,
+          "n_spoof": 1002
+        },
+        "A32": {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.01359050902708128,
+          "cand_min_dcf": 0.01055601805416245,
+          "rel_ratio": 0.776719844203619,
+          "point_within_1_10": true,
+          "n_spoof": 997
+        }
+      },
+      "top_improved_attacks": [
+        {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.01359050902708128,
+          "cand_min_dcf": 0.01055601805416245,
+          "rel_ratio": 0.776719844203619,
+          "point_within_1_10": true,
+          "n_spoof": 997,
+          "attack_id": "A32"
+        },
+        {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.015464502164502146,
+          "cand_min_dcf": 0.012034253246753274,
+          "rel_ratio": 0.7781856227080619,
+          "point_within_1_10": true,
+          "n_spoof": 924,
+          "attack_id": "A20"
+        },
+        {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.01720857988165682,
+          "cand_min_dcf": 0.013919773175542426,
+          "rel_ratio": 0.8088856414223908,
+          "point_within_1_10": true,
+          "n_spoof": 1014,
+          "attack_id": "A18"
+        },
+        {
+          "family": "VC",
+          "base_min_dcf": 0.009127755905511806,
+          "cand_min_dcf": 0.0078375,
+          "rel_ratio": 0.8586447842308444,
+          "point_within_1_10": true,
+          "n_spoof": 1016,
+          "attack_id": "A25"
+        },
+        {
+          "family": "ADVERSARIAL",
+          "base_min_dcf": 0.0367160714285714,
+          "cand_min_dcf": 0.031980952380952325,
+          "rel_ratio": 0.871034158520175,
+          "point_within_1_10": true,
+          "n_spoof": 1008,
+          "attack_id": "A30"
+        }
+      ],
+      "top_regressed_attacks": [
+        {
+          "family": "TTS",
+          "base_min_dcf": 0.009025942350332567,
+          "cand_min_dcf": 0.011084589800443422,
+          "rel_ratio": 1.2280811654015276,
+          "point_within_1_10": false,
+          "n_spoof": 902,
+          "attack_id": "A19"
+        },
+        {
+          "family": "TTS",
+          "base_min_dcf": 0.009570443349753713,
+          "cand_min_dcf": 0.01137383004926103,
+          "rel_ratio": 1.1884329318509288,
+          "point_within_1_10": false,
+          "n_spoof": 1015,
+          "attack_id": "A21"
+        },
+        {
+          "family": "TTS",
+          "base_min_dcf": 0.018487205014749236,
+          "cand_min_dcf": 0.021337205014749235,
+          "rel_ratio": 1.154160674787035,
+          "point_within_1_10": false,
+          "n_spoof": 1017,
+          "attack_id": "A22"
+        },
+        {
+          "family": "CLONE",
+          "base_min_dcf": 0.006037352507374673,
+          "cand_min_dcf": 0.006849705014749235,
+          "rel_ratio": 1.1345544270244725,
+          "point_within_1_10": false,
+          "n_spoof": 1017,
+          "attack_id": "A29"
+        },
+        {
+          "family": "TTS",
+          "base_min_dcf": 0.0019332841691248538,
+          "cand_min_dcf": 0.002170784169124854,
+          "rel_ratio": 1.1228479515805017,
+          "point_within_1_10": false,
+          "n_spoof": 1017,
+          "attack_id": "A17"
+        }
+      ]
+    },
+    "external_itw": {
+      "panel": "external_itw",
+      "verdict": "PASS",
+      "fail_reasons": [],
+      "n_utterances": 8000,
+      "n_bona_fide": 4000,
+      "n_spoof": 4000,
+      "n_speakers": 54,
+      "baseline": {
+        "eer": 0.09624999999999995,
+        "min_dcf": 0.27317500000000006,
+        "min_dcf_threshold": -1.7334912126602289,
+        "act_dcf_frozen_threshold": 0.44265,
+        "frozen_threshold": 0.6418538861723947,
+        "act_dcf_bayes_llr": 0.44265,
+        "cllr": 0.5795643700560971,
+        "cllr_min": 0.3383596963259793,
+        "fpr_at_1fnr": 0.35275,
+        "classwise_costs": {
+          "threshold": 0.6418538861723947,
+          "bona_rejection_rate": 0.026,
+          "spoof_acceptance_rate": 0.39325,
+          "bona_cost": 0.04939999999999999,
+          "spoof_cost": 0.39325
+        },
+        "first_window": {
+          "status": "ok",
+          "min_dcf": 0.28582499999999994,
+          "eer": 0.10050000000000003,
+          "accuracy_at_frozen_threshold": 0.77975,
+          "act_dcf_frozen_threshold": 0.46299999999999997
+        }
+      },
+      "candidate": {
+        "eer": 0.09150000000000003,
+        "min_dcf": 0.259025,
+        "min_dcf_threshold": -1.68909738198007,
+        "act_dcf_frozen_threshold": 0.5463749999999999,
+        "frozen_threshold": 0.6418538861723947,
+        "act_dcf_bayes_llr": 0.5463749999999999,
+        "cllr": 0.6482643290300496,
+        "cllr_min": 0.3252079912360918,
+        "fpr_at_1fnr": 0.31275,
+        "classwise_costs": {
+          "threshold": 0.6418538861723947,
+          "bona_rejection_rate": 0.01625,
+          "spoof_acceptance_rate": 0.5155,
+          "bona_cost": 0.030875,
+          "spoof_cost": 0.5155
+        },
+        "first_window": {
+          "status": "ok",
+          "min_dcf": 0.27414999999999995,
+          "eer": 0.09475,
+          "accuracy_at_frozen_threshold": 0.72475,
+          "act_dcf_frozen_threshold": 0.566475
+        }
+      },
+      "primary_bootstrap": {
+        "point_base": 0.27317500000000006,
+        "point_cand": 0.259025,
+        "point_delta_cand_minus_base": -0.014150000000000051,
+        "delta_ci95_low": -0.026808751998786903,
+        "delta_ci95_high": -0.00364531074093332,
+        "p_cand_better": 0.997,
+        "n_boot": 1000,
+        "n_valid_boot": 1000,
+        "n_discarded": 0,
+        "n_utterances": 8000,
+        "n_speakers": 54,
+        "primary_pass": true
+      },
+      "eer_no_regression": {
+        "base": 0.09624999999999995,
+        "cand": 0.09150000000000003,
+        "pass": true
+      },
+      "v16_individual_members": {
+        "v16-w3-wavlmlarge-pcl2w3-ft": {
+          "eer": 0.1245,
+          "min_dcf": 0.34897500000000004
+        },
+        "v14-w2-wavlmlarge-mhfa": {
+          "eer": 0.124,
+          "min_dcf": 0.34840000000000004
+        },
+        "v16-w5-soup-aasist-v14-w4ep2-a30": {
+          "eer": 0.0955,
+          "min_dcf": 0.258725
+        }
+      },
+      "v14_individual_members": {
+        "v14-w2-wavlmlarge-mhfa": {
+          "eer": 0.124,
+          "min_dcf": 0.34840000000000004
+        },
+        "v14-w2-xlsr-aasist": {
+          "eer": 0.0985,
+          "min_dcf": 0.26737500000000003
+        },
+        "v14-w3-xlsr-nes2net-hard": {
+          "eer": 0.10175,
+          "min_dcf": 0.27249999999999996
+        }
+      },
+      "v16_per_codec": null,
+      "v14_per_codec": null,
+      "v16_timing_sec": {
+        "per_member": {
+          "v16-w3-wavlmlarge-pcl2w3-ft": 305.781275498,
+          "v14-w2-wavlmlarge-mhfa": 305.781280379,
+          "v16-w5-soup-aasist-v14-w4ep2-a30": 147.153677775
+        },
+        "wall": 530.193282473
+      },
+      "v16_wall_minutes": 9.345488623933333,
+      "v14_wall_minutes": 8.5961195576,
+      "v16_confirm_report": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-phase4-confirm-itw/production/confirm_eval_report.json",
+      "v14_confirm_report": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-phase4-v14ref-itw/production/confirm_eval_report.json",
+      "external_limitations": [
+        "54 speakers; uncertainty is speaker-clustered",
+        "Both systems share SSL pretraining (XLS-R / WavLM) whose corpora are not traceable; full pretraining independence is not claimed",
+        "Primarily uncoded panel: codec robustness is not tested here"
+      ]
+    }
+  },
+  "live_quotas": {
+    "<ACCOUNT_SLUG>": {
+      "username": "<ACCOUNT_SLUG>",
+      "time_used_raw": 143926.769,
+      "total_allowed_raw": 162000.0,
+      "time_reserved_raw": 0.0,
+      "pay_to_scale": true,
+      "used_hours": 39.98,
+      "allowed_hours": 45.0,
+      "remaining_hours": 5.02
+    },
+    "<KAGGLE_ACCOUNT_ALT>": {
+      "username": "<KAGGLE_ACCOUNT_ALT>",
+      "time_used_raw": 137993.088988,
+      "total_allowed_raw": 162000.0,
+      "time_reserved_raw": 0.0,
+      "pay_to_scale": true,
+      "used_hours": 38.33,
+      "allowed_hours": 45.0,
+      "remaining_hours": 6.67
+    }
+  }
+}

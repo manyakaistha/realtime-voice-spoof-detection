@@ -1,0 +1,363 @@
+{
+  "account": "<KAGGLE_ACCOUNT_ALT>",
+  "download": {
+    "account": "<KAGGLE_ACCOUNT_ALT>",
+    "complete": {
+      "hashes": {
+        "production/confirm_eval_report.json": "04f13f8400088c41c7e2ad4ab723fef9144e2a1aad237ee31fb8c787d90b5ec2",
+        "production/f1_utt_scores.parquet": "5062f703aae629e0c87ed5360d3173a5d0eb46a14ffd903522288311dd134c5d",
+        "production/f1_win_scores.parquet": "611a587855c11ce1fdcb14804dcb518ef70b94fa03fc0704c3cc66eb946d59c9",
+        "wandb/offline-run-20261214_185851-mn620ewl/files/config.yaml": "e09cf442a60b4cf5ba736328e6faace54980a8cfeb73fcb49384326b54312882",
+        "wandb/offline-run-20261214_185851-mn620ewl/files/requirements.txt": "52fe78bf6bf8c4c33eb9a5c80f07678d8f21959fb4ec090136bc47f4a2df2948",
+        "wandb/offline-run-20261214_185851-mn620ewl/files/wandb-summary.json": "048187e593d4e2c04be5c06bdadf2c4772b1ee6d382dec779412fd26b5ef453c",
+        "wandb/offline-run-20261214_185851-mn620ewl/logs/debug-internal.log": "9a8a4d4b1622348636bc881fde76328ffb822ef37f1e35b18202941451ecd405",
+        "wandb/offline-run-20261214_185851-mn620ewl/logs/debug.log": "cb8ec431d018b7d9daeb859134a5ac250985391374a794ba6ee9c86dff27067e",
+        "wandb/offline-run-20261214_185851-mn620ewl/run-mn620ewl.wandb": "0409002f62b0fe4747274c1ad2aa01a4ea11422caf1cca2dacd271e2c1a7a6a0"
+      },
+      "version": 15
+    },
+    "slug": "v16-phase4-v14ref-f1-r2",
+    "status": "VERIFIED",
+    "verified_files": {
+      "production/confirm_eval_report.json": "04f13f8400088c41c7e2ad4ab723fef9144e2a1aad237ee31fb8c787d90b5ec2",
+      "production/f1_utt_scores.parquet": "5062f703aae629e0c87ed5360d3173a5d0eb46a14ffd903522288311dd134c5d",
+      "production/f1_win_scores.parquet": "611a587855c11ce1fdcb14804dcb518ef70b94fa03fc0704c3cc66eb946d59c9",
+      "wandb/offline-run-20261214_185851-mn620ewl/files/config.yaml": "e09cf442a60b4cf5ba736328e6faace54980a8cfeb73fcb49384326b54312882",
+      "wandb/offline-run-20261214_185851-mn620ewl/files/requirements.txt": "52fe78bf6bf8c4c33eb9a5c80f07678d8f21959fb4ec090136bc47f4a2df2948",
+      "wandb/offline-run-20261214_185851-mn620ewl/files/wandb-summary.json": "048187e593d4e2c04be5c06bdadf2c4772b1ee6d382dec779412fd26b5ef453c",
+      "wandb/offline-run-20261214_185851-mn620ewl/logs/debug-internal.log": "9a8a4d4b1622348636bc881fde76328ffb822ef37f1e35b18202941451ecd405",
+      "wandb/offline-run-20261214_185851-mn620ewl/logs/debug.log": "cb8ec431d018b7d9daeb859134a5ac250985391374a794ba6ee9c86dff27067e",
+      "wandb/offline-run-20261214_185851-mn620ewl/run-mn620ewl.wandb": "0409002f62b0fe4747274c1ad2aa01a4ea11422caf1cca2dacd271e2c1a7a6a0"
+    },
+    "wall_minutes": 35.550678164733334
+  },
+  "exp_id": "v16-phase4-v14ref-f1-r2",
+  "panel": "f1",
+  "report": {
+    "calibrator_method": "bosaris_ridge_recalib:lam=5e-4",
+    "calibrator_path": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-frozen-trio-assets/stage4_calibrator_frozen.json",
+    "calibrator_sha256": "3b185d81e8d80f531bfc5e6deaa24a00c1d47ce319f372de309bd975bc09ba2d",
+    "candidate_lock_sha256": null,
+    "deploy_variant": "shared_xlsr_trio_fp16",
+    "exp_id": "v16-phase4-v14ref-f1-r2",
+    "hypothesis": "v16",
+    "individual_members": {
+      "v14-w2-wavlmlarge-mhfa": {
+        "eer": 0.0235,
+        "min_dcf": 0.06194999999999999
+      },
+      "v14-w2-xlsr-aasist": {
+        "eer": 0.02256250000000004,
+        "min_dcf": 0.06456250000000004
+      },
+      "v14-w3-xlsr-nes2net-hard": {
+        "eer": 0.019125,
+        "min_dcf": 0.049774999999999986
+      }
+    },
+    "io_error_count": 0,
+    "manifest": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v16-phase4-f1-audio/F1_v15_confirm.csv",
+    "manifest_sha256": "9a3cef86810c61519be2679db5e5192c7e908ef96dcebcb9f83b17427ac8bbab",
+    "members": {
+      "v14-w2-wavlmlarge-mhfa": {
+        "arch": "mhfa_disp",
+        "backbone": "microsoft/wavlm-large",
+        "best_epoch": 7,
+        "exp_id": "v14-w2-wavlmlarge-mhfa",
+        "lora_r": 16,
+        "mil_alpha": 0.0,
+        "mode": "lora",
+        "path": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-frozen-trio-assets/v14_w2_wavlmlarge_mhfa.pt",
+        "sha256": "1d3c088fbc2fef55fb3babe41f13b8b8957b94978f7b76a1ed95a0bf3c298711",
+        "short_policy": "xfa",
+        "version": 14
+      },
+      "v14-w2-xlsr-aasist": {
+        "arch": "sls_aasist",
+        "backbone": "facebook/wav2vec2-xls-r-300m",
+        "best_epoch": 4,
+        "exp_id": "v14-w2-xlsr-aasist",
+        "lora_r": 16,
+        "mil_alpha": 0.15,
+        "mode": "lora",
+        "path": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-frozen-trio-assets/v14_w2_xlsr_aasist.pt",
+        "sha256": "7093fcb47ef7869c4694399ac53802fdb151793a3fce2e1889deccf4337ccbfd",
+        "short_policy": "xfa",
+        "version": 14
+      },
+      "v14-w3-xlsr-nes2net-hard": {
+        "arch": "nes2net_x",
+        "backbone": "facebook/wav2vec2-xls-r-300m",
+        "best_epoch": 8,
+        "exp_id": "v14-w3-xlsr-nes2net-hard",
+        "lora_r": 16,
+        "mil_alpha": 0.15,
+        "mode": "lora",
+        "path": "/kaggle/input/datasets/<KAGGLE_ACCOUNT_ALT>/v15-frozen-trio-assets/v14_w3_xlsr_nes2net_hard.pt",
+        "sha256": "35544b38a5bdf73c04d95ce673c7bb8381509bdaaee5ae5e82cf8aab40669260",
+        "short_policy": "xfa",
+        "version": 14
+      }
+    },
+    "metrics": {
+      "act_dcf_clean_thr": 0.08436249999999999,
+      "act_dcf_frozen_threshold": 0.08436249999999999,
+      "act_dcf_llr": 0.08436249999999999,
+      "cllr": 0.13552384040541327,
+      "cllr_min": 0.07483900627870108,
+      "eer": 0.017249999999999988,
+      "eer_threshold": -1.8822898238775307,
+      "first_window": {
+        "accuracy_at_frozen_threshold": 0.930625,
+        "eer": 0.022,
+        "min_dcf": 0.05743749999999998
+      },
+      "fpr_at_1fnr": 0.033625,
+      "frozen_threshold": 0.6418538861723947,
+      "legacy_selection": 0.026083333333333326,
+      "min_dcf": 0.04804999999999999,
+      "min_dcf_threshold": -1.5529939224593692,
+      "n_utterances": 24000,
+      "per_attack": {
+        "A17": {
+          "eer": 0.000983284169124854,
+          "min_dcf": 0.0019332841691248538,
+          "n": 1017
+        },
+        "A18": {
+          "eer": 0.00625,
+          "min_dcf": 0.01720857988165682,
+          "n": 1014
+        },
+        "A19": {
+          "eer": 0.003325942350332567,
+          "min_dcf": 0.009025942350332567,
+          "n": 902
+        },
+        "A20": {
+          "eer": 0.006375,
+          "min_dcf": 0.015464502164502146,
+          "n": 924
+        },
+        "A21": {
+          "eer": 0.003875,
+          "min_dcf": 0.009570443349753713,
+          "n": 1015
+        },
+        "A22": {
+          "eer": 0.006625,
+          "min_dcf": 0.018487205014749236,
+          "n": 1017
+        },
+        "A23": {
+          "eer": 0.008875,
+          "min_dcf": 0.025712057522123907,
+          "n": 1017
+        },
+        "A24": {
+          "eer": 0.0075,
+          "min_dcf": 0.020706773399014746,
+          "n": 1015
+        },
+        "A25": {
+          "eer": 0.00325,
+          "min_dcf": 0.009127755905511806,
+          "n": 1016
+        },
+        "A26": {
+          "eer": 0.0039447731755424265,
+          "min_dcf": 0.008457273175542426,
+          "n": 1014
+        },
+        "A27": {
+          "eer": 0.008625,
+          "min_dcf": 0.023521481665014877,
+          "n": 1009
+        },
+        "A28": {
+          "eer": 0.072625,
+          "min_dcf": 0.1791774606299213,
+          "n": 1016
+        },
+        "A29": {
+          "eer": 0.002375,
+          "min_dcf": 0.006037352507374673,
+          "n": 1017
+        },
+        "A30": {
+          "eer": 0.0135,
+          "min_dcf": 0.0367160714285714,
+          "n": 1008
+        },
+        "A31": {
+          "eer": 0.031875,
+          "min_dcf": 0.08457015968063866,
+          "n": 1002
+        },
+        "A32": {
+          "eer": 0.005375,
+          "min_dcf": 0.01359050902708128,
+          "n": 997
+        }
+      },
+      "per_codec": {
+        "C01": {
+          "act_dcf_llr": 0.09106230847803881,
+          "eer": 0.017977528089887618,
+          "min_dcf": 0.025893769152196128,
+          "n_real": 418,
+          "n_spoof": 890
+        },
+        "C02": {
+          "act_dcf_llr": 0.0731854194620152,
+          "eer": 0.009009009009009028,
+          "min_dcf": 0.022484186313973566,
+          "n_real": 423,
+          "n_spoof": 888
+        },
+        "C03": {
+          "act_dcf_llr": 0.12171052631578948,
+          "eer": 0.02083333333333337,
+          "min_dcf": 0.03830091533180773,
+          "n_real": 437,
+          "n_spoof": 912
+        },
+        "C04": {
+          "act_dcf_llr": 0.14692616208933243,
+          "eer": 0.04560622914349277,
+          "min_dcf": 0.12473274948168801,
+          "n_real": 426,
+          "n_spoof": 899
+        },
+        "C05": {
+          "act_dcf_llr": 0.06451612903225806,
+          "eer": 0.010368663594470084,
+          "min_dcf": 0.011520737327188946,
+          "n_real": 448,
+          "n_spoof": 868
+        },
+        "C06": {
+          "act_dcf_llr": 0.06537102473498234,
+          "eer": 0.010600706713780883,
+          "min_dcf": 0.01590106007067138,
+          "n_real": 354,
+          "n_spoof": 566
+        },
+        "C07": {
+          "act_dcf_llr": 0.13650714935118605,
+          "eer": 0.052752293577981654,
+          "min_dcf": 0.1342548970989338,
+          "n_real": 436,
+          "n_spoof": 888
+        },
+        "C08": {
+          "act_dcf_llr": 0.13692158067158067,
+          "eer": 0.030405405405405372,
+          "min_dcf": 0.07475174037674033,
+          "n_real": 352,
+          "n_spoof": 888
+        },
+        "C09": {
+          "act_dcf_llr": 0.0946078431372549,
+          "eer": 0.019642857142857184,
+          "min_dcf": 0.055182072829131665,
+          "n_real": 357,
+          "n_spoof": 560
+        },
+        "C10": {
+          "act_dcf_llr": 0.11376318643399388,
+          "eer": 0.038901601830663615,
+          "min_dcf": 0.08258897762003353,
+          "n_real": 437,
+          "n_spoof": 882
+        },
+        "C11": {
+          "act_dcf_llr": 0.059907834101382486,
+          "eer": 0.008064516129032251,
+          "min_dcf": 0.012672811059907807,
+          "n_real": 354,
+          "n_spoof": 868
+        },
+        "uncompressed": {
+          "act_dcf_llr": 0.0614366124595392,
+          "eer": 0.0070264193367060145,
+          "min_dcf": 0.016815784598676116,
+          "n_real": 3558,
+          "n_spoof": 6891
+        }
+      },
+      "per_family": {
+        "ADVERSARIAL": {
+          "eer": 0.014918949935446846,
+          "min_dcf": 0.04240051821833314,
+          "n": 6971
+        },
+        "CLONE": {
+          "eer": 0.048125,
+          "min_dcf": 0.1228921851942941,
+          "n": 2033
+        },
+        "TTS": {
+          "eer": 0.004625,
+          "min_dcf": 0.012915110098709218,
+          "n": 3951
+        },
+        "VC": {
+          "eer": 0.005375,
+          "min_dcf": 0.0154670155993432,
+          "n": 3045
+        }
+      },
+      "score_health": {
+        "bona_iqr": 0.23143508051264927,
+        "bona_mean": -2.875096076493384,
+        "bona_std": 0.44473522270020277,
+        "bona_unique_ratio": 0.9995,
+        "spoof_mean": 9.658232974578294,
+        "spoof_std": 5.349958550422524
+      }
+    },
+    "n_bona_fide": 8000,
+    "n_speakers": 737,
+    "n_spoof": 16000,
+    "n_utterances": 24000,
+    "n_windows": 55890,
+    "nonfinite_count": 0,
+    "panel": "f1",
+    "pre_scoring_checks": {
+      "leakage": {
+        "v12_panel": {
+          "overlap": 0,
+          "reference_ids": 400
+        },
+        "v8_dev": {
+          "overlap": 0,
+          "reference_ids": 10000
+        }
+      },
+      "n_rows": 24000,
+      "n_speakers": 737
+    },
+    "precision": "cuda_autocast_fp16",
+    "router_enabled": false,
+    "shared_wavlm_base_sha256": null,
+    "shared_xlsr_base_sha256": "12cf3c8a5f0b684add6c8301cc4ece4ea7cf1887b4c1c8c68f4bc2accbdd1131",
+    "short_policy": "xfa",
+    "stage": "v16-phase4-confirm",
+    "timing_sec": {
+      "per_member": {
+        "v14-w2-wavlmlarge-mhfa": 713.2623282689999,
+        "v14-w2-xlsr-aasist": 1322.439969064,
+        "v14-w3-xlsr-nes2net-hard": 1322.4399756340001
+      },
+      "wall": 2104.320966795
+    },
+    "version": 16,
+    "world_size": 2
+  },
+  "role": "v14_baseline",
+  "wandb": {
+    "dir": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-phase4-v14ref-f1-r2/wandb/offline-run-20261214_185851-mn620ewl",
+    "run_id": "mn620ewl"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "panel": "external_itw",
+  "n_utterances": 8000,
+  "n_bona_fide": 4000,
+  "n_spoof": 4000,
+  "n_speakers": 54,
+  "n_bona_speakers": 54,
+  "n_spoof_speakers": 54,
+  "join": {
+    "keys": [
+      "utt_id",
+      "speaker_id",
+      "label",
+      "attack_id",
+      "codec_id"
+    ],
+    "status": "exact_1to1"
+  },
+  "n_boot": 1000,
+  "seed": 1337,
+  "min_valid_draws": 950,
+  "baseline": {
+    "eer": 0.09624999999999995,
+    "min_dcf": 0.27317500000000006,
+    "min_dcf_threshold": -1.7334912126602289,
+    "act_dcf_frozen_threshold": 0.44265,
+    "frozen_threshold": 0.6418538861723947,
+    "act_dcf_bayes_llr": 0.44265,
+    "cllr": 0.5795643700560971,
+    "cllr_min": 0.3383596963259793,
+    "fpr_at_1fnr": 0.35275,
+    "classwise_costs": {
+      "threshold": 0.6418538861723947,
+      "bona_rejection_rate": 0.026,
+      "spoof_acceptance_rate": 0.39325,
+      "bona_cost": 0.04939999999999999,
+      "spoof_cost": 0.39325
+    },
+    "first_window": {
+      "status": "ok",
+      "min_dcf": 0.28582499999999994,
+      "eer": 0.10050000000000003,
+      "accuracy_at_frozen_threshold": 0.77975,
+      "act_dcf_frozen_threshold": 0.46299999999999997
+    }
+  },
+  "candidate": {
+    "eer": 0.09150000000000003,
+    "min_dcf": 0.259025,
+    "min_dcf_threshold": -1.68909738198007,
+    "act_dcf_frozen_threshold": 0.5463749999999999,
+    "frozen_threshold": 0.6418538861723947,
+    "act_dcf_bayes_llr": 0.5463749999999999,
+    "cllr": 0.6482643290300496,
+    "cllr_min": 0.3252079912360918,
+    "fpr_at_1fnr": 0.31275,
+    "classwise_costs": {
+      "threshold": 0.6418538861723947,
+      "bona_rejection_rate": 0.01625,
+      "spoof_acceptance_rate": 0.5155,
+      "bona_cost": 0.030875,
+      "spoof_cost": 0.5155
+    },
+    "first_window": {
+      "status": "ok",
+      "min_dcf": 0.27414999999999995,
+      "eer": 0.09475,
+      "accuracy_at_frozen_threshold": 0.72475,
+      "act_dcf_frozen_threshold": 0.566475
+    }
+  },
+  "primary": {
+    "point_base": 0.27317500000000006,
+    "point_cand": 0.259025,
+    "point_delta_cand_minus_base": -0.014150000000000051,
+    "delta_ci95_low": -0.026808751998786903,
+    "delta_ci95_high": -0.00364531074093332,
+    "p_cand_better": 0.997,
+    "n_boot": 1000,
+    "n_valid_boot": 1000,
+    "n_discarded": 0,
+    "n_utterances": 8000,
+    "n_speakers": 54,
+    "primary_pass": true
+  },
+  "eer_no_regression": {
+    "base": 0.09624999999999995,
+    "cand": 0.09150000000000003,
+    "pass": true
+  },
+  "external_limitations": [
+    "54 speakers; uncertainty is speaker-clustered",
+    "Both systems share SSL pretraining (XLS-R / WavLM) whose corpora are not traceable; full pretraining independence is not claimed",
+    "Primarily uncoded panel: codec robustness is not tested here"
+  ],
+  "non_inferiority": {
+    "margin": null,
+    "pass": null,
+    "note": "No margin registered"
+  },
+  "verdict": "PASS",
+  "fail_reasons": [],
+  "calibrator_path": "experiments/v16/stage6_v16_calibrator_frozen.json",
+  "calibrator_sha256": "2aac0f837162b58cb54a8344e80331518b9c7275fffcf80b3b469a2a86515c35",
+  "calibrator_hypothesis": "SOFTMIN_MOE",
+  "score_columns": [
+    "ensemble_llr",
+    "ensemble_llr"
+  ],
+  "baseline_parquet": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-phase4-v14ref-itw/production/external_itw_utt_scores.parquet",
+  "candidate_parquet": "<EXTERNAL_VOLUME> volume/v16/kaggle_downloads/v16-phase4-confirm-itw/production/external_itw_utt_scores.parquet",
+  "baseline_sha256": "f05022038da42d27562bd1261cdf0a42d77adfe1f78468c4e5388049d682fcb2",
+  "candidate_sha256": "4c69ae2f5c344a72cda8ff2c8d03c80cfe85d63ec04c363630ad63a72a6d701d"
+}
