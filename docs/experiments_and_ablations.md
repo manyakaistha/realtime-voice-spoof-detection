@@ -145,7 +145,8 @@ The post-mortem and a council review of the audit found that V14 was selected bl
   (Nes2Net-X, 0.05258) to within noise, and no paired interval was computed.
 - **Only two distinct backbones** across the three members.
 - **Calibration loses to oracle recalibration.** actDCF falls from 0.078 to 0.042 under oracle
-  per-condition recalibration, and C04 and C07 widen the bona fide score distribution by a factor of 4.4.
+  per-condition recalibration, and C04 and C07 widen the bona fide score standard deviation by factors of 4.9 and 4.4
+  relative to uncoded audio.
 - **Channel simulation gaps.** The `amr_nb` channel was AAC at 32 kbps because FFmpeg lacked the encoder;
   C01, C02, C03, C06, C09 and C11 were never simulated; EnCodec was trained at 3, 6 and 12 kbps only and tandem
   coding only at 1.5 kbps.

@@ -98,8 +98,10 @@ Training, calibration and evaluation runs for V6 to V16 are archived in the W&B 
 114 runs, 89 replayed from offline logs and 25 reconstructed, with 4,054 history rows in total. The
 project is currently private because the owning W&B team enforces private projects; access is
 available on request. Each run carries its version (`v6` to `v16`), its kind (`train`, `eval`,
-`calibration`, `bench`, `analysis`, `smoke`) and its ledger outcome (`keep`, `no_keep`, `not_selected`,
-`reference`, `failed`, `aborted`) as tags; sealed confirmation runs are also tagged `sealed`, and the
+`calibration`, `bench`, `analysis`, `smoke`) and an outcome (`keep`, `no_keep`, `not_selected`,
+`reference`, `failed`, `aborted`) as tags. Outcomes come from the ledger decision, except for the V14
+wave 2 and wave 3 runs: the ledger left those `pending_review` (kept verbatim in each run's
+`ledger/decision` summary field), and their tags record whether Stage 4 selected them for the ensemble; sealed confirmation runs are also tagged `sealed`, and the
 three V14 members carry `v14-ensemble-member`. Run groups follow the project's ledger (for example
 `v14-wave2`, `v15-pilot`, `v16-wave5`, `v16-phase4-confirm`). Configuration paths were rewritten to
 `<root>/<last two components>` before upload; no other value was changed.
@@ -119,8 +121,9 @@ three V14 members carry `v14-ensemble-member`. Run groups follow the project's l
   - V15 launches that failed for configuration reasons (missing index, C11 proxy in the training bank) and
     the two pilot-gate analyses;
   - two V16 preflight smoke runs that failed or were aborted (a FUSE barrier timeout and a FUSE hang).
-- **Not logged.** A few V14 infrastructure benchmarks and V15 council analysis runs have no ledger
-  experiment and are tagged `unlogged`.
+- **`unlogged` tag.** Runs with no row in any experiment ledger carry `unlogged`: a few V14
+  infrastructure benchmarks, V15 council analysis runs, sibling runs of a ledger experiment, and the
+  reconstructed V6 to V13 runs, which predate the ledger.
 
 ## 7. Regenerating tables and figures
 

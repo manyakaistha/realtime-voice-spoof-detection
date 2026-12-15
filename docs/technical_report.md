@@ -160,7 +160,7 @@ V16 added neural-codec conditions (8,000 rows): EnCodec-48k at 3, 6, 12 and 24 k
 SNAC-24k (2,800) and SpeechTokenizer with 4, 6 and 8 quantisers (2,400). DAC and Mimi are held out of
 training in both V15 and V16 and used only for development diagnostics. External synthetic data in V16
 comes from MLAAD English voice-conversion material (17,755 rows; XTTS, YourTTS and Sesame generators
-excluded) and DFADD (23,200 rows from 7 generators, bona fide and spoof balanced). Every bank report has
+excluded) and DFADD (23,200 rows from 7 generators: 12,000 bona fide, 11,200 spoof). Every bank report has
 status `verified`, zero overlap with sealed identifiers and zero banned codecs
 (`results/codec_banks.json`). The V15 full training bank has 37,594 rows and its development bank 12k.
 
@@ -421,6 +421,14 @@ members run one at a time, not the resident footprint of the trio.
 Frozen calibrator and lock hashes, the environment, how sealed panels were constructed from public
 corpora, and the W&B run archive are in [reproducibility](reproducibility.md). Tables and figures are
 regenerated from `results/` by `docs/figures/make_figures.py`.
+
+The frozen bundles are W&B model artifacts in a private project, available on request for research use:
+`sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection-models/v14-ensemble:v0` and
+`sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection-models/v16-ensemble:v0`. Each
+artifact's metadata records the SHA-256 of every file, the sealed metrics and the deploy benchmark, and
+`rvsd-score --bundle <download dir> --system v14|v16` verifies the digests before loading. The run archive
+(114 runs from V6 to V16, 25 of them reconstructed from logs) is at
+[wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection).
 
 ## References
 
