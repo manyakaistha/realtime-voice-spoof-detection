@@ -197,7 +197,7 @@ Model weights are excluded from Git and hosted in the private W&B model project 
 | **V14 (Champion)** | `sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection-models/v14-ensemble:v0` | `2.0484 GB` (T4 FP16) |
 | **V16 (Cross-domain study)** | `sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection-models/v16-ensemble:v0` | `1.4488 GB` (T4 FP16) |
 
-The private [W&B experiment archive](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection) records **114 runs** from V6 through V16 (89 replayed from offline logs, 25 reconstructed from saved histories and ledgers; 4,054 history rows).
+The private [W&B experiment archive](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=pe6aa4v13yf) records **114 runs** from V6 through V16 (89 replayed from offline logs, 25 reconstructed from saved histories and ledgers; 4,054 history rows), organized into four saved workspace views: [Overview](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=pe6aa4v13yf), [Sealed Confirmation & Calibration](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=uumnvuyn6ro), [SSL Training Curves (V14–V16)](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=23q3v4og5p6), and [Legacy V9–V12 Per-Attack EER](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=93jartf1haw).
 
 <details>
 <summary><strong>Regenerate all graphics, figures, and unit tests locally</strong></summary>

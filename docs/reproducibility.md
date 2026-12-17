@@ -94,8 +94,8 @@ held out of training. The EnCodec 24 kHz checkpoint used for C04 and C07 views h
 ## 6. Experiment archive on W&B
 
 Training, calibration and evaluation runs for V6 to V16 are archived in the W&B project
-[https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection):
-114 runs, 89 replayed from offline logs and 25 reconstructed, with 4,054 history rows in total. The
+[https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=pe6aa4v13yf):
+114 runs, 89 replayed from offline logs and 25 reconstructed, with 4,054 history rows in total. Four curated workspace views filter out failed/summary-only stubs and separate multi-step training curves from single-step evaluation bar charts: [Overview](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=pe6aa4v13yf), [Sealed Confirmation & Calibration](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=uumnvuyn6ro), [SSL Training Curves (V14–V16)](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=23q3v4og5p6), and [Legacy V9–V12 Progression & Per-Attack EER](https://wandb.ai/sih-telephoney-audio-deepfake-detection/realtime-voice-deepfake-detection?nw=93jartf1haw). The
 project is currently private because the owning W&B team enforces private projects; access is
 available on request. Each run carries its version (`v6` to `v16`), its kind (`train`, `eval`,
 `calibration`, `bench`, `analysis`, `smoke`) and an outcome (`keep`, `no_keep`, `not_selected`,
