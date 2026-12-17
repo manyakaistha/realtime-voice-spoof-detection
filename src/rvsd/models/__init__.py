@@ -6,21 +6,24 @@ from .checkpoint import (
     sha256_file,
     trainable_keys,
 )
-from .lora import AttnLoraLinear, inject_all_layer_lora
-from .shared_wavlm import SharedWavLMDualHead, frozen_backbone_sha256
+from .lora import AttnLoraLinear, inject_all_layer_lora, merge_lora, unmerge_lora
+from .shared_wavlm import SharedBackboneDualHead, SharedWavLMDualHead, frozen_backbone_sha256
 
 __all__ = [
     "AttnLoraLinear",
     "SSLBackboneAdapter",
     "SSLDetector",
+    "SharedBackboneDualHead",
     "SharedWavLMDualHead",
     "build_detector",
     "build_from_checkpoint",
     "frozen_backbone_sha256",
     "inject_all_layer_lora",
     "load_trainable_state",
+    "merge_lora",
     "read_checkpoint",
     "resolve_backbone_name",
     "sha256_file",
     "trainable_keys",
+    "unmerge_lora",
 ]

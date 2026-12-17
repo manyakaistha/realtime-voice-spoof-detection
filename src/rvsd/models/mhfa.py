@@ -87,13 +87,13 @@ class MHFADispBackend(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor]:
         # feat: [B, T, C], attn_weights: [B, T] or [B, H, T]
         if attn_weights.ndim == 2:
-            w = attn_weights.unsqueeze(-1)
-            mean = (w * feat).sum(dim=1)
-            second = (w * feat.square()).sum(dim=1)
+            w = attn_weights.unsqueeze(1)  # [B, 1, T]
+            mean = torch.bmm(w, feat).squeeze(1)
+            second = torch.bmm(w, feat.square()).squeeze(1)
             std = (second - mean.square()).clamp_min(1e-5).sqrt()
             return mean, std
         # Multi-head: [B, H, T], feat: [B, T, H, Hd]
-        b, t, h, hd = feat.shape
+        b, _, h, hd = feat.shape
         w = attn_weights.transpose(1, 2).unsqueeze(-1)  # [B, T, H, 1]
         mean = (w * feat).sum(dim=1).reshape(b, h * hd)
         second = (w * feat.square()).sum(dim=1).reshape(b, h * hd)
@@ -107,12 +107,16 @@ class MHFADispBackend(nn.Module):
     ) -> dict[str, torch.Tensor]:
         with torch.autocast("cuda", enabled=False):
             s = states.float()  # [B, L, T, D]
-            b, n_l, t, d = s.shape
+            b, n_l, t, _ = s.shape
+
+            if frame_mask is not None:
+                m = frame_mask if frame_mask.dtype == torch.bool else frame_mask.bool()
+                frame_mask = None if bool(m.all()) else m
 
             wk = torch.softmax(self.layer_weights_k, dim=0)
             wv = torch.softmax(self.layer_weights_v, dim=0)
-            hk = (s * wk.view(1, n_l, 1, 1)).sum(dim=1)  # [B, T, D]
-            hv = (s * wv.view(1, n_l, 1, 1)).sum(dim=1)  # [B, T, D]
+            hk = torch.einsum("l,bltd->btd", wk, s)  # [B, T, D]
+            hv = torch.einsum("l,bltd->btd", wv, s)  # [B, T, D]
 
             k = self.key_proj(hk).view(b, t, self.num_heads, self.head_dim)
             v = self.val_proj(hv).view(b, t, self.num_heads, self.head_dim)
@@ -120,12 +124,13 @@ class MHFADispBackend(nn.Module):
             # Factorized head attention weights across time
             attn_logits = k.mean(dim=-1).transpose(1, 2)  # [B, H, T]
             if frame_mask is not None:
-                attn_logits = attn_logits.masked_fill(~frame_mask.bool().unsqueeze(1), -1e9)
+                attn_logits = attn_logits.masked_fill(~frame_mask.unsqueeze(1), -1e9)
             attn = torch.softmax(attn_logits, dim=-1)
             mhfa_mean, mhfa_std = self._masked_stats(v, attn, frame_mask)
 
             # Dispersion across all normalized layers + upper-minus-lower edge residual
-            layer_std = s.std(dim=1, unbiased=False)  # [B, T, D]
+            layer_mean = s.mean(dim=1, keepdim=True)
+            layer_std = (s - layer_mean).square().mean(dim=1).sqrt()  # [B, T, D]
             low_end = min(5, max(2, n_l // 3))
             high_start = max(1, n_l - min(4, max(1, n_l // 3)))
             edge = s[:, high_start:].mean(dim=1) - s[:, 1:low_end].mean(dim=1)
@@ -133,7 +138,7 @@ class MHFADispBackend(nn.Module):
 
             d_logits = self.disp_attn(disp_feat).squeeze(-1)  # [B, T]
             if frame_mask is not None:
-                d_logits = d_logits.masked_fill(~frame_mask.bool(), -1e9)
+                d_logits = d_logits.masked_fill(~frame_mask, -1e9)
             d_attn = torch.softmax(d_logits, dim=-1)
             disp_mean, disp_std = self._masked_stats(disp_feat, d_attn, frame_mask)
 

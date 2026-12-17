@@ -5,10 +5,11 @@ from typing import Any
 
 import torch
 from torch import nn
+import torch.nn.functional as F
 
 from ..audio.windowing import normalize_wave_fp32
 from ..constants import BACKBONE_ALIASES, SUPPORTED_ARCHS
-from .lora import DEFAULT_LORA_TARGETS, inject_all_layer_lora
+from .lora import DEFAULT_LORA_TARGETS, inject_all_layer_lora, merge_lora, unmerge_lora
 from .mhfa import MHFADispBackend
 from .nes2net import FixedNes2NetXBackend
 from .sls_aasist import SLSAASISTBackend
@@ -46,10 +47,64 @@ class PerLayerNormStack(nn.Module):
     def __init__(self, num_layers: int, hidden_size: int) -> None:
         super().__init__()
         self.norms = nn.ModuleList([nn.LayerNorm(hidden_size) for _ in range(num_layers)])
+        self._cached_weight: torch.Tensor | None = None
+        self._cached_bias: torch.Tensor | None = None
+
+    def _invalidate_cache(self) -> None:
+        self._cached_weight = None
+        self._cached_bias = None
+
+    def train(self, mode: bool = True) -> PerLayerNormStack:
+        if mode:
+            self._invalidate_cache()
+        return super().train(mode)
+
+    def _apply(self, fn, recurse: bool = True):
+        self._invalidate_cache()
+        return super()._apply(fn, recurse=recurse)
+
+    def _load_from_state_dict(self, *args, **kwargs):
+        self._invalidate_cache()
+        return super()._load_from_state_dict(*args, **kwargs)
+
+    def _stacked_affine(self, n_layers: int, hidden_size: int, device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+        if not self.training:
+            if (
+                self._cached_weight is None
+                or self._cached_bias is None
+                or self._cached_weight.device != device
+                or self._cached_weight.shape[1] != n_layers
+            ):
+                w = torch.stack([self.norms[i].weight.detach() for i in range(n_layers)], dim=0).float()
+                b = torch.stack([self.norms[i].bias.detach() for i in range(n_layers)], dim=0).float()
+                self._cached_weight = w.view(1, n_layers, 1, hidden_size).to(device=device)
+                self._cached_bias = b.view(1, n_layers, 1, hidden_size).to(device=device)
+            return self._cached_weight, self._cached_bias
+        w = torch.stack([self.norms[i].weight for i in range(n_layers)], dim=0).float()
+        b = torch.stack([self.norms[i].bias for i in range(n_layers)], dim=0).float()
+        return w.view(1, n_layers, 1, hidden_size), b.view(1, n_layers, 1, hidden_size)
+
+    def _forward_vectorized(self, hs, n_layers: int) -> torch.Tensor:
+        with torch.autocast("cuda", enabled=False):
+            x = torch.stack(tuple(hs), dim=1)  # [B, L, T, D]
+            if x.dtype != torch.float32:
+                x = x.float()
+            d = x.shape[-1]
+            w, b = self._stacked_affine(n_layers, d, x.device)
+            normed = F.layer_norm(x, (d,), eps=self.norms[0].eps)
+            return torch.addcmul(b, normed, w)
 
     def forward(self, hidden_states) -> torch.Tensor:
+        n_layers = min(len(self.norms), len(hidden_states))
+        hs = hidden_states[:n_layers] if len(hidden_states) != n_layers else hidden_states
+        if n_layers == 0:
+            return torch.empty(0)
+        # Vectorized stacked path eliminates 25 CUDA kernel launches on GPU; on CPU/MPS
+        # per-layer fused LayerNorm keeps each [B, T, D] slice resident in L2/L3 cache.
+        if hs[0].device.type == "cuda" or torch.compiler.is_compiling():
+            return self._forward_vectorized(hs, n_layers)
         with torch.autocast("cuda", enabled=False):
-            return torch.stack([ln(h.float()) for ln, h in zip(self.norms, hidden_states)], dim=1)  # [B, L, T, D]
+            return torch.stack([self.norms[i](hs[i].float()) for i in range(n_layers)], dim=1)
 
 
 class SSLBackboneAdapter(nn.Module):
@@ -80,6 +135,14 @@ class SSLBackboneAdapter(nn.Module):
             self.backbone, target_names=DEFAULT_LORA_TARGETS, r=lora_r, alpha=lora_alpha, dropout=lora_dropout
         )
 
+    def merge_lora(self) -> SSLBackboneAdapter:
+        merge_lora(self.backbone)
+        return self
+
+    def unmerge_lora(self) -> SSLBackboneAdapter:
+        unmerge_lora(self.backbone)
+        return self
+
     def downsample_mask(self, wave_mask: torch.Tensor | None, target_frames: int) -> torch.Tensor | None:
         if wave_mask is None:
             return None
@@ -88,24 +151,28 @@ class SSLBackboneAdapter(nn.Module):
                 return self.backbone._get_feature_vector_attention_mask(target_frames, wave_mask)
             except Exception:
                 pass
-        pooled = nn.functional.adaptive_avg_pool1d(wave_mask.float().unsqueeze(1), target_frames).squeeze(1)
+        pooled = F.adaptive_avg_pool1d(wave_mask.float().unsqueeze(1), target_frames).squeeze(1)
         return pooled > 0.5
 
     def forward(
         self, wave: torch.Tensor, wave_mask: torch.Tensor | None = None
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
-        self.backbone.eval()
-        norm_wave = normalize_wave_fp32(wave, wave_mask)
+        if self.backbone.training:
+            self.backbone.eval()
+        effective_mask = wave_mask
+        if effective_mask is not None and bool(effective_mask.all()):
+            effective_mask = None
+        norm_wave = normalize_wave_fp32(wave, effective_mask)
         kwargs: dict[str, Any] = {"output_hidden_states": True}
-        if wave_mask is not None:
-            kwargs["attention_mask"] = wave_mask.long()
+        if effective_mask is not None:
+            kwargs["attention_mask"] = effective_mask.long()
         try:
             out = self.backbone(norm_wave, **kwargs)
         except TypeError:
             kwargs.pop("attention_mask", None)
             out = self.backbone(norm_wave, **kwargs)
         states = self.per_layer_ln(collect_hidden_states(out))
-        return states, self.downsample_mask(wave_mask, states.shape[2])
+        return states, self.downsample_mask(effective_mask, states.shape[2])
 
 
 class SSLDetector(nn.Module):
@@ -140,6 +207,14 @@ class SSLDetector(nn.Module):
             self.head = SLSAASISTBackend(h, n, dropout=dropout)
         else:
             self.head = FixedNes2NetXBackend(h, n, dropout=dropout)
+
+    def merge_lora(self) -> SSLDetector:
+        self.ssl.merge_lora()
+        return self
+
+    def unmerge_lora(self) -> SSLDetector:
+        self.ssl.unmerge_lora()
+        return self
 
     def forward(self, wave: torch.Tensor, wave_mask: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
         states, frame_mask = self.ssl(wave, wave_mask)

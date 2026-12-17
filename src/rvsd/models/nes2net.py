@@ -46,9 +46,9 @@ class SEBlock1D(nn.Module):
         if frame_mask is None:
             pooled = x.mean(dim=-1)
         else:
-            m = frame_mask.to(x.dtype).unsqueeze(1)
-            denom = frame_mask.to(x.dtype).sum(dim=-1).clamp_min(1.0).unsqueeze(-1)
-            pooled = (x * m).sum(dim=-1) / denom
+            m = frame_mask.to(x.dtype)
+            denom = m.sum(dim=-1).clamp_min(1.0).unsqueeze(-1)
+            pooled = (x * m.unsqueeze(1)).sum(dim=-1) / denom
         return x * self.fc(pooled).unsqueeze(-1)
 
 
@@ -192,10 +192,11 @@ class FixedNes2NetXBackend(nn.Module):
                     f"num_layers={self.num_layers}, hidden_size={self.hidden_size}"
                 )
             if frame_mask is not None:
-                frame_mask = frame_mask.bool()
+                m = frame_mask if frame_mask.dtype == torch.bool else frame_mask.bool()
+                frame_mask = None if bool(m.all()) else m
 
             w = torch.softmax(self.layer_logits, dim=0)
-            h = (s * w.view(1, n_l, 1, 1)).sum(dim=1)
+            h = torch.einsum("l,bltd->btd", w, s)
 
             feat = self.pre_mix(h.transpose(1, 2))
             feat = _zero_masked(feat, frame_mask)
@@ -209,9 +210,9 @@ class FixedNes2NetXBackend(nn.Module):
             attn = torch.softmax(attn_logits, dim=-1)
 
             feat_t = feat.transpose(1, 2)
-            weights = attn.unsqueeze(-1)
-            mean = (weights * feat_t).sum(dim=1)
-            second = (weights * feat_t.square()).sum(dim=1)
+            w_attn = attn.unsqueeze(1)
+            mean = torch.bmm(w_attn, feat_t).squeeze(1)
+            second = torch.bmm(w_attn, feat_t.square()).squeeze(1)
             std = (second - mean.square()).clamp_min(1e-5).sqrt()
             pooled = torch.cat((mean, std), dim=-1)
 

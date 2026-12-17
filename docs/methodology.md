@@ -120,7 +120,10 @@ and V16 benches used an identical manifest (same SHA-256) and the same timed reg
 sessions. Release gates are 250 ms p95 and 2.0 GB.
 
 The older V14 Stage 5 benchmark timed each member separately on 4 s of random noise and summed the
-per-member mean latencies. It is not comparable and is cited only with that caveat.
+per-member mean latencies. It is not comparable and is cited only with that caveat. In the released
+package, the `shared_xlsr_trio_fp16` memory-sharing pattern is exposed via
+`Ensemble.from_bundle(..., share_backbones=True)` (`SharedBackboneDualHead`), alongside LoRA weight
+merging (`optimize=True`) and batched/prefetched `Ensemble.score_files(batch_size=16, num_workers=...)`.
 
 ## 6. Panel provenance and baselines
 

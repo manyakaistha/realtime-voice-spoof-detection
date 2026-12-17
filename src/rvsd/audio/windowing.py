@@ -28,10 +28,11 @@ def tile_short_xfa(wave: torch.Tensor, target: int = CLIP_SAMPLES) -> torch.Tens
     if fade <= 1 or n <= fade:
         return wave.repeat(math.ceil(target / n))[:target]
     t = torch.linspace(0.0, 1.0, fade, dtype=wave.dtype, device=wave.device)
-    out = wave.clone()
-    while int(out.numel()) < target:
-        blended = out[-fade:] * (1.0 - t) + wave[:fade] * t
-        out = torch.cat((out[:-fade], blended, wave[fade:]), dim=0)
+    blended = wave[-fade:] * (1.0 - t) + wave[:fade] * t
+    step = torch.cat((blended, wave[fade:-fade]), dim=0)
+    repeats = math.ceil((target - n) / (n - fade))
+    repeated = step if repeats == 1 else step.repeat(repeats)
+    out = torch.cat((wave[:-fade], repeated, wave[-fade:]), dim=0)
     return out[:target]
 
 
@@ -40,8 +41,7 @@ def normalize_wave_fp32(wave: torch.Tensor, mask: torch.Tensor | None = None) ->
     with torch.autocast("cuda", enabled=False):
         x = wave.float()
         if mask is None:
-            mean = x.mean(dim=-1, keepdim=True)
-            var = x.var(dim=-1, keepdim=True, unbiased=False)
+            var, mean = torch.var_mean(x, dim=-1, unbiased=False, keepdim=True)
             return (x - mean) / torch.sqrt(var + 1e-7)
         m = mask.to(dtype=torch.float32, device=x.device)
         denom = m.sum(dim=-1, keepdim=True).clamp_min(1.0)
@@ -101,11 +101,33 @@ def windows_from_samples(
     short_policy: str = "xfa",
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Return ``(waves[W, 64000], masks[W, 64000])`` for one decoded mono file at its native rate."""
-    needed = round(CLIP_SAMPLES * sample_rate / SAMPLE_RATE)
-    waves, masks = [], []
-    for start in plan_windows(len(samples), sample_rate, max_windows):
-        seg = torch.from_numpy(np.ascontiguousarray(samples[start : start + needed]))
-        wave, mask = crop_or_pad_wave(resample_to_16k(seg, sample_rate), CLIP_SAMPLES, short_policy=short_policy)
-        waves.append(wave)
-        masks.append(mask)
-    return torch.stack(waves), torch.stack(masks)
+    src_sr = int(sample_rate)
+    needed = round(CLIP_SAMPLES * src_sr / SAMPLE_RATE)
+    starts = plan_windows(len(samples), src_sr, max_windows)
+    if len(starts) > 1:
+        segs = torch.stack([
+            torch.from_numpy(np.ascontiguousarray(samples[start : start + needed]))
+            for start in starts
+        ])
+        resampled = resample_to_16k(segs, src_sr)
+        if short_policy == "xfa":
+            n_out = int(resampled.shape[-1])
+            if n_out > CLIP_SAMPLES:
+                off = (n_out - CLIP_SAMPLES) // 2
+                waves = resampled[:, off : off + CLIP_SAMPLES]
+            elif n_out == CLIP_SAMPLES:
+                waves = resampled
+            else:
+                waves = torch.stack([tile_short_xfa(w, CLIP_SAMPLES) for w in resampled])
+            return waves, torch.ones((len(starts), CLIP_SAMPLES), dtype=torch.bool)
+        waves, masks = [], []
+        for w in resampled:
+            wave, mask = crop_or_pad_wave(w, CLIP_SAMPLES, short_policy=short_policy)
+            waves.append(wave)
+            masks.append(mask)
+        return torch.stack(waves), torch.stack(masks)
+
+    start = starts[0]
+    seg = torch.from_numpy(np.ascontiguousarray(samples[start : start + needed]))
+    wave, mask = crop_or_pad_wave(resample_to_16k(seg, src_sr), CLIP_SAMPLES, short_policy=short_policy)
+    return wave.unsqueeze(0), mask.unsqueeze(0)

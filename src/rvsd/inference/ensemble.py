@@ -8,7 +8,9 @@ present) the lock file are hash-checked before any weight is used.
 from __future__ import annotations
 
 import json
+from collections import deque
 from collections.abc import Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -22,8 +24,9 @@ from ..calibration.quality_features import extract_quality_features, feature_mat
 from ..calibration.ridge import apply_ridge_calibrator, blend_model_scores
 from ..calibration.softmin_moe import apply_softmin_moe
 from ..constants import DCF_LLR_THRESHOLD, EVAL_MAX_WINDOWS
+from ..models.backbones import SSLDetector, resolve_backbone_name
 from ..models.checkpoint import build_from_checkpoint, read_checkpoint, sha256_file
-from ..models.shared_wavlm import SharedWavLMDualHead
+from ..models.shared_wavlm import SharedBackboneDualHead, SharedWavLMDualHead
 
 SYSTEMS = ("v14", "v16")
 
@@ -42,6 +45,16 @@ def pick_device(name: str = "auto") -> torch.device:
     if name != "auto":
         return torch.device(name)
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def configure_torch_backends(device: torch.device) -> None:
+    """Enable TF32 and cuDNN autotuning for fixed-window inference on CUDA."""
+    if device.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+        torch.backends.cudnn.benchmark = True
+        if hasattr(torch, "set_float32_matmul_precision"):
+            torch.set_float32_matmul_precision("high")
 
 
 @dataclass
@@ -117,6 +130,8 @@ class Ensemble:
         device: str = "auto",
         config: str | Path | None = None,
         verify: bool = True,
+        optimize: bool = True,
+        share_backbones: bool = False,
     ) -> Ensemble:
         if system not in SYSTEMS:
             raise ValueError(f"system must be one of {SYSTEMS}")
@@ -163,6 +178,8 @@ class Ensemble:
             saved[name] = rec
 
         dev = pick_device(device)
+        if optimize:
+            configure_torch_backends(dev)
         runners: list[tuple[torch.nn.Module, dict[str, str | None]]] = []
         pair = (cfg.get("shared_wavlm") or {}).get("members")
         if pair:
@@ -172,9 +189,29 @@ class Ensemble:
             dual = SharedWavLMDualHead(left, right, expected_base_sha256=base).to(dev).eval()
             runners.append((dual, dict(zip(dual.slot_names, order))))
         shared = set(pair or [])
-        for name in calibrator["model_names"]:
-            if name not in shared:
-                runners.append((build_from_checkpoint(saved[name]).to(dev).eval(), {None: name}))
+        remaining = [name for name in calibrator["model_names"] if name not in shared]
+        if share_backbones and len(remaining) > 1:
+            by_backbone: dict[str, list[str]] = {}
+            for name in remaining:
+                bb = resolve_backbone_name(members[name]["backbone"])
+                by_backbone.setdefault(bb, []).append(name)
+            for group in by_backbone.values():
+                while len(group) >= 2:
+                    n0, n1 = group.pop(0), group.pop(0)
+                    left, right = build_from_checkpoint(saved[n0]), build_from_checkpoint(saved[n1])
+                    dual = SharedBackboneDualHead(left, right, slot_names=(n0, n1)).to(dev).eval()
+                    runners.append((dual, {n0: n0, n1: n1}))
+                for name in group:
+                    det = build_from_checkpoint(saved[name]).to(dev).eval()
+                    if optimize and isinstance(det, SSLDetector):
+                        det.merge_lora()
+                    runners.append((det, {None: name}))
+        else:
+            for name in remaining:
+                det = build_from_checkpoint(saved[name]).to(dev).eval()
+                if optimize and isinstance(det, SSLDetector):
+                    det.merge_lora()
+                runners.append((det, {None: name}))
         threshold = float(cfg.get("threshold", calibrator.get("optimal_threshold", DCF_LLR_THRESHOLD)))
         return cls(
             system=system, runners=runners, calibrator=calibrator, mil_alpha=mil_alpha, threshold=threshold,
@@ -183,9 +220,19 @@ class Ensemble:
         )
 
     @torch.inference_mode()
-    def window_scores(self, waves: torch.Tensor, masks: torch.Tensor) -> dict[str, np.ndarray]:
+    def window_scores(self, waves: torch.Tensor, masks: torch.Tensor | None = None) -> dict[str, np.ndarray]:
         """Per-member ``[W, 2]`` array of (logit, mil_logit) for a stack of windows."""
-        waves, masks = waves.to(self.device), masks.to(self.device)
+        if masks is not None and masks.device.type == "cpu" and bool(masks.all()):
+            masks = None
+        non_blocking = self.device.type == "cuda"
+        if waves.device != self.device:
+            if non_blocking and waves.device.type == "cpu" and not waves.is_pinned():
+                waves = waves.pin_memory()
+            waves = waves.to(self.device, non_blocking=non_blocking)
+        if masks is not None and masks.device != self.device:
+            if non_blocking and masks.device.type == "cpu" and not masks.is_pinned():
+                masks = masks.pin_memory()
+            masks = masks.to(self.device, non_blocking=non_blocking)
         out: dict[str, np.ndarray] = {}
         with torch.autocast("cuda", enabled=self.device.type == "cuda"):
             for module, slots in self.runners:
@@ -217,13 +264,113 @@ class Ensemble:
             return llr, [g or None for g in info["router_group"].tolist()]
         return apply_ridge_calibrator(self.calibrator, member_scores), [None] * len(scored)
 
-    def score_files(self, paths: Sequence[str | Path]) -> list[FileScore]:
-        scored = []
-        for p in paths:
-            samples, sr = load_audio(str(p))
-            if samples.size == 0:
-                raise ValueError(f"{p}: empty audio")
-            scored.append(self.score_samples(samples, sr))
+    def _prepare_file(self, path: str | Path) -> tuple[torch.Tensor, torch.Tensor, dict[str, float] | None]:
+        samples, sr = load_audio(str(path))
+        if samples.size == 0:
+            raise ValueError(f"{path}: empty audio")
+        waves, masks = windows_from_samples(
+            samples, sr, max_windows=self.max_windows, short_policy=self.short_policy
+        )
+        pcm_features = extract_quality_features(host_pcm(samples, sr)) if self.use_router else None
+        return waves, masks, pcm_features
+
+    def score_files(
+        self,
+        paths: Sequence[str | Path],
+        *,
+        batch_size: int = 16,
+        num_workers: int | None = None,
+    ) -> list[FileScore]:
+        if batch_size < 1:
+            raise ValueError("batch_size must be >= 1")
+        n_files = len(paths)
+        if n_files == 0:
+            return []
+        workers = (min(4, n_files) if n_files > 1 else 0) if num_workers is None else int(num_workers)
+        if workers < 0:
+            raise ValueError("num_workers must be >= 0")
+
+        file_n_windows = [0] * n_files
+        file_qfeats: list[dict[str, float] | None] = [None] * n_files
+        logit_sums = [{n: 0.0 for n in self.member_names} for _ in range(n_files)]
+        mil_sums = [{n: 0.0 for n in self.member_names} for _ in range(n_files)]
+
+        pending_waves: list[torch.Tensor] = []
+        pending_masks: list[torch.Tensor] = []
+        pending_slices: list[tuple[int, int, int]] = []
+        pending_count = 0
+
+        def _flush() -> None:
+            nonlocal pending_waves, pending_masks, pending_slices, pending_count
+            if pending_count == 0:
+                return
+            batch_waves = pending_waves[0] if len(pending_waves) == 1 else torch.cat(pending_waves, dim=0)
+            if all(bool(m.all()) for m in pending_masks):
+                batch_masks = None
+            else:
+                batch_masks = pending_masks[0] if len(pending_masks) == 1 else torch.cat(pending_masks, dim=0)
+            scores = self.window_scores(batch_waves, batch_masks)
+            for f_idx, r_start, r_end in pending_slices:
+                for name in self.member_names:
+                    arr = scores[name][r_start:r_end]
+                    logit_sums[f_idx][name] += float(arr[:, 0].sum())
+                    mil_sums[f_idx][name] += float(arr[:, 1].sum())
+            pending_waves = []
+            pending_masks = []
+            pending_slices = []
+            pending_count = 0
+
+        def _enqueue(f_idx: int, waves: torch.Tensor, masks: torch.Tensor, qfeat: dict[str, float] | None) -> None:
+            nonlocal pending_count
+            w_total = int(waves.shape[0])
+            file_n_windows[f_idx] = w_total
+            file_qfeats[f_idx] = qfeat
+            offset = 0
+            while offset < w_total:
+                space = batch_size - pending_count
+                take = min(space, w_total - offset)
+                pending_waves.append(waves[offset : offset + take])
+                pending_masks.append(masks[offset : offset + take])
+                pending_slices.append((f_idx, pending_count, pending_count + take))
+                pending_count += take
+                offset += take
+                if pending_count >= batch_size:
+                    _flush()
+
+        def _iter_prepared():
+            if workers == 0:
+                for p in paths:
+                    yield self._prepare_file(p)
+                return
+            prefetch = max(workers * 2, 8)
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                futures: deque[Future] = deque()
+                path_iter = iter(paths)
+                for _ in range(min(prefetch, n_files)):
+                    futures.append(pool.submit(self._prepare_file, next(path_iter)))
+                while futures:
+                    fut = futures.popleft()
+                    for p in path_iter:
+                        futures.append(pool.submit(self._prepare_file, p))
+                        break
+                    yield fut.result()
+
+        with torch.inference_mode():
+            for f_idx, (waves, masks, qfeat) in enumerate(_iter_prepared()):
+                _enqueue(f_idx, waves, masks, qfeat)
+            _flush()
+
+        scored: list[dict] = []
+        for f_idx in range(n_files):
+            nw = file_n_windows[f_idx]
+            blended, members = {}, {}
+            for name in self.member_names:
+                logit = logit_sums[f_idx][name] / nw
+                mil = mil_sums[f_idx][name] / nw
+                blended[name] = float(blend_model_scores(logit, mil, self.mil_alpha[name]))
+                members[name] = {"logit": float(logit), "mil_logit": float(mil), "blended": blended[name]}
+            scored.append({"blended": blended, "members": members, "n_windows": nw, "pcm_features": file_qfeats[f_idx]})
+
         llr, groups = self.calibrate(scored)
         return [
             FileScore(

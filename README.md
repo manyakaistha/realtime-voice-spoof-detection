@@ -126,6 +126,30 @@ The hard neural-codec improvements that motivated V16 on `eval_18k` (**C04 `−1
 - Both systems clear the `250 ms` latency budget comfortably, but **latency ordering reverses between max-p95 and median-p95**, so the speed difference is **inconclusive**.
 - Timings cover decoded PCM to calibrated LLR (including V16's live 7-feature quality routing); **FLAC decoding (`101.54 ms` p95 separately) is excluded**. Source: [`results/deploy_bench.json`](results/deploy_bench.json).
 
+### Runtime optimization & memory footprint
+
+Beyond the frozen T4 baseline above, `rvsd` implements exact, FP32-parity (`atol <= 1e-5`) runtime and memory optimizations in [`src/rvsd/`](src/rvsd):
+
+- **LoRA weight folding (`AttnLoraLinear.merge()` / `merge_lora()`):** In eval mode, folds `(lora_B @ lora_A) * scaling` into `base_layer.weight` in FP32 (`optimize=True`, default), eliminating 144 low-rank forward branches and dynamic `.weight` recomputation per backbone while auto-unmerging on `.train(True)` or `load_state_dict`.
+- **Generalized backbone sharing (`SharedBackboneDualHead`):** `Ensemble.from_bundle(..., share_backbones=True)` pairs any remaining same-backbone members (such as V14's two `XLS-R-300M` detectors) onto one SHA-256-verified frozen base, matching the `shared_xlsr_trio_fp16` footprint (`1.4485 GB` T4 FP16 peak VRAM, **−29.3%** vs. `2.0484 GB`).
+- **Unmasked head fast paths & fused reductions:** `MHFADispBackend`, `SLSAASISTBackend`, and `FixedNes2NetXBackend` skip `masked_fill`, mask pooling, and `key_padding_mask` whenever all frames are valid (the common 4 s `tile_short_xfa` path), while `MHFADispBackend` replaces strided `std()` with mean-centered squared dispersion and `bmm`/`einsum` pooling.
+- **Device-dispatched `PerLayerNormStack`:** Uses single-pass vectorized `F.layer_norm` + cached affine tensors on CUDA / `torch.compile`, and cache-resident per-layer normalization on CPU/MPS.
+- **Audio & pipeline throughput:** `@lru_cache` resamplers (`_get_resampler`), precomputed spectral constants in [`quality_features.py`](src/rvsd/calibration/quality_features.py) with prefix-only `host_pcm`, single-step `tile_short_xfa` tiling, and cross-file window packing + `ThreadPoolExecutor` audio prefetch in `Ensemble.score_files(batch_size=16, num_workers=...)`.
+
+| Component Micro-Benchmark *(Apple M4 `arm64`, PyTorch `2.6.0` / `2.14.0`, alternating A/B)* | Baseline → Optimized | Verified Speedup | Max Parity Diff |
+| :--- | ---: | ---: | ---: |
+| `AttnLoraLinear` 24-layer (`fwd + .weight`, MPS) | `29.84 → 14.26 ms` | **2.09×** | `1.3e-7` |
+| `AttnLoraLinear` 24-layer (`fwd + .weight`, CPU) | `43.49 → 28.80 ms` | **1.51×** | `2.3e-7` |
+| `AttnLoraLinear` 144-module 6-proj stack (CPU) | `881.17 → 347.82 ms` | **2.53×** | `≤ 1e-5` |
+| `MHFADispBackend` (`[4, 25, 199, 1024]`; dispersion std `71.70 → 6.47 ms`, **11.08×**) | `98.48 → 16.57 ms` | **5.94×** | `≤ 1e-5` |
+| `SLSAASISTBackend` (`[4, 25, 199, 1024]`, unmasked fast path) | `12.06 → 8.58 ms` | **1.41×–1.42×** | `≤ 1e-5` |
+| `FixedNes2NetXBackend` (`[4, 25, 199, 1024]`, unmasked fast path + `einsum`) | `26.20 → 22.00 ms` | **1.19×** | `≤ 1e-5` |
+| `PerLayerNormStack` (25 layers, CPU device-dispatch vs. naive stack) | `6.74 → 4.98 ms` | **1.35×** | `≤ 1e-6` |
+| `Ensemble.score_files` (16 × 48 kHz FLACs, `batch_size=16, num_workers=4` vs `1, 0`) | `108.64 → 48.56 ms` | **2.24×** | `≤ 1e-6` |
+| `ModelEMA.update` (300 LoRA/head tensors, MPS `_foreach_*`, training pipeline) | `49.10 → 12.56 ms` | **3.91×** | — |
+
+<sub>The T4 table above reports the frozen T4 FP16 deployment benchmarks (`results/deploy_bench.json`); the component table reports alternating A/B micro-benchmarks measured on Apple M4 (CPU/MPS). All <strong>95 offline tests</strong> (`PYTHONPATH=src pytest -q`, including 23 parity tests in [`tests/test_optimizations.py`](tests/test_optimizations.py)) pass with FP32 parity `≤ 1e-5` and exact frozen `state_dict` key preservation.</sub>
+
 ---
 
 ## Quickstart
@@ -167,6 +191,20 @@ rvsd-eval --scores v14_scores.csv --labels labels.csv --speaker-col speaker_id \
   --compare v16_scores.csv --n-boot 1000 --seed 1337
 ```
 
+Or invoke the Python inference API directly with LoRA weight merging (`optimize=True`), generalized same-backbone sharing (`share_backbones=True`), and batched, prefetched file scoring:
+
+```python
+from rvsd.inference import Ensemble
+
+ens = Ensemble.from_bundle(
+    "bundles/v14",
+    "v14",
+    optimize=True,          # enables CUDA TF32/cuDNN + folds LoRA deltas via merge_lora()
+    share_backbones=True,   # shares one frozen XLS-R-300M base across AASIST & Nes2Net-X
+)
+scores = ens.score_files(paths, batch_size=16, num_workers=4)
+```
+
 Outputs are calibrated **log-likelihood ratios (LLRs)** where higher means more likely spoof; the frozen operating decision is `llr >= 0.6418538861723947` (`ln 1.9`). Every checkpoint, calibrator, and lock file is checked against its SHA-256 digest before inference runs.
 
 ---
@@ -203,9 +241,9 @@ The private [W&B experiment archive](https://wandb.ai/sih-telephoney-audio-deepf
 <summary><strong>Regenerate all graphics, figures, and unit tests locally</strong></summary>
 
 ```bash
-# Run package tests (metrics, windowing, calibration, models, quality features, bundle checks)
+# Run package tests (metrics, windowing, calibration, models, quality features, optimization parity, bundle checks)
 pip install -e '.[dev]'
-pytest
+PYTHONPATH=src pytest -q
 
 # Regenerate animated SVGs, README charts, and all 8 technical report figures from results/
 pip install matplotlib numpy
@@ -228,9 +266,9 @@ All figure scripts read exclusively from `results/` and packaged calibrator conf
 | [`docs/methodology.md`](docs/methodology.md) | ASVspoof 5 Track 1 cost model, paired speaker bootstrap, subgroup bounds, and registered decision rules |
 | [`docs/experiments_and_ablations.md`](docs/experiments_and_ablations.md) | Complete V1–V16 developmental history, negative results, and V14 selection post-mortem |
 | [`docs/reproducibility.md`](docs/reproducibility.md) | Environment pins, full SHA-256 manifest table, panel construction rules, and W&B archive notes |
-| [`src/rvsd/`](src/rvsd) | Modular package: audio windowing, `AttnLoraLinear`, `SharedWavLMDualHead`, detector heads, calibrators, CLI |
+| [`src/rvsd/`](src/rvsd) | Modular package: audio windowing, `AttnLoraLinear`, `SharedBackboneDualHead` / `SharedWavLMDualHead`, detector heads, calibrators, CLI |
 | [`results/`](results) | Scrubbed JSON/CSV measurement tables backing every table and figure |
-| [`tests/`](tests) | 70+ deterministic unit & parity tests (FP64 metrics, PAV isotonic `Cllr_min`, windowing, router, models) |
+| [`tests/`](tests) | **95 offline unit & parity tests** (`PYTHONPATH=src pytest -q`, including 23 optimization parity tests in [`tests/test_optimizations.py`](tests/test_optimizations.py); 7 bundle tests run when `RVSD_BUNDLE_DIR` is set) |
 
 ---
 

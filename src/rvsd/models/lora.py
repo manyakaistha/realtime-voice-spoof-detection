@@ -37,22 +37,80 @@ class AttnLoraLinear(nn.Module):
         self.lora_dropout = nn.Dropout(dropout) if dropout > 0.0 else nn.Identity()
         self.lora_A = nn.Linear(in_f, self.r, bias=False)
         self.lora_B = nn.Linear(self.r, out_f, bias=False)
+        self._merged = False
         nn.init.kaiming_uniform_(self.lora_A.weight, a=math.sqrt(5))
         nn.init.zeros_(self.lora_B.weight)
 
+    @torch.no_grad()
+    def merge(self) -> AttnLoraLinear:
+        """Fold the LoRA delta into ``base_layer.weight`` in FP32 and mark merged."""
+        if self._merged:
+            return self
+        delta = (self.lora_B.weight.detach().float() @ self.lora_A.weight.detach().float()) * self.scaling
+        merged = self.base_layer.weight.detach().float() + delta
+        self.base_layer.weight.data.copy_(merged.to(dtype=self.base_layer.weight.dtype))
+        self._merged = True
+        return self
+
+    @torch.no_grad()
+    def unmerge(self) -> AttnLoraLinear:
+        """Subtract the LoRA delta from ``base_layer.weight`` in FP32 to restore ``W_0``."""
+        if not self._merged:
+            return self
+        delta = (self.lora_B.weight.detach().float() @ self.lora_A.weight.detach().float()) * self.scaling
+        restored = self.base_layer.weight.detach().float() - delta
+        self.base_layer.weight.data.copy_(restored.to(dtype=self.base_layer.weight.dtype))
+        self._merged = False
+        return self
+
+    def train(self, mode: bool = True) -> AttnLoraLinear:
+        if mode and self._merged:
+            self.unmerge()
+        return super().train(mode)
+
+    def _load_from_state_dict(self, *args, **kwargs):
+        if self._merged:
+            self.unmerge()
+        return super()._load_from_state_dict(*args, **kwargs)
+
     @property
     def weight(self) -> torch.Tensor:
+        if self._merged:
+            return self.base_layer.weight
         delta = (self.lora_B.weight @ self.lora_A.weight) * self.scaling
-        return self.base_layer.weight + delta.to(dtype=self.base_layer.weight.dtype)
+        if delta.dtype != self.base_layer.weight.dtype:
+            delta = delta.to(dtype=self.base_layer.weight.dtype)
+        return self.base_layer.weight + delta
 
     @property
     def bias(self) -> torch.Tensor | None:
         return self.base_layer.bias
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if self._merged:
+            return self.base_layer(x)
         base_out = self.base_layer(x)
-        lora_out = self.lora_B(self.lora_A(self.lora_dropout(x))) * self.scaling
-        return base_out + lora_out.to(dtype=base_out.dtype)
+        inp = self.lora_dropout(x) if self.training else x
+        lora_out = self.lora_B(self.lora_A(inp)) * self.scaling
+        if lora_out.dtype != base_out.dtype:
+            lora_out = lora_out.to(dtype=base_out.dtype)
+        return base_out + lora_out
+
+
+def merge_lora(module: nn.Module) -> nn.Module:
+    """Merge every :class:`AttnLoraLinear` adapter inside ``module``."""
+    for child in module.modules():
+        if isinstance(child, AttnLoraLinear):
+            child.merge()
+    return module
+
+
+def unmerge_lora(module: nn.Module) -> nn.Module:
+    """Unmerge every :class:`AttnLoraLinear` adapter inside ``module``."""
+    for child in module.modules():
+        if isinstance(child, AttnLoraLinear):
+            child.unmerge()
+    return module
 
 
 def _resolve_encoder_layers(backbone: nn.Module):

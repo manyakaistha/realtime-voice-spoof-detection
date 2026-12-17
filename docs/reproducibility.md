@@ -5,7 +5,7 @@ one the reported numbers came from.
 
 ## 1. Environment
 
-- Python `>=3.10`; `torch>=2.4`, `torchaudio>=2.4`, `transformers>=4.46`, `soundfile>=0.12`, `numpy>=1.24`,
+- Python `>=3.11`; `torch>=2.6`, `torchaudio>=2.6`, `transformers>=5.2`, `soundfile>=0.12`, `numpy>=1.24`,
   `scipy>=1.10`, `pyyaml>=6.0`. Optional: `wandb>=0.16` for weight download, `pytest` and `ruff` for
   development. Install with `pip install -e .` (add `'.[wandb]'` or `'.[dev]'`).
 - Backbones are resolved from the Hugging Face hub by name (`facebook/wav2vec2-xls-r-300m`,
@@ -15,8 +15,12 @@ one the reported numbers came from.
   protocol in [methodology](methodology.md) Section 5. Latency on other hardware will differ.
 - Metrics are computed in FP64 with NumPy only (no scikit-learn); the ROC and isotonic routines reproduce
   the scikit-learn behaviour that the archived numbers were computed with.
-- `pytest` runs the metric, calibration, windowing, quality-feature, model and bundle tests. They do not
-  need audio or weights beyond small synthetic inputs.
+- `PYTHONPATH=src pytest -q` runs **95 offline unit and parity tests** (metric, calibration, windowing,
+  quality-feature, model, optimization-parity, and offline bundle checks; 7 bundle-loading tests in
+  `tests/test_bundles.py` are skipped unless `RVSD_BUNDLE_DIR` is set). They do not need audio or weights
+  beyond small synthetic inputs. In particular, `tests/test_optimizations.py` provides **23 tests**
+  verifying FP32 numerical parity (`atol <= 1e-5`), exact frozen `state_dict` key preservation, cache
+  invalidation, and batched/prefetched scoring equivalence.
 
 ## 2. Bundles and hash verification
 
@@ -45,6 +49,18 @@ before using any weight. Do not pass `--no-verify` when reproducing reported num
 weights only; the pretrained backbones are not part of any bundle.*
 
 The frozen decision threshold in both calibrators is 0.6418538861723947 = ln(1.9).
+
+### Runtime options and parity guarantees
+
+The Python inference API exposes two runtime-optimization controls on `Ensemble.from_bundle(...)` and two throughput controls on `Ensemble.score_files(...)`:
+
+- `Ensemble.from_bundle(bundle, system, *, device="auto", config=None, verify=True, optimize=True, share_backbones=False)`:
+  - `optimize=True` (default) enables CUDA TF32 / cuDNN autotuning (`configure_torch_backends`) and folds LoRA deltas into `base_layer.weight` in FP32 via `merge_lora()` (`AttnLoraLinear.merge()`) for standalone detectors in eval mode.
+  - `share_backbones=True` (default `False`) pairs remaining same-backbone detectors onto a single frozen SSL base via `SharedBackboneDualHead` (e.g., sharing `XLS-R-300M` across V14's `SLS-AASIST` and `FixedNes2NetX`, matching the `shared_xlsr_trio_fp16` footprint).
+- `Ensemble.score_files(paths, *, batch_size=16, num_workers=None)`:
+  - Packs windows across files into batches of size `batch_size` (default `16`) and overlaps CPU audio decode, multi-window resampling, and quality-feature extraction via a `ThreadPoolExecutor` (`num_workers=None` defaults to `min(4, len(paths))` when `len(paths) > 1`, else `0`).
+
+All runtime paths preserve the bundle SHA-256 verification gates above (`verify=True`), preserve exact frozen `state_dict` keys (`AttnLoraLinear` auto-unmerges on `.train(True)` and `load_state_dict()`, and `PerLayerNormStack` invalidates its eval affine cache on weight reload or `.train(True)`), and maintain FP32 numerical parity (`atol <= 1e-5`, `rtol <= 1e-5`) verified across all 23 tests in `tests/test_optimizations.py`.
 
 ## 3. Rebuilding the sealed panels
 

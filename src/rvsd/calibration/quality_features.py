@@ -25,12 +25,23 @@ QUALITY_FEATURES = (
 MIN_SAMPLES = SAMPLE_RATE // 2  # shorter host audio is "unsupported" and falls back to the global map
 _FFT_SIZE, _FFT_HOP, _RMS_FRAME = 512, 256, 320
 
+_HANN_WINDOW = np.hanning(_FFT_SIZE)[None, :]
+_RFFT_FREQS = np.fft.rfftfreq(_FFT_SIZE, d=1.0 / SAMPLE_RATE)
+_LOW_END = int(np.searchsorted(_RFFT_FREQS, 1000.0, side="right"))
+_MID_END = int(np.searchsorted(_RFFT_FREQS, 4000.0, side="right"))
+_HIGH_END = int(np.searchsorted(_RFFT_FREQS, 8000.0, side="right"))
+
 
 def host_pcm(samples: np.ndarray, sample_rate: int) -> np.ndarray:
     """First 64000 samples of the file at 16 kHz (resampled from the native rate), without padding."""
+    src_sr = int(sample_rate)
+    if src_sr == SAMPLE_RATE:
+        return np.ascontiguousarray(samples[:CLIP_SAMPLES], dtype=np.float32)
     import torch
 
-    wave = resample_to_16k(torch.from_numpy(np.ascontiguousarray(samples, dtype=np.float32)), sample_rate)
+    needed = round(CLIP_SAMPLES * src_sr / SAMPLE_RATE) + src_sr // 2
+    clipped = np.ascontiguousarray(samples[:needed], dtype=np.float32)
+    wave = resample_to_16k(torch.from_numpy(clipped), src_sr)
     return wave[:CLIP_SAMPLES].numpy().astype(np.float32, copy=False)
 
 
@@ -45,23 +56,27 @@ def extract_quality_features(pcm: np.ndarray, sr: int = SAMPLE_RATE) -> dict[str
     n = int(x.size)
     if n == 0 or not np.isfinite(x).all():
         return {**{k: float("nan") for k in QUALITY_FEATURES}, "n_samples": float(n), "rms": float("nan")}
-    rms = float(np.sqrt(np.mean(x * x)))
+    rms = math.sqrt(float(np.dot(x, x)) / n)
     frames_src = x if n >= _FFT_SIZE else np.pad(x, (0, _FFT_SIZE - n))
     frames = np.lib.stride_tricks.sliding_window_view(frames_src, _FFT_SIZE)[::_FFT_HOP]
-    power = np.mean(np.abs(np.fft.rfft(frames * np.hanning(_FFT_SIZE)[None, :], axis=-1)) ** 2, axis=0)
-    freqs = np.fft.rfftfreq(_FFT_SIZE, d=1.0 / SAMPLE_RATE)
+    spec = np.fft.rfft(frames * _HANN_WINDOW, axis=-1)
+    power = np.mean(spec.real * spec.real + spec.imag * spec.imag, axis=0)
     total = float(power.sum())
     if total > 1e-20:
         cumulative = np.cumsum(power) / total
-        rolloff = float(freqs[min(int(np.searchsorted(cumulative, 0.85)), len(freqs) - 1)])
-        low = float(power[freqs <= 1000.0].sum() / total)
-        mid = float(power[(freqs > 1000.0) & (freqs <= 4000.0)].sum() / total)
-        high = float(power[(freqs > 4000.0) & (freqs <= 8000.0)].sum() / total)
+        rolloff = float(_RFFT_FREQS[min(int(np.searchsorted(cumulative, 0.85)), len(_RFFT_FREQS) - 1)])
+        low = float(power[:_LOW_END].sum() / total)
+        mid = float(power[_LOW_END:_MID_END].sum() / total)
+        high = float(power[_MID_END:_HIGH_END].sum() / total)
     else:
         rolloff = low = mid = high = 0.0
     n_frames = max(1, n // _RMS_FRAME)
-    framed = np.pad(x, (0, max(0, n_frames * _RMS_FRAME - n)))[: n_frames * _RMS_FRAME].reshape(n_frames, _RMS_FRAME)
-    frame_rms = np.sqrt(np.mean(framed * framed, axis=1))
+    usable = n_frames * _RMS_FRAME
+    if n >= usable:
+        framed = x[:usable].reshape(n_frames, _RMS_FRAME)
+    else:
+        framed = np.pad(x, (0, usable - n)).reshape(n_frames, _RMS_FRAME)
+    frame_rms = np.sqrt(np.einsum("ij,ij->i", framed, framed) / _RMS_FRAME)
     nonzero = frame_rms[frame_rms > 0]
     floor = max(1e-4, 0.1 * float(np.median(nonzero))) if nonzero.size else 1e-4
     zcr = float(np.mean(np.signbit(x[1:]) != np.signbit(x[:-1]))) if n > 1 else 0.0

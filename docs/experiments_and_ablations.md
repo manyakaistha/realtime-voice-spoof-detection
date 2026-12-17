@@ -170,7 +170,7 @@ held out; C11 is a proxy excluded from training.
 | Step 4, Nes2Net-X full run | 12k development minDCF 0.13998 to 0.13142 (member alone) |
 | Step 5, calibration | `NO_KEEP_INCONCLUSIVE`: the locked fusion gave the V15 member weight 0.0; pooled out-of-fold minDCF 0.12000 against 0.11994 for V14 |
 
-*Panel: development panels (12k codec bank; pooled out-of-fold). Source: V15 progress notes and ledger.*
+*Panel: development panels (12k codec bank; pooled out-of-fold). Source: V15 progress notes and ledger. In `rvsd`, the `shared_xlsr_trio_fp16` pattern is generalized via `SharedBackboneDualHead` (`Ensemble.from_bundle(..., share_backbones=True)`).*
 
 41 of the member's 54 spoof corrections (76%) were already caught by the WavLM plus AASIST pair, which is
 why the gain was redundant inside the fusion. V15 never touched a sealed panel. The reusable outputs are the verified codec-bank
