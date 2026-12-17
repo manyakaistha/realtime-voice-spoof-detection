@@ -9,5 +9,5 @@
   <text x="36" y="164" font-family="'SF Pro Display', 'Inter', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="13.5" fill="#9e9ea4">Manya Kaistha · Software &amp; Sealed Confirmation Archive (V1–V16; Not Peer Reviewed)</text>
   <line x1="36" y1="180" x2="1164" y2="180" stroke="#2e2e32" stroke-width="1"/>
   <text x="36" y="198" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#9e9ea4">DECISION: <tspan fill="#f2f2f2" font-weight="700">CONFIRM_PASS_ITW_FAIL_18K_F1</tspan>  ·  SEED: 1337 (B=1,000)  ·  F2_RESERVE: UNTOUCHED</text>
-  <text x="1164" y="198" text-anchor="end" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#60a5fa" font-weight="700">CHAMPION: V14</text>
+  <text x="1164" y="198" text-anchor="end" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#60a5fa" font-weight="700">REFERENCE: V14</text>
 </svg>

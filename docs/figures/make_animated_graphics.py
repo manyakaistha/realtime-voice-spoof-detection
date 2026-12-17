@@ -291,17 +291,17 @@ def make_hero(theme_name: str, headline: dict, deploy: dict) -> str:
     and pre-registered confirmation on ASVspoof 5 &amp; In-the-Wild.
   </text>
 
-  <!-- Two system pills -->
+  <!-- Two system summary blocks -->
   <g transform="translate(50, 268)">
-    <rect x="0" y="0" width="232" height="44" rx="5" fill="{t["panel"]}" stroke="{t["v14_line"]}" stroke-width="1"/>
-    <rect x="0" y="0" width="3.5" height="44" rx="1.5" fill="{t["v14"]}"/>
-    <text x="14" y="17" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="1.1" fill="{t["v14"]}" font-weight="700">V14 · FROZEN CHAMPION</text>
-    <text x="14" y="34" font-family="{FONT_SANS}" font-size="12" fill="{t["ink"]}" font-weight="500">XLS-R×2 + WavLM · BOSARIS Ridge</text>
+    <rect x="0" y="0" width="240" height="44" rx="4" fill="{t["panel"]}" stroke="{t["line"]}" stroke-width="1"/>
+    <rect x="0" y="0" width="3" height="44" rx="1" fill="{t["v14"]}"/>
+    <text x="14" y="17" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="0.8" fill="{t["v14"]}" font-weight="700">V14 · INDEPENDENT-ENCODER TRIO</text>
+    <text x="14" y="34" font-family="{FONT_SANS}" font-size="11.8" fill="{t["ink"]}" font-weight="500">XLS-R ×2 + WavLM · Ridge Fusion</text>
 
-    <rect x="248" y="0" width="248" height="44" rx="5" fill="{t["panel"]}" stroke="{t["v16_line"]}" stroke-width="1"/>
-    <rect x="248" y="0" width="3.5" height="44" rx="1.5" fill="{t["v16"]}"/>
-    <text x="262" y="17" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="1.1" fill="{t["v16"]}" font-weight="700">V16 · CROSS-DOMAIN STUDY</text>
-    <text x="262" y="34" font-family="{FONT_SANS}" font-size="12" fill="{t["ink"]}" font-weight="500">Shared WavLM + Soup · softmin_moe</text>
+    <rect x="254" y="0" width="248" height="44" rx="4" fill="{t["panel"]}" stroke="{t["line"]}" stroke-width="1"/>
+    <rect x="254" y="0" width="3" height="44" rx="1" fill="{t["v16"]}"/>
+    <text x="268" y="17" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="0.8" fill="{t["v16"]}" font-weight="700">V16 · SHARED-WAVLM ROUTED TRIO</text>
+    <text x="268" y="34" font-family="{FONT_SANS}" font-size="11.8" fill="{t["ink"]}" font-weight="500">Shared WavLM + Soup · MoE Router</text>
   </g>
 
   <!-- Right-side acoustic legend box -->
@@ -347,7 +347,7 @@ def make_telemetry(theme_name: str, headline: dict, deploy: dict) -> str:
             "main": f"{p18['systems']['V14']['min_dcf']:.5f}",
             "unit": "V14 minDCF",
             "sub": f"V16: {p18['systems']['V16']['min_dcf']:.5f}  (Δ {p18['bootstrap']['delta_point']:+.5f})",
-            "badge": "V14 WINS · V16 FAILS GATE",
+            "badge": "V14 LOWER · V16 GATE FAIL",
             "bar_a": 0.72,
             "bar_b": 0.75,
         },
@@ -359,7 +359,7 @@ def make_telemetry(theme_name: str, headline: dict, deploy: dict) -> str:
             "main": f"{pf1['systems']['V14']['min_dcf']:.5f}",
             "unit": "V14 minDCF",
             "sub": f"V16: {pf1['systems']['V16']['min_dcf']:.5f}  (Δ {pf1['bootstrap']['delta_point']:+.5f})",
-            "badge": "V14 WINS · V16 FAILS GATE",
+            "badge": "V14 LOWER · V16 GATE FAIL",
             "bar_a": 0.66,
             "bar_b": 0.67,
         },
@@ -435,192 +435,255 @@ def make_telemetry(theme_name: str, headline: dict, deploy: dict) -> str:
 
 
 def make_architecture(theme_name: str, headline: dict) -> str:
+    """Clean vertical, publication-style dual-architecture schematic."""
     t = THEMES[theme_name]
-    w, h = 1200, 470
+    w, h = 920, 960
     thr = headline["frozen_threshold_llr"]
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Dual-system inference and calibration architecture for V14 and V16">
+    # Clean matte neutral tones (no neon tinted cards)
+    card_bg = t["panel"]
+    sub_bg = t["panel_alt"]
+    border = t["line"]
+    border_hi = t["line_strong"]
+    wire = t["dim"]
+
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Vertical system architecture diagram comparing V14 Independent-Encoder Ensemble and V16 Shared-WavLM Quality-Routed Ensemble">
   <defs>
-    <marker id="arrV14" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="{t["v14"]}"/>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 7 4 L 0 7 z" fill="{wire}"/>
     </marker>
-    <marker id="arrV16" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="{t["v16"]}"/>
+    <marker id="arrV14" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 7 4 L 0 7 z" fill="{t["v14"]}"/>
     </marker>
-    <marker id="arrNeu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="{t["muted"]}"/>
+    <marker id="arrV16" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 7 4 L 0 7 z" fill="{t["v16"]}"/>
     </marker>
   </defs>
   <style>
-    @keyframes flow {{
-      from {{ stroke-dashoffset: 36; }}
-      to {{ stroke-dashoffset: 0; }}
+    @keyframes pulseDot {{
+      0%, 100% {{ opacity: 0.25; }}
+      50% {{ opacity: 0.95; }}
     }}
-    @keyframes slotA {{
-      0%, 44% {{ opacity: 1.0; }}
-      50%, 94% {{ opacity: 0.34; }}
-      100% {{ opacity: 1.0; }}
-    }}
-    @keyframes slotB {{
-      0%, 44% {{ opacity: 0.34; }}
-      50%, 94% {{ opacity: 1.0; }}
-      100% {{ opacity: 0.34; }}
-    }}
-    .bus-v14 {{ stroke-dasharray: 6 6; animation: flow 1.5s linear infinite; }}
-    .bus-v16 {{ stroke-dasharray: 6 6; animation: flow 1.5s linear infinite; }}
-    .bus-q   {{ stroke-dasharray: 4 5; animation: flow 2.1s linear infinite; }}
-    .slot-a  {{ animation: slotA 3.6s ease-in-out infinite; }}
-    .slot-b  {{ animation: slotB 3.6s ease-in-out infinite; }}
+    .sig-a {{ animation: pulseDot 3.2s ease-in-out infinite 0.0s; }}
+    .sig-b {{ animation: pulseDot 3.2s ease-in-out infinite 1.6s; }}
     @media (prefers-reduced-motion: reduce) {{
-      .bus-v14, .bus-v16, .bus-q, .slot-a, .slot-b {{ animation: none !important; opacity: 1 !important; }}
+      .sig-a, .sig-b {{ animation: none !important; opacity: 0.85 !important; }}
     }}
   </style>
 
-  <!-- Canvas -->
-  <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="10" fill="{t["bg"]}" stroke="{t["line"]}" stroke-width="1"/>
+  <!-- Outer frame -->
+  <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="6" fill="{t["bg"]}" stroke="{border}" stroke-width="1"/>
 
-  <!-- Header bar -->
-  <text x="28" y="31" font-family="{FONT_MONO}" font-size="10.5" letter-spacing="1.4" fill="{t["v16"]}" font-weight="700">SIGNAL FLOW &amp; ENSEMBLE TOPOLOGY</text>
-  <text x="1172" y="31" text-anchor="end" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">FP16 BACKBONES (SDPA + AttnLoraLinear) · FP32 HEADS · FP64 CALIBRATION</text>
-  <line x1="28" y1="44" x2="1172" y2="44" stroke="{t["line"]}" stroke-width="1"/>
+  <!-- Header -->
+  <text x="36" y="34" font-family="{FONT_SANS}" font-size="16" font-weight="700" fill="{t["ink"]}">Inference &amp; Calibration Architecture</text>
+  <text x="884" y="34" text-anchor="end" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">FP16 SSL Backbones · FP32 Heads · FP64 Calibration</text>
+  <line x1="36" y1="48" x2="884" y2="48" stroke="{border}" stroke-width="1"/>
 
-  <!-- STAGE 1: Input & Windowing -->
-  <g transform="translate(28, 134)">
-    <rect x="0" y="0" width="164" height="114" rx="6" fill="{t["panel"]}" stroke="{t["line_strong"]}" stroke-width="1"/>
-    <text x="12" y="20" font-family="{FONT_MONO}" font-size="9" letter-spacing="1" fill="{t["muted"]}" font-weight="700">01 · FRONT END</text>
-    <text x="12" y="42" font-family="{FONT_SANS}" font-size="14" font-weight="700" fill="{t["ink"]}">16 kHz Audio</text>
-    <text x="12" y="61" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">≤ 4 × 4.0 s windows</text>
-    <text x="12" y="77" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">tile_short_xfa (&lt;4s)</text>
-    <text x="12" y="93" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">FP32 zero-mean norm</text>
-    <!-- Mini waveform glyph -->
-    <path d="M12 104 L24 104 L29 98 L35 109 L42 96 L48 108 L55 100 L61 106 L68 97 L75 109 L82 101 L89 104 L152 104"
-          fill="none" stroke="{t["v14"]}" stroke-width="1.3" opacity="0.85"/>
+  <!-- ================================================================ -->
+  <!-- TIER 1: SHARED INPUT & WINDOWING FRONT END                        -->
+  <!-- ================================================================ -->
+  <g transform="translate(180, 68)">
+    <rect x="0" y="0" width="560" height="74" rx="4" fill="{card_bg}" stroke="{border_hi}" stroke-width="1.1"/>
+    <text x="280" y="23" text-anchor="middle" font-family="{FONT_SANS}" font-size="13.5" font-weight="700" fill="{t["ink"]}">Input Speech &amp; Windowing Front End</text>
+    <text x="280" y="43" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" fill="{t["muted"]}">16 kHz mono PCM · up to 4 evenly spaced 4.0 s windows (cross-faded tiling if &lt; 4 s)</text>
+    <text x="280" y="61" text-anchor="middle" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">Zero-mean, unit-variance normalization (FP32)</text>
   </g>
 
-  <!-- Side-channel quality extractor -->
-  <g transform="translate(28, 344)">
-    <rect x="0" y="0" width="164" height="86" rx="6" fill="{t["panel"]}" stroke="{t["v16_line"]}" stroke-width="1"/>
-    <text x="12" y="20" font-family="{FONT_MONO}" font-size="9" letter-spacing="1" fill="{t["v16"]}" font-weight="700">QUALITY FEATURES</text>
-    <text x="12" y="40" font-family="{FONT_SANS}" font-size="13" font-weight="700" fill="{t["ink"]}">v15-quality-1 (7D)</text>
-    <text x="12" y="57" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">first 4 s pre-tiling</text>
-    <text x="12" y="72" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">rolloff · bands · ZCR</text>
+  <!-- Trunk split from Tier 1 to Column A (left) and Column B (right) -->
+  <path d="M460 142 L460 164" fill="none" stroke="{wire}" stroke-width="1.2"/>
+  <path d="M234 164 L652 164" fill="none" stroke="{wire}" stroke-width="1.2"/>
+  <path d="M234 164 L234 192" fill="none" stroke="{t["v14"]}" stroke-width="1.3" marker-end="url(#arrV14)"/>
+  <path d="M652 164 L652 192" fill="none" stroke="{t["v16"]}" stroke-width="1.3" marker-end="url(#arrV16)"/>
+  <!-- Side quality-feature rail from Tier 1 right side down to Router -->
+  <path d="M740 105 L864 105 L864 543 L832 543" fill="none" stroke="{wire}" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+  <text x="878" y="340" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}" transform="rotate(-90 878 340)">First 4 s PCM (pre-tiling) → Acoustic Quality Features</text>
+
+  <!-- Subtle vertical column divider -->
+  <line x1="454" y1="184" x2="454" y2="796" stroke="{border}" stroke-width="1" stroke-dasharray="3 4"/>
+
+  <!-- ================================================================ -->
+  <!-- LEFT COLUMN: V14 — INDEPENDENT-ENCODER ENSEMBLE                  -->
+  <!-- ================================================================ -->
+  <g transform="translate(36, 196)">
+    <!-- Column header -->
+    <rect x="0" y="0" width="396" height="46" rx="4" fill="{card_bg}" stroke="{border}" stroke-width="1"/>
+    <rect x="0" y="0" width="396" height="2.5" rx="1" fill="{t["v14"]}"/>
+    <text x="16" y="21" font-family="{FONT_SANS}" font-size="13.5" font-weight="700" fill="{t["ink"]}">V14: Independent-Encoder Ensemble</text>
+    <text x="16" y="37" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">3 separate SSL backbones · 2.05 GB peak VRAM (T4 FP16)</text>
+
+    <!-- Connector from header to 3 parallel encoders -->
+    <path d="M198 46 L198 64 M66 64 L330 64 M66 64 L66 80 M198 64 L198 80 M330 64 L330 80"
+          fill="none" stroke="{wire}" stroke-width="1.15"/>
+
+    <!-- Encoder 1 -->
+    <rect x="4" y="80" width="124" height="62" rx="4" fill="{card_bg}" stroke="{border_hi}" stroke-width="1"/>
+    <text x="66" y="102" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.8" font-weight="700" fill="{t["ink"]}">XLS-R-300M</text>
+    <text x="66" y="119" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.2" fill="{t["muted"]}">All-layer LoRA</text>
+    <text x="66" y="133" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["muted"]}">r=16 · 24 layers</text>
+
+    <!-- Encoder 2 -->
+    <rect x="136" y="80" width="124" height="62" rx="4" fill="{card_bg}" stroke="{border_hi}" stroke-width="1"/>
+    <text x="198" y="102" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.8" font-weight="700" fill="{t["ink"]}">WavLM-Large</text>
+    <text x="198" y="119" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.2" fill="{t["muted"]}">All-layer LoRA</text>
+    <text x="198" y="133" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["muted"]}">r=16 · 24 layers</text>
+
+    <!-- Encoder 3 -->
+    <rect x="268" y="80" width="124" height="62" rx="4" fill="{card_bg}" stroke="{border_hi}" stroke-width="1"/>
+    <text x="330" y="102" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.8" font-weight="700" fill="{t["ink"]}">XLS-R-300M</text>
+    <text x="330" y="119" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.2" fill="{t["muted"]}">All-layer LoRA</text>
+    <text x="330" y="133" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["muted"]}">r=16 · 24 layers</text>
+
+    <!-- Arrows Encoders -> Heads -->
+    <path d="M66 142 L66 172" fill="none" stroke="{wire}" stroke-width="1.15" marker-end="url(#arr)"/>
+    <path d="M198 142 L198 172" fill="none" stroke="{wire}" stroke-width="1.15" marker-end="url(#arr)"/>
+    <path d="M330 142 L330 172" fill="none" stroke="{wire}" stroke-width="1.15" marker-end="url(#arr)"/>
+
+    <!-- Head 1 -->
+    <rect x="4" y="176" width="124" height="64" rx="4" fill="{sub_bg}" stroke="{border}" stroke-width="1"/>
+    <text x="66" y="198" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.8" font-weight="700" fill="{t["ink"]}">SLS-AASIST</text>
+    <text x="66" y="215" text-anchor="middle" font-family="{FONT_SANS}" font-size="10" fill="{t["muted"]}">Graph attention</text>
+    <text x="66" y="231" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" fill="{t["v14"]}">α_MIL = 0.15</text>
+
+    <!-- Head 2 -->
+    <rect x="136" y="176" width="124" height="64" rx="4" fill="{sub_bg}" stroke="{border}" stroke-width="1"/>
+    <text x="198" y="198" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.8" font-weight="700" fill="{t["ink"]}">MHFA-Disp</text>
+    <text x="198" y="215" text-anchor="middle" font-family="{FONT_SANS}" font-size="10" fill="{t["muted"]}">Factorized attn</text>
+    <text x="198" y="231" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" fill="{t["v14"]}">α_MIL = 0.00</text>
+
+    <!-- Head 3 -->
+    <rect x="268" y="176" width="124" height="64" rx="4" fill="{sub_bg}" stroke="{border}" stroke-width="1"/>
+    <text x="330" y="198" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.8" font-weight="700" fill="{t["ink"]}">Nes2Net-X</text>
+    <text x="330" y="215" text-anchor="middle" font-family="{FONT_SANS}" font-size="10" fill="{t["muted"]}">Nested Res2Net</text>
+    <text x="330" y="231" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" fill="{t["v14"]}">α_MIL = 0.15</text>
+
+    <!-- Merge arrows to Aggregation -->
+    <path d="M66 240 L66 286 M198 240 L198 286 M330 240 L330 286 M66 286 L330 286 M198 286 L198 312"
+          fill="none" stroke="{wire}" stroke-width="1.15"/>
+    <path d="M198 300 L198 314" fill="none" stroke="{wire}" stroke-width="1.15" marker-end="url(#arr)"/>
+
+    <!-- Window Aggregation -->
+    <rect x="24" y="318" width="348" height="58" rx="4" fill="{card_bg}" stroke="{border}" stroke-width="1"/>
+    <text x="198" y="341" text-anchor="middle" font-family="{FONT_SANS}" font-size="12.2" font-weight="700" fill="{t["ink"]}">Window Mean &amp; Standardization</text>
+    <text x="198" y="361" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.8" fill="{t["muted"]}">Mean over ≤ 4 windows · z_j = (s_j − μ_j) / σ_j</text>
+
+    <!-- Arrow to Calibration -->
+    <path d="M198 376 L198 446" fill="none" stroke="{t["v14"]}" stroke-width="1.3" marker-end="url(#arrV14)"/>
+
+    <!-- V14 Calibration Block -->
+    <rect x="24" y="450" width="348" height="122" rx="4" fill="{card_bg}" stroke="{t["v14"]}" stroke-width="1.3"/>
+    <text x="198" y="476" text-anchor="middle" font-family="{FONT_SANS}" font-size="13" font-weight="700" fill="{t["ink"]}">BOSARIS Ridge Calibration</text>
+    <text x="198" y="497" text-anchor="middle" font-family="{FONT_SANS}" font-size="11" fill="{t["muted"]}">Non-negative L2 logistic fusion (λ = 5×10⁻⁴)</text>
+    <line x1="48" y1="510" x2="348" y2="510" stroke="{border}" stroke-width="1"/>
+    <text x="198" y="530" text-anchor="middle" font-family="{FONT_MONO}" font-size="10" fill="{t["ink"]}">w = [3.51, 3.11, 1.19] · b = 5.89</text>
+    <text x="198" y="550" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.8" fill="{t["v14"]}">Single global affine map (scale 1.20 folded)</text>
+
+    <!-- Exit line down to shared gate -->
+    <path d="M198 572 L198 614" fill="none" stroke="{t["v14"]}" stroke-width="1.3"/>
   </g>
 
-  <!-- Feed from Audio to Quality -->
-  <path d="M110 248 L110 340" fill="none" stroke="{t["v16"]}" stroke-width="1.4" class="bus-q" marker-end="url(#arrV16)"/>
+  <!-- ================================================================ -->
+  <!-- RIGHT COLUMN: V16 — SHARED-WAVLM ROUTED ENSEMBLE                 -->
+  <!-- ================================================================ -->
+  <g transform="translate(476, 196)">
+    <!-- Column header -->
+    <rect x="0" y="0" width="352" height="46" rx="4" fill="{card_bg}" stroke="{border}" stroke-width="1"/>
+    <rect x="0" y="0" width="352" height="2.5" rx="1" fill="{t["v16"]}"/>
+    <text x="16" y="21" font-family="{FONT_SANS}" font-size="13.5" font-weight="700" fill="{t["ink"]}">V16: Shared-WavLM Routed Ensemble</text>
+    <text x="16" y="37" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">2 resident backbones · 1.45 GB peak VRAM (−29%)</text>
 
-  <!-- UPPER TRACK: V14 FROZEN CHAMPION -->
-  <rect x="226" y="62" width="706" height="170" rx="8" fill="{t["v14_soft"]}" fill-opacity="0.34" stroke="{t["v14_line"]}" stroke-width="1"/>
-  <text x="242" y="83" font-family="{FONT_MONO}" font-size="10" letter-spacing="1.2" fill="{t["v14"]}" font-weight="700">V14 · FROZEN CHAMPION · 3 INDEPENDENT BACKBONES · PEAK 2.0484 GB</text>
+    <!-- Connector from header to 2 resident encoders -->
+    <path d="M176 46 L176 64 M62 64 L240 64 M62 64 L62 80 M240 64 L240 80"
+          fill="none" stroke="{wire}" stroke-width="1.15"/>
 
-  <!-- V14 Member 1 -->
-  <g transform="translate(244, 96)">
-    <rect x="0" y="0" width="234" height="36" rx="5" fill="{t["panel"]}" stroke="{t["v14_line"]}" stroke-width="1"/>
-    <text x="12" y="15" font-family="{FONT_SANS}" font-size="12" font-weight="700" fill="{t["ink"]}">XLS-R-300M · SLS-AASIST</text>
-    <text x="12" y="29" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">α_MIL = 0.15  ·  w = 3.5055</text>
+    <!-- Encoder A: XLS-R Soup -->
+    <rect x="4" y="80" width="116" height="62" rx="4" fill="{card_bg}" stroke="{border_hi}" stroke-width="1"/>
+    <text x="62" y="102" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t["ink"]}">XLS-R-300M</text>
+    <text x="62" y="119" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.2" fill="{t["muted"]}">LoRA Soup</text>
+    <text x="62" y="133" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["muted"]}">Weight avg.</text>
+
+    <!-- Encoder B: Shared WavLM-Large (1 frozen base, 2 LoRA slots) -->
+    <rect x="132" y="80" width="216" height="62" rx="4" fill="{card_bg}" stroke="{t["v16"]}" stroke-width="1.15"/>
+    <text x="240" y="101" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.8" font-weight="700" fill="{t["ink"]}">Shared WavLM-Large (1× Base)</text>
+    <rect x="144" y="112" width="90" height="20" rx="3" fill="{sub_bg}" stroke="{border}" stroke-width="0.9"/>
+    <circle cx="154" cy="122" r="2.5" fill="{t["v16"]}" class="sig-a"/>
+    <text x="194" y="125.5" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["ink"]}">LoRA Slot 1</text>
+    <rect x="246" y="112" width="90" height="20" rx="3" fill="{sub_bg}" stroke="{border}" stroke-width="0.9"/>
+    <circle cx="256" cy="122" r="2.5" fill="{t["v16"]}" class="sig-b"/>
+    <text x="296" y="125.5" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["ink"]}">LoRA Slot 2</text>
+
+    <!-- Arrows Encoders -> 3 Heads -->
+    <path d="M62 142 L62 172" fill="none" stroke="{wire}" stroke-width="1.15" marker-end="url(#arr)"/>
+    <path d="M189 142 L189 172" fill="none" stroke="{wire}" stroke-width="1.15" marker-end="url(#arr)"/>
+    <path d="M291 142 L291 172" fill="none" stroke="{wire}" stroke-width="1.15" marker-end="url(#arr)"/>
+
+    <!-- Head 1: SLS-AASIST -->
+    <rect x="4" y="176" width="116" height="64" rx="4" fill="{sub_bg}" stroke="{border}" stroke-width="1"/>
+    <text x="62" y="198" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t["ink"]}">SLS-AASIST</text>
+    <text x="62" y="215" text-anchor="middle" font-family="{FONT_SANS}" font-size="10" fill="{t["muted"]}">Graph attention</text>
+    <text x="62" y="231" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" fill="{t["v16"]}">α_MIL = 0.15</text>
+
+    <!-- Head 2: MHFA-Disp (1) -->
+    <rect x="132" y="176" width="104" height="64" rx="4" fill="{sub_bg}" stroke="{border}" stroke-width="1"/>
+    <text x="184" y="198" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t["ink"]}">MHFA-Disp 1</text>
+    <text x="184" y="215" text-anchor="middle" font-family="{FONT_SANS}" font-size="9.8" fill="{t["muted"]}">Codec-tuned</text>
+    <text x="184" y="231" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" fill="{t["v16"]}">α_MIL = 0.00</text>
+
+    <!-- Head 3: MHFA-Disp (2) -->
+    <rect x="244" y="176" width="104" height="64" rx="4" fill="{sub_bg}" stroke="{border}" stroke-width="1"/>
+    <text x="296" y="198" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t["ink"]}">MHFA-Disp 2</text>
+    <text x="296" y="215" text-anchor="middle" font-family="{FONT_SANS}" font-size="9.8" fill="{t["muted"]}">V14 checkpoint</text>
+    <text x="296" y="231" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" fill="{t["v16"]}">α_MIL = 0.00</text>
+
+    <!-- Merge arrows to Aggregation + Soft-Min -->
+    <path d="M62 240 L62 286 M184 240 L184 286 M296 240 L296 286 M62 286 L296 286"
+          fill="none" stroke="{wire}" stroke-width="1.15"/>
+    <path d="M101 286 L101 314" fill="none" stroke="{wire}" stroke-width="1.15" marker-end="url(#arr)"/>
+
+    <!-- Window Aggregation + Soft-Min Consensus -->
+    <rect x="4" y="318" width="194" height="58" rx="4" fill="{card_bg}" stroke="{border}" stroke-width="1"/>
+    <text x="101" y="340" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.5" font-weight="700" fill="{t["ink"]}">Standardize + Soft-Min</text>
+    <text x="101" y="359" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.2" fill="{t["muted"]}">φ = [z₁, z₂, z₃, softmin(β=1.5)]</text>
+
+    <!-- Acoustic Quality Router (fed from right rail) -->
+    <rect x="210" y="310" width="142" height="74" rx="4" fill="{sub_bg}" stroke="{border_hi}" stroke-width="1"/>
+    <text x="281" y="331" text-anchor="middle" font-family="{FONT_SANS}" font-size="11.2" font-weight="700" fill="{t["ink"]}">Quality Router</text>
+    <text x="281" y="348" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["muted"]}">7 spectral / voicing</text>
+    <text x="281" y="362" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["muted"]}">features → 5-class</text>
+    <text x="281" y="375" text-anchor="middle" font-family="{FONT_MONO}" font-size="8.8" fill="{t["v16"]}">softmax p(q)</text>
+
+    <!-- Arrows to V16 Calibration Block -->
+    <path d="M101 376 L101 446" fill="none" stroke="{t["v16"]}" stroke-width="1.3" marker-end="url(#arrV16)"/>
+    <path d="M281 384 L281 446" fill="none" stroke="{wire}" stroke-width="1.15" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+
+    <!-- V16 Calibration Block -->
+    <rect x="4" y="450" width="348" height="122" rx="4" fill="{card_bg}" stroke="{t["v16"]}" stroke-width="1.3"/>
+    <text x="178" y="476" text-anchor="middle" font-family="{FONT_SANS}" font-size="13" font-weight="700" fill="{t["ink"]}">Quality-Routed Affine Mixture</text>
+    <text x="178" y="497" text-anchor="middle" font-family="{FONT_SANS}" font-size="11" fill="{t["muted"]}">5 monotone channel experts (softmin_moe)</text>
+    <line x1="28" y1="510" x2="328" y2="510" stroke="{border}" stroke-width="1"/>
+    <text x="178" y="530" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.6" fill="{t["ink"]}">clean · DSP-NB · DSP-WB · neural · compound</text>
+    <text x="178" y="550" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.6" fill="{t["v16"]}">Fallback to global map if &lt; 0.5 s or silent</text>
+
+    <!-- Exit line down to shared gate -->
+    <path d="M178 572 L178 614" fill="none" stroke="{t["v16"]}" stroke-width="1.3"/>
   </g>
-  <!-- V14 Member 2 -->
-  <g transform="translate(244, 140)">
-    <rect x="0" y="0" width="234" height="36" rx="5" fill="{t["panel"]}" stroke="{t["v14_line"]}" stroke-width="1"/>
-    <text x="12" y="15" font-family="{FONT_SANS}" font-size="12" font-weight="700" fill="{t["ink"]}">WavLM-Large · MHFA-Disp</text>
-    <text x="12" y="29" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">α_MIL = 0.00  ·  w = 3.1138</text>
-  </g>
-  <!-- V14 Member 3 -->
-  <g transform="translate(244, 184)">
-    <rect x="0" y="0" width="234" height="36" rx="5" fill="{t["panel"]}" stroke="{t["v14_line"]}" stroke-width="1"/>
-    <text x="12" y="15" font-family="{FONT_SANS}" font-size="12" font-weight="700" fill="{t["ink"]}">XLS-R-300M · Nes2Net-X</text>
-    <text x="12" y="29" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">α_MIL = 0.15  ·  w = 1.1889</text>
-  </g>
 
-  <!-- V14 Calibrator -->
-  <g transform="translate(560, 114)">
-    <rect x="0" y="0" width="352" height="92" rx="6" fill="{t["panel"]}" stroke="{t["v14"]}" stroke-width="1.3"/>
-    <text x="14" y="21" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="1" fill="{t["v14"]}" font-weight="700">CALIBRATION · BOSARIS RIDGE</text>
-    <text x="14" y="42" font-family="{FONT_SANS}" font-size="13.5" font-weight="700" fill="{t["ink"]}">Non-negative L2 Affine Fusion</text>
-    <text x="14" y="61" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">λ = 5e-4 · recalib scale = 1.1995</text>
-    <text x="14" y="78" font-family="{FONT_MONO}" font-size="10" fill="{t["v14"]}">eval_18k actDCF 0.08908 · F1 0.08436</text>
+  <!-- ================================================================ -->
+  <!-- TIER 3: SHARED BAYES DECISION THRESHOLD                          -->
+  <!-- ================================================================ -->
+  <path d="M234 810 L654 810" fill="none" stroke="{wire}" stroke-width="1.2"/>
+  <path d="M460 810 L460 834" fill="none" stroke="{wire}" stroke-width="1.3" marker-end="url(#arr)"/>
+
+  <g transform="translate(180, 838)">
+    <rect x="0" y="0" width="560" height="78" rx="4" fill="{card_bg}" stroke="{border_hi}" stroke-width="1.2"/>
+    <rect x="0" y="0" width="560" height="2.5" rx="1" fill="{t["ink"]}"/>
+    <text x="280" y="25" text-anchor="middle" font-family="{FONT_SANS}" font-size="13.5" font-weight="700" fill="{t["ink"]}">Calibrated Log-Likelihood Ratio &amp; Operating Point</text>
+    <text x="280" y="46" text-anchor="middle" font-family="{FONT_MONO}" font-size="10.5" fill="{t["ink"]}">Decision rule:  LLR ≥ τ   (τ = ln(1.9) = {thr:.4f})  →  Spoof,  else Bona fide</text>
+    <text x="280" y="65" text-anchor="middle" font-family="{FONT_MONO}" font-size="9.6" fill="{t["muted"]}">ASVspoof 5 Track 1 cost model: π_spoof = 0.05 · C_miss = 1 · C_fa = 10</text>
   </g>
 
-  <!-- V14 Connecting Buses -->
-  <path d="M192 178 C216 178, 214 114, 240 114" fill="none" stroke="{t["v14"]}" stroke-width="1.6" class="bus-v14" marker-end="url(#arrV14)"/>
-  <path d="M192 178 C216 178, 214 158, 240 158" fill="none" stroke="{t["v14"]}" stroke-width="1.6" class="bus-v14" marker-end="url(#arrV14)"/>
-  <path d="M192 178 C216 178, 214 202, 240 202" fill="none" stroke="{t["v14"]}" stroke-width="1.6" class="bus-v14" marker-end="url(#arrV14)"/>
-  <path d="M478 114 C518 114, 518 144, 556 144" fill="none" stroke="{t["v14"]}" stroke-width="1.5" class="bus-v14" marker-end="url(#arrV14)"/>
-  <path d="M478 158 L556 158" fill="none" stroke="{t["v14"]}" stroke-width="1.5" class="bus-v14" marker-end="url(#arrV14)"/>
-  <path d="M478 202 C518 202, 518 174, 556 174" fill="none" stroke="{t["v14"]}" stroke-width="1.5" class="bus-v14" marker-end="url(#arrV14)"/>
-
-  <!-- LOWER TRACK: V16 LOCKED CANDIDATE -->
-  <rect x="226" y="252" width="706" height="192" rx="8" fill="{t["v16_soft"]}" fill-opacity="0.30" stroke="{t["v16_line"]}" stroke-width="1"/>
-  <text x="242" y="273" font-family="{FONT_MONO}" font-size="10" letter-spacing="1.2" fill="{t["v16"]}" font-weight="700">V16 · LOCKED CROSS-DOMAIN STUDY · SHARED WAVLM · PEAK 1.4488 GB (−29.3%)</text>
-
-  <!-- V16 XLS-R Soup -->
-  <g transform="translate(244, 286)">
-    <rect x="0" y="0" width="234" height="40" rx="5" fill="{t["panel"]}" stroke="{t["v16_line"]}" stroke-width="1"/>
-    <text x="12" y="17" font-family="{FONT_SANS}" font-size="12" font-weight="700" fill="{t["ink"]}">XLS-R-300M · SLS-AASIST Soup</text>
-    <text x="12" y="32" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">WiSE-FT soup · α_MIL = 0.15</text>
-  </g>
-
-  <!-- V16 Shared WavLM Dual-Slot -->
-  <g transform="translate(244, 336)">
-    <rect x="0" y="0" width="234" height="94" rx="5" fill="{t["panel"]}" stroke="{t["v16"]}" stroke-width="1.15"/>
-    <text x="12" y="17" font-family="{FONT_MONO}" font-size="9" letter-spacing="0.8" fill="{t["v16"]}" font-weight="700">SharedWavLMDualHead · 1× BASE</text>
-    <!-- Slot A -->
-    <g class="slot-a">
-      <rect x="10" y="25" width="214" height="27" rx="3" fill="{t["v16_soft"]}" stroke="{t["v16"]}" stroke-width="0.9"/>
-      <text x="18" y="42" font-family="{FONT_MONO}" font-size="9.5" fill="{t["ink"]}" font-weight="700">SLOT A · w3-pcl2w3-ft (MHFA)</text>
-    </g>
-    <!-- Slot B -->
-    <g class="slot-b">
-      <rect x="10" y="57" width="214" height="27" rx="3" fill="{t["v16_soft"]}" stroke="{t["v16"]}" stroke-width="0.9"/>
-      <text x="18" y="74" font-family="{FONT_MONO}" font-size="9.5" fill="{t["ink"]}" font-weight="700">SLOT B · v14-mhfa (MHFA)</text>
-    </g>
-  </g>
-
-  <!-- V16 Calibrator -->
-  <g transform="translate(560, 294)">
-    <rect x="0" y="0" width="352" height="128" rx="6" fill="{t["panel"]}" stroke="{t["v16"]}" stroke-width="1.3"/>
-    <text x="14" y="21" font-family="{FONT_MONO}" font-size="9.5" letter-spacing="1" fill="{t["v16"]}" font-weight="700">CALIBRATION · QUALITY-ROUTED softmin_moe</text>
-    <text x="14" y="42" font-family="{FONT_SANS}" font-size="13.5" font-weight="700" fill="{t["ink"]}">5 Channel Experts + Soft-Min Consensus</text>
-    <text x="14" y="61" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">β = 1.5 · λ = 0.001 · shrinkage = 0.012</text>
-    <!-- Expert pills -->
-    <g transform="translate(14, 72)" font-family="{FONT_MONO}" font-size="9" font-weight="600">
-      <rect x="0" y="0" width="52" height="19" rx="3" fill="{t["panel_alt"]}" stroke="{t["line"]}"/><text x="26" y="13" text-anchor="middle" fill="{t["ink"]}">clean</text>
-      <rect x="58" y="0" width="58" height="19" rx="3" fill="{t["panel_alt"]}" stroke="{t["line"]}"/><text x="87" y="13" text-anchor="middle" fill="{t["ink"]}">dsp_nb</text>
-      <rect x="122" y="0" width="58" height="19" rx="3" fill="{t["panel_alt"]}" stroke="{t["line"]}"/><text x="151" y="13" text-anchor="middle" fill="{t["ink"]}">dsp_wb</text>
-      <rect x="186" y="0" width="58" height="19" rx="3" fill="{t["v16_soft"]}" stroke="{t["v16"]}"/><text x="215" y="13" text-anchor="middle" fill="{t["v16"]}">neural</text>
-      <rect x="250" y="0" width="72" height="19" rx="3" fill="{t["panel_alt"]}" stroke="{t["line"]}"/><text x="286" y="13" text-anchor="middle" fill="{t["ink"]}">compound</text>
-    </g>
-    <text x="14" y="112" font-family="{FONT_MONO}" font-size="10" fill="{t["v16"]}">ITW minDCF 0.25903 (PASS) · actDCF drift ↑</text>
-  </g>
-
-  <!-- V16 Connecting Buses -->
-  <path d="M192 212 C214 212, 214 306, 240 306" fill="none" stroke="{t["v16"]}" stroke-width="1.6" class="bus-v16" marker-end="url(#arrV16)"/>
-  <path d="M192 212 C214 212, 214 382, 240 382" fill="none" stroke="{t["v16"]}" stroke-width="1.6" class="bus-v16" marker-end="url(#arrV16)"/>
-  <path d="M478 306 C518 306, 518 334, 556 334" fill="none" stroke="{t["v16"]}" stroke-width="1.5" class="bus-v16" marker-end="url(#arrV16)"/>
-  <path d="M478 370 C518 370, 518 358, 556 358" fill="none" stroke="{t["v16"]}" stroke-width="1.5" class="bus-v16" marker-end="url(#arrV16)"/>
-  <path d="M478 402 C518 402, 518 380, 556 380" fill="none" stroke="{t["v16"]}" stroke-width="1.5" class="bus-v16" marker-end="url(#arrV16)"/>
-  <!-- Quality router input into softmin_moe -->
-  <path d="M192 396 L212 396 L212 456 L736 456 L736 426" fill="none" stroke="{t["v16"]}" stroke-width="1.4" class="bus-q" marker-end="url(#arrV16)"/>
-  <text x="474" y="451" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" fill="{t["v16"]}" font-weight="600">7D acoustic quality vector → multinomial softmax router</text>
-
-  <!-- STAGE 3: Frozen Decision Gate -->
-  <path d="M912 160 C950 160, 950 232, 976 232" fill="none" stroke="{t["v14"]}" stroke-width="1.8" class="bus-v14" marker-end="url(#arrV14)"/>
-  <path d="M912 358 C950 358, 950 278, 976 278" fill="none" stroke="{t["v16"]}" stroke-width="1.8" class="bus-v16" marker-end="url(#arrV16)"/>
-
-  <g transform="translate(980, 178)">
-    <rect x="0" y="0" width="192" height="154" rx="7" fill="{t["panel"]}" stroke="{t["line_strong"]}" stroke-width="1.2"/>
-    <rect x="0" y="0" width="192" height="3" rx="1.5" fill="{t["ink"]}"/>
-    <text x="14" y="23" font-family="{FONT_MONO}" font-size="9" letter-spacing="1" fill="{t["muted"]}" font-weight="700">FROZEN DECISION GATE</text>
-    <text x="14" y="48" font-family="{FONT_SANS}" font-size="16" font-weight="800" fill="{t["ink"]}">Calibrated LLR</text>
-    <line x1="14" y1="60" x2="178" y2="60" stroke="{t["line"]}" stroke-width="1"/>
-    <text x="14" y="79" font-family="{FONT_MONO}" font-size="10.5" fill="{t["ink"]}" font-weight="700">LLR ≥ {thr:.4f}</text>
-    <text x="14" y="96" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">τ = ln(1.9) · Track 1</text>
-    <text x="14" y="111" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">π_spoof=0.05 C_fa=10</text>
-    <rect x="14" y="122" width="76" height="20" rx="3" fill="{t["pass_soft"]}" stroke="{t["pass_line"]}"/>
-    <text x="52" y="135.5" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" font-weight="700" fill="{t["pass"]}">BONA FIDE</text>
-    <rect x="98" y="122" width="80" height="20" rx="3" fill="{t["v16_soft"]}" stroke="{t["v16_line"]}"/>
-    <text x="138" y="135.5" text-anchor="middle" font-family="{FONT_MONO}" font-size="9" font-weight="700" fill="{t["v16"]}">SPOOF</text>
-  </g>
+  <!-- Footer -->
+  <text x="36" y="942" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">All LoRA attention projections use AttnLoraLinear to preserve gradients under PyTorch SDPA.</text>
+  <text x="884" y="942" text-anchor="end" font-family="{FONT_MONO}" font-size="9.5" fill="{t["muted"]}">Verified against src/rvsd/</text>
 </svg>
 '''
 
@@ -663,7 +726,7 @@ def make_report_banner(theme_name: str, headline: dict) -> str:
   <text x="36" y="164" font-family="{FONT_SANS}" font-size="13.5" fill="{t["muted"]}">Manya Kaistha · Software &amp; Sealed Confirmation Archive (V1–V16; Not Peer Reviewed)</text>
   <line x1="36" y1="180" x2="1164" y2="180" stroke="{t["line"]}" stroke-width="1"/>
   <text x="36" y="198" font-family="{FONT_MONO}" font-size="10" fill="{t["muted"]}">DECISION: <tspan fill="{t["ink"]}" font-weight="700">{headline["decision"]}</tspan>  ·  SEED: 1337 (B=1,000)  ·  F2_RESERVE: UNTOUCHED</text>
-  <text x="1164" y="198" text-anchor="end" font-family="{FONT_MONO}" font-size="10" fill="{t["v14"]}" font-weight="700">CHAMPION: V14</text>
+  <text x="1164" y="198" text-anchor="end" font-family="{FONT_MONO}" font-size="10" fill="{t["v14"]}" font-weight="700">REFERENCE: V14</text>
 </svg>
 '''
 

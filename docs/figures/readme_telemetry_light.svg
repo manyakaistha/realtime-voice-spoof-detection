@@ -30,7 +30,7 @@
 
     <!-- Verdict pill -->
     <rect x="16" y="138" width="212" height="17" rx="3" fill="#e8eefc" stroke="#9fb4eb" stroke-width="0.8"/>
-    <text x="24" y="149.8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.7" fill="#1e3799" font-weight="700">V14 WINS · V16 FAILS GATE</text>
+    <text x="24" y="149.8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.7" fill="#1e3799" font-weight="700">V14 LOWER · V16 GATE FAIL</text>
   </g>
   <g transform="translate(306, 6)">
     <rect x="0.5" y="0.5" width="281" height="161" rx="8" fill="#ffffff" stroke="#d6cfc0" stroke-width="1"/>
@@ -49,7 +49,7 @@
 
     <!-- Verdict pill -->
     <rect x="16" y="138" width="212" height="17" rx="3" fill="#e8eefc" stroke="#9fb4eb" stroke-width="0.8"/>
-    <text x="24" y="149.8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.7" fill="#1e3799" font-weight="700">V14 WINS · V16 FAILS GATE</text>
+    <text x="24" y="149.8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.7" fill="#1e3799" font-weight="700">V14 LOWER · V16 GATE FAIL</text>
   </g>
   <g transform="translate(612, 6)">
     <rect x="0.5" y="0.5" width="281" height="161" rx="8" fill="#ffffff" stroke="#d6cfc0" stroke-width="1"/>

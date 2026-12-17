@@ -45,7 +45,7 @@ Audio is resampled to **16 kHz** and scored across up to **four evenly spaced 4-
   <img alt="Animated dual-track architecture diagram comparing V14 BOSARIS ridge fusion against V16 shared-WavLM dual-slot inference and quality-routed softmin_moe calibration" src="docs/figures/readme_architecture_dark.svg" width="100%">
 </picture>
 
-| Dimension | V14 · Frozen Champion | V16 · Locked Cross-Domain Study |
+| Dimension | V14 · Independent-Encoder Ensemble | V16 · Shared-WavLM Routed Ensemble |
 | :--- | :--- | :--- |
 | **SSL Backbones** | Two independent XLS-R-300M + WavLM-Large | One XLS-R-300M + **Shared WavLM-Large** (dual LoRA slots) |
 | **Readout Heads** | SLS-AASIST, MHFA-Disp, Fixed Nes2Net-X | SLS-AASIST weight soup + two MHFA-Disp heads |
@@ -53,7 +53,7 @@ Audio is resampled to **16 kHz** and scored across up to **four evenly spaced 4-
 | **Calibration & Fusion** | Non-negative BOSARIS ridge (`λ = 5e-4`, scale `1.1995`) | 7-feature quality-routed `softmin_moe` (`β = 1.5`, 5 channel experts) |
 | **Decision Rule** | `LLR >= ln(1.9) = 0.6418538861723947` | Identical frozen Bayes threshold (`ln 1.9`) |
 | **Peak VRAM (T4 FP16)** | `2.0484 GB` (exceeds `2.0 GB` gate) | **`1.4488 GB`** (`−29.3%`, passes `2.0 GB` gate) |
-| **Sealed Verdict** | **Reference champion (ASVspoof 5)** | `CONFIRM_PASS_ITW_FAIL_18K_F1` (rejected replacement) |
+| **Sealed Verdict** | **Reference system (ASVspoof 5)** | `CONFIRM_PASS_ITW_FAIL_18K_F1` (rejected replacement) |
 
 For exact layer formulations, `AttnLoraLinear` mechanics, router weight matrices, and codec-bank provenance, see the **[Technical Report](docs/technical_report.md#3-system-architecture-and-mathematical-formulation)**.
 
