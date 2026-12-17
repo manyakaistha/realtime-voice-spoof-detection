@@ -239,7 +239,7 @@ All figure scripts read exclusively from `results/` and packaged calibrator conf
 - `eval_18k` has been inspected since V8 and is **held-out-informed**; `F1` and `In-the-Wild` provide cleaner confirmations, and `F2_reserve` remains untouched.
 - `In-the-Wild` contains 54 speakers and mostly uncoded audio; both ensembles share SSL backbones whose pretraining corpora are not traceable.
 - Deployment measurements cover a single GPU class (NVIDIA T4, FP16), one 50-clip manifest, and separate benchmark sessions; they do not establish performance on unseen languages, unmodeled codecs, or adaptive attacks.
-- Read [Section 9 (Threats to Validity & Limitations)](docs/technical_report.md#9-threats-to-validity-limitations-and-open-hypotheses) before extrapolating these results outside the registered study.
+- Read [Section 10 (Threats to Validity & Limitations)](docs/technical_report.md#10-threats-to-validity-limitations-and-open-hypotheses) before extrapolating these results outside the registered study.
 
 ## Citation
 

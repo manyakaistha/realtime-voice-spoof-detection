@@ -12,7 +12,7 @@
 **Year:** 2026  
 **Document Status:** Software release monograph and sealed confirmation archive (not peer reviewed)  
 **Primary Benchmark:** ASVspoof 5 Track 1 ($\pi_{\text{spoof}} = 0.05$, $C_{\text{miss}} = 1$, $C_{\text{fa}} = 10$, $\tau = \ln(1.9) \approx 0.6419$)  
-**Recorded Pipeline Decision:** `CONFIRM_PASS_ITW_FAIL_18K_F1` — **V14 remains the ASVspoof 5 champion**
+**Recorded Pipeline Decision:** `CONFIRM_PASS_ITW_FAIL_18K_F1` — **V14 remains the ASVspoof 5 reference system**
 
 ---
 
@@ -27,9 +27,10 @@
 7. [Sealed Confirmation Results & Multi-Axis Error Decomposition](#6-sealed-confirmation-results-and-multi-axis-error-decomposition)
 8. [Longitudinal Progression (V1–V16) & The V14 Selection Post-Mortem](#7-longitudinal-progression-v1-to-v16-and-the-v14-selection-post-mortem)
 9. [Deployment Engineering & Matched T4 Benchmark](#8-deployment-engineering-and-matched-t4-benchmark)
-10. [Threats to Validity, Limitations & Open Hypotheses](#9-threats-to-validity-limitations-and-open-hypotheses)
-11. [Reproducibility & Cryptographic Integrity](#10-reproducibility-and-cryptographic-integrity)
-12. [References](#references)
+10. [Architectural Synthesis: What Works, How It Works, and What Did Not](#9-architectural-synthesis-what-works-how-it-works-and-what-did-not)
+11. [Threats to Validity, Limitations & Open Hypotheses](#10-threats-to-validity-limitations-and-open-hypotheses)
+12. [Reproducibility & Cryptographic Integrity](#11-reproducibility-and-cryptographic-integrity)
+13. [References](#references)
 
 ---
 
@@ -418,7 +419,51 @@ To compare operational cost apples-to-apples, both shipped ensembles and two uns
 
 ---
 
-## 9. Threats to Validity, Limitations, and Open Hypotheses
+## 9. Architectural Synthesis: What Works, How It Works, and What Did Not
+
+Sections 3 through 8 detail the mathematics, data pipelines, sealed metrics, and deployment profiles separately. This section synthesizes those findings directly: **which components of the architecture actually work, how they work mechanistically, and which design bets failed or proved redundant.**
+
+| Architectural Mechanism | How It Works | Evidence Status | Empirical Basis |
+| :--- | :--- | :--- | :--- |
+| **`XLS-R-300M` + `FixedNes2NetX`** | Softmax layer fusion → `1×1` channel pre-mix → 2× 8-scale dilated depthwise-separable Res2Net blocks (`GroupNorm` only, scale 0 preserved) + mask-aware attentive stats + Frame-MIL | **Works (primary in-domain driver)** | Single member achieves `0.05258` minDCF on `eval_18k` (vs. `0.05255` 3-model ensemble) and `0.04978` on `F1` |
+| **`SharedWavLMDualHead`** | Holds one frozen `WavLM-Large` base (`SHA-256` verified) with two independently switched LoRA slots, per-layer LayerNorms, and heads | **Works (systems / VRAM win)** | Cuts peak T4 FP16 VRAM by **29.3%** (`2.0484 → 1.4488 GB`), passing the `2.0 GB` gate with `≤ 0.00793` worst-case FP16 score parity |
+| **Non-negative BOSARIS Ridge (`V14`)** | Two-stage prior-weighted logistic regression ($\tilde{\pi}=0.05$, $\lambda=5\times 10^{-4}$, $w_j \ge 0$) folded into one global affine map | **Works (calibration stability)** | Prevents collinearity from zeroing `Nes2Net-X` and holds far lower `actDCF` on every panel (`0.08908`, `0.08436`, `0.44265`) |
+| **Cross-backbone diversity (`XLS-R` + `WavLM`) + external data** | Pairs multilingual `XLS-R-300M` with English noise-robust `WavLM-Large`; V16 adds verified `MLAAD`/`DFADD` and codec banks | **Works (EER & OOD ranking)** | Lowers V14 `eval_18k` EER (`2.175% → 2.042%`); V16 lowers external `In-the-Wild` `minDCF` by **−5.18%** (`0.27318 → 0.25903`, `PASS`) |
+| **`AttnLoraLinear` + `PerLayerNormStack` + `last_hidden_state` pinning** | Exposes $W_0 + \frac{\alpha}{r}BA$ via `.weight` so SDPA attention receives gradients; pins layer $L$ against ~200× scale shift; normalizes each SSL layer in FP32 | **Verified bug fix; gain unisolated** | Eliminated silent zero-gradient LoRA in V8 and cross-version activation drift; isolated metric delta was not ablated alone |
+| **Seam-free windowing (`tile_short_xfa`) + FP32 heads / FP64 eval** | Up to 4 evenly spaced 4 s native-rate slices; `10 ms` linear cross-fade for `< 4 s` clips; FP32 normalization and head pooling | **Works (numerical hygiene)** | Eliminates hard-click padding artifacts and FP16 pooling overflow; exact ROC/PAV reproducibility across unit tests |
+| **Quality-routed `softmin_moe` (`V16`)** | 7 acoustic quality features route a 5-class softmax mixture over 5 monotone channel experts + `softmin(β=1.5)` | **Failed at operating point** | Preserves ranking (`Cllr_min`) and clears all 7 dev gates, but degrades `actDCF` on **24/24** panel×codec cells and doubles in-domain calibration loss |
+| **Replacing `XLS-R Nes2Net-X` with a 2nd `WavLM-Large` head** | Swaps multilingual `XLS-R Nes2Net-X` for a second English `WavLM-Large MHFA-Disp` slot inside V16 | **Regressed in-domain** | Coincides with failing both `eval_18k` and `F1`, plus `TTS` (`1.1740×`) and `VC` (`1.1356×`) subgroup breaches on `F1` |
+| **3-member ensembling for `minDCF` alone** | Fuses three correlated SSL detectors (`ρ > 0.90`) across two distinct backbones | **Redundant for `minDCF`** | V14 ensemble (`0.05255`) matches standalone `Nes2Net-X` (`0.05258`); V15's improved `Nes2Net-X` received weight `0.0` in fusion (76% overlap) |
+
+*Table 8. Evidence-graded synthesis of architectural components across V14 and V16.*
+
+### 9.1 What Works in Practice (and How)
+
+1. **Multi-scale, GroupNorm-only temporal modeling over multilingual SSL states (`FixedNes2NetXBackend` + `XLS-R-300M`).** Spoofing artifacts operate across multiple timescales—sub-phonemic phase discontinuities (10–30 ms), formant/pitch transitions (50–150 ms), and prosodic/codec frame-boundary regularity (200–500 ms). `FixedNes2NetXBackend` captures all of these simultaneously by projecting a learned softmax mixture of all 25 normalized `XLS-R-300M` layers into 256 channels, splitting them into 8 hierarchical scales with exponentially increasing dilations `(1, 2, 4, 1, 2, 4, 8)`, and replacing BatchNorm completely with `GroupNorm` + masked attentive statistics pooling. Removing BatchNorm (which broke V11) prevents batch-composition statistics from leaking across mixed codec/clean mini-batches. Empirically, this single member carries nearly all of V14's in-domain discrimination (`0.05258` minDCF on `eval_18k`, `0.04978` on `F1`).
+2. **Making all-layer SSL adaptation numerically real (`AttnLoraLinear` + `PerLayerNormStack` + `last_hidden_state` pinning).** Pretrained speech encoders concentrate acoustic/vocoder artifacts in lower-to-middle transformer layers and phonetic/speaker semantics in upper layers, with raw layer norms varying by orders of magnitude. Three low-level engineering choices make multi-layer adaptation function as intended: (i) `AttnLoraLinear` overrides `.weight` so PyTorch SDPA attention paths (`WavLMAttention`) actually compute and backpropagate through LoRA deltas rather than silently skipping them; (ii) `collect_hidden_states` pins the final layer to `last_hidden_state` to prevent ~200× scale shifts across `transformers` versions; and (iii) `PerLayerNormStack` normalizes every transformer layer independently in FP32 before pooling so no single high-variance layer drowns out subtle spoof cues.
+3. **Simple regularized global fusion for threshold stability (`BOSARIS ridge`).** Because SSL detectors trained on the same corpus produce highly correlated logits, unregularized non-negative logistic regression collapses weight onto whichever member looks cleanest on development data (zeroing out `Nes2Net-X`). Adding a small L2 penalty ($\lambda = 5\times 10^{-4}$) with target prior $\tilde{\pi} = 0.05$ and folding the 1-D recalibration slope (`1.1995`) into a single affine map preserves both diversity and LLR scale—keeping `actDCF` tightly bounded across `eval_18k`, `F1`, and `In-the-Wild`.
+4. **Shared-backbone dual-slot inference (`SharedWavLMDualHead`) as a deployment primitive.** Running multiple 300M-parameter SSL encoders concurrently exhausts a 2.0 GB single-T4 VRAM budget. Sharing one cryptographically verified frozen base weight tensor across two switched LoRA adapter slots cuts resident GPU memory by **0.60 GB (−29.3%)** while preserving numerical equivalence to two independent detectors (`max |Δ| = 0.00793` in FP16). Importantly, the `shared_xlsr_trio_fp16` benchmark variant (`1.4485 GB`, `168.70 ms` median p95) confirms this exact same memory-sharing pattern works equally well when sharing `XLS-R-300M` across `SLS-AASIST` and `Nes2Net-X` in V14—decoupling the VRAM win from V16's model changes.
+5. **Cross-backbone complementarity and external synthesis exposure for OOD generalization.** While `XLS-R-300M` dominates coded ASVspoof 5 detection, pairing it with noise-robust `WavLM-Large` lowers `eval_18k` EER (`2.175% → 2.042%`), and V16's combination of codec-tuned `WavLM-Large` + verified external corpora (`MLAAD`, `DFADD`) produces a statistically clear `−5.18%` `minDCF` reduction on uncoded external `In-the-Wild` speech (`0.27318 → 0.25903`, $p_{\text{cand\_better}} = 0.997$).
+
+### 9.2 What Did Not Work (and Why)
+
+1. **Label-free quality routing (`softmin_moe`) at a frozen Bayes operating point.** In principle, routing scores through channel-specific affine experts should shrink the condition-dependent calibration gap seen in V14. In practice, fitting five group experts and a 7-feature softmax router on development data passed all 7 dev gates yet **worsened `actDCF` on all 24 panel×codec cells** and inflated spoof acceptance at $\tau = \ln(1.9)$ everywhere (`8.43% → 12.20%` on `eval_18k`, `7.82% → 11.89%` on `F1`, `39.33% → 51.55%` on `In-the-Wild`). Because `Cllr_min` barely changed (or improved on `In-the-Wild`), the failure is purely **scale and intercept transport**: the calibrator's compressed weight norm, empirical dev prior (`llr_prior = 0.655` vs. V14's `0.05`), and lowered `neural` expert intercept (`1.867` vs. `2.525`) shifted outputs below the frozen Bayes threshold.
+2. **Dropping `XLS-R Nes2Net-X` for a second `WavLM-Large` head.** Replacing the strongest in-domain member (`F1 minDCF 0.04978`) with a second English-pretrained `WavLM-Large MHFA-Disp` member (`F1 minDCF 0.07340`) reduced backbone diversity for multilingual/coded ASVspoof 5 evaluation and coincided with `TTS` (`1.1740×`) and `VC` (`1.1356×`) subgroup failures on `F1`.
+3. **Over-relying on ensembling correlated SSL checkpoints.** Ensembling three models across only two backbones did not measurably beat standalone `Nes2Net-X` on `eval_18k` `minDCF` (`0.05255` vs. `0.05258`). Similarly, in V15, retraining `Nes2Net-X` on a verified codec bank improved standalone dev `minDCF` (`0.13998 → 0.13142`) yet earned zero fusion weight because 76% of its recovered spoof clips were already detected by the remaining ensemble members.
+4. **Assuming inspected-subset codec gains replicate.** V16's `−16.8%` (`C04`) and `−22.9%` (`C07`) reductions on the repeatedly inspected `eval_18k` panel shrank to `−0.9%` and `−0.8%` on the fresh `F1` panel, demonstrating that subgroup point improvements on an exposed subset are unreliable proxies for generalization.
+
+### 9.3 Design Takeaways for Future Countermeasures
+
+Synthesizing Sections 6–9 yields four concrete engineering guidelines supported by the sealed record:
+
+- **Combine the verified winners from both systems.** The strongest architecture implied by our measurements is **not** V14 or V16 as shipped, but V14's member set (`XLS-R SLS-AASIST` + `XLS-R Nes2Net-X` + `WavLM-Large MHFA-Disp`) paired with **`shared_xlsr_trio_fp16`** backbone sharing (`1.4485 GB` VRAM, clearing the `2.0 GB` gate) and **global BOSARIS ridge calibration** (preserving `actDCF`).
+- **Gate calibrators on frozen-threshold `actDCF` and $C_{\text{llr}}$, never `minDCF` alone.** Any condition-aware calibrator must prove out-of-fold `actDCF` improvement at the exact deployment threshold $\tau$ across *every* codec group before freezing.
+- **Measure marginal value inside the ensemble, not standalone.** A stronger single member (as in V15) adds zero operational value if its corrections overlap with existing ensemble members.
+- **Keep confirmation slices strictly disjoint and sealed.** Without `F1` and `In-the-Wild`, `eval_18k` alone would have overstated V16's `C04`/`C07` and `TTS` behavior while hiding both the `F1` sign flips and the cross-domain tradeoff.
+
+---
+
+## 10. Threats to Validity, Limitations, and Open Hypotheses
 
 We categorize the study's methodological boundaries across four validity dimensions:
 
@@ -441,7 +486,7 @@ We categorize the study's methodological boundaries across four validity dimensi
 
 ---
 
-## 10. Reproducibility and Cryptographic Integrity
+## 11. Reproducibility and Cryptographic Integrity
 
 Every inference run of `rvsd-score` verifies all checkpoint, calibrator, shared-base, and lock digests against the SHA-256 values pinned in `src/rvsd/configs/v14_ensemble.yaml` and `src/rvsd/configs/v16_ensemble.yaml` prior to weight loading (`--no-verify` must not be used for reproduction). Complete hashes, environment pins, and panel reconstruction procedures appear in [`reproducibility.md`](reproducibility.md).
 
