@@ -24,13 +24,16 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "results"
 FIGDIR = Path(__file__).resolve().parent
 
-# Fixed per-system colours across every figure (validated pair, CVD separation >= 26 dE).
-C_V14 = "#257de0"
-C_V16 = "#f47230"
-C_OTHER = "#6b6b6b"
-C_GRID = "#d9d9d9"
-C_TEXT = "#191919"
-C_TEXT2 = "#555555"
+# Fixed per-system colours across every figure (harmonised editorial Cobalt + Vermilion, high CVD contrast).
+C_V14 = "#1e3799"
+C_V16 = "#d9342e"
+C_PASS = "#0f766e"
+C_OTHER = "#64748b"
+C_GRID = "#e2e2df"
+C_TEXT = "#141416"
+C_TEXT2 = "#58554f"
+C_BG = "#ffffff"
+C_PANEL = "#faf9f6"
 
 # Built from fragments so that this file itself carries none of the strings it forbids.
 _FORBIDDEN = ["/Vol" + "umes", "/Us" + "ers", "kag" + "gle\\.com", "many" + "akaistha", "many" + "atest", "@" + "gmail", "wandb" + "\\.ai"]
@@ -449,10 +452,25 @@ def _mpl():
 
     plt.rcParams.update(
         {
-            "font.family": "DejaVu Sans", "font.size": 9, "axes.edgecolor": C_TEXT2, "axes.labelcolor": C_TEXT,
-            "xtick.color": C_TEXT2, "ytick.color": C_TEXT2, "text.color": C_TEXT, "axes.spines.top": False,
-            "axes.spines.right": False, "axes.grid": True, "grid.color": C_GRID, "grid.linewidth": 0.6,
-            "axes.axisbelow": True, "svg.fonttype": "none", "figure.facecolor": "white", "axes.facecolor": "white",
+            "font.family": "DejaVu Sans",
+            "font.size": 9.2,
+            "axes.edgecolor": "#c7c3b8",
+            "axes.labelcolor": C_TEXT,
+            "xtick.color": C_TEXT2,
+            "ytick.color": C_TEXT2,
+            "text.color": C_TEXT,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "axes.grid": True,
+            "grid.color": C_GRID,
+            "grid.linewidth": 0.65,
+            "axes.axisbelow": True,
+            "axes.titleweight": "bold",
+            "svg.fonttype": "none",
+            "svg.hashsalt": "rvsd-report",
+            "figure.facecolor": C_BG,
+            "axes.facecolor": C_PANEL,
+            "savefig.facecolor": C_BG,
         }
     )
     return plt
@@ -460,7 +478,8 @@ def _mpl():
 
 def _save(fig, name: str) -> None:
     for ext in ("png", "svg"):
-        fig.savefig(FIGDIR / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+        metadata = {"Software": "Matplotlib"} if ext == "png" else {"Date": None}
+        fig.savefig(FIGDIR / f"{name}.{ext}", dpi=220, bbox_inches="tight", metadata=metadata)
     print("saved", name)
 
 
@@ -472,27 +491,46 @@ def _read_csv(name: str):
 def fig_per_codec() -> None:
     plt = _mpl()
     rows = _read_csv("per_codec_min_dcf.csv")
-    fig, axes = plt.subplots(2, 1, figsize=(8.2, 6.4), sharey=True)
-    titles = {"eval_18k": "eval_18k (18,000 utterances, held-out-informed)", "f1": "F1 (24,000 utterances, sealed)"}
+    fig, axes = plt.subplots(2, 1, figsize=(9.4, 6.6), sharey=True)
+    titles = {
+        "eval_18k": "A. eval_18k (18,000 utterances · 737 speakers · held-out-informed)",
+        "f1": "B. F1 (24,000 utterances · 737 speakers · sealed confirmation)",
+    }
     for ax, panel in zip(axes, ("eval_18k", "f1")):
         sub = [r for r in rows if r["panel"] == panel]
         n = len(sub)
         w = 0.36
+        # Shade neural-codec / tandem hard conditions (C04 index 4, C07 index 7)
+        for hi_idx in (4, 7):
+            ax.axvspan(hi_idx - 0.48, hi_idx + 0.48, color=C_V16, alpha=0.055, zorder=0)
         for i, r in enumerate(sub):
-            ax.bar(i - w / 2 - 0.01, float(r["v14_min_dcf"]), w, color=C_V14, label="V14" if i == 0 else None)
-            ax.bar(i + w / 2 + 0.01, float(r["v16_min_dcf"]), w, color=C_V16, label="V16" if i == 0 else None)
-        labels = [("*" if r["exceeds_1p10x"] == "true" else "") + ("uncomp." if r["codec"] == "uncompressed" else r["codec"]) for r in sub]
+            v14 = float(r["v14_min_dcf"])
+            v16 = float(r["v16_min_dcf"])
+            ax.bar(i - w / 2 - 0.015, v14, w, color=C_V14, label="V14 (champion)" if i == 0 else None, zorder=3)
+            ax.bar(i + w / 2 + 0.015, v16, w, color=C_V16, label="V16 (candidate)" if i == 0 else None, zorder=3)
+            rel = float(r["relative_change_percent"])
+            if r["codec"] in ("C04", "C07") or r["exceeds_1p10x"] == "true":
+                col = C_PASS if rel < -5.0 else (C_V16 if r["exceeds_1p10x"] == "true" else C_TEXT2)
+                ax.annotate(
+                    f"{rel:+.1f}%",
+                    (i, max(v14, v16) + 0.0045),
+                    ha="center",
+                    fontsize=7.6,
+                    weight="bold",
+                    color=col,
+                    family="monospace",
+                )
+        labels = [
+            ("*" if r["exceeds_1p10x"] == "true" else "") + ("Raw" if r["codec"] == "uncompressed" else r["codec"])
+            for r in sub
+        ]
         ax.set_xticks(range(n), labels, rotation=0)
         ax.set_ylabel("minDCF (lower is better)")
-        ax.set_title(titles[panel], loc="left", fontsize=9.5)
+        ax.set_title(titles[panel], loc="left", fontsize=9.8, pad=8)
         ax.grid(axis="x", visible=False)
-        for i, r in enumerate(sub):
-            if r["codec"] in ("C04", "C07"):
-                ax.annotate(f"{float(r['relative_change_percent']):+.1f}%", (i, max(float(r["v14_min_dcf"]), float(r["v16_min_dcf"])) + 0.004),
-                            ha="center", fontsize=8, color=C_TEXT)
-        ax.set_ylim(0, 0.17)
-    axes[0].legend(frameon=False, loc="upper left", ncol=2)
-    axes[1].set_xlabel("Codec condition (* = V16 minDCF exceeds 1.10x V14; percentages = relative change, V16 vs V14)")
+        ax.set_ylim(0, 0.175)
+    axes[0].legend(frameon=False, loc="upper left", ncol=2, fontsize=8.8)
+    axes[1].set_xlabel("Codec condition  (* = V16 exceeds 1.10× V14 gate margin; shaded = EnCodec neural/tandem C04, C07)")
     fig.tight_layout()
     _save(fig, "fig3_per_codec_min_dcf")
     plt.close(fig)
@@ -502,32 +540,44 @@ def fig_deploy() -> None:
     plt = _mpl()
     d = json.loads((RESULTS / "deploy_bench.json").read_text())
     gates = d["gates"]
-    fig, ax = plt.subplots(figsize=(6.6, 4.2))
+    fig, ax = plt.subplots(figsize=(7.6, 4.5))
+    ax.axvspan(100, gates["latency_limit_ms"], ymin=0, ymax=(gates["vram_limit_gb_decimal"] - 1.30) / (2.16 - 1.30),
+               color=C_PASS, alpha=0.055, zorder=0)
     style = {
-        "default_trio_fp16": (C_V14, "o", "V14 trio"),
-        "shared_wavlm_trio_fp16": (C_V16, "s", "V16 candidate"),
-        "shared_xlsr_trio_fp16": (C_OTHER, "^", "Shared-XLS-R trio\n(bench variant)"),
-        "duo_fp16": (C_OTHER, "D", "WavLM + AASIST duo\n(bench variant)"),
+        "default_trio_fp16": (C_V14, "o", "V14 trio (frozen champion)\n176.65 ms · 2.0484 GB"),
+        "shared_wavlm_trio_fp16": (C_V16, "s", "V16 candidate (shared WavLM)\n172.39 ms · 1.4488 GB"),
+        "shared_xlsr_trio_fp16": (C_OTHER, "^", "Shared-XLS-R trio (bench only)"),
+        "duo_fp16": (C_OTHER, "D", "WavLM + AASIST duo (bench only)"),
     }
-    offsets = {"default_trio_fp16": (-8, 10, "right"), "shared_wavlm_trio_fp16": (8, -16, "left"),
-               "shared_xlsr_trio_fp16": (8, 8, "left"), "duo_fp16": (8, 6, "left")}
+    offsets = {
+        "default_trio_fp16": (12, 4, "left"),
+        "shared_wavlm_trio_fp16": (10, -22, "left"),
+        "shared_xlsr_trio_fp16": (10, 10, "left"),
+        "duo_fp16": (10, 6, "left"),
+    }
     for r in d["matched_protocol"]["rows"]:
         color, marker, label = style[r["variant"]]
         y = r["peak_allocated_gb_decimal"]
-        ax.plot([r["median_of_run_p95_ms"], r["p95_ms"]], [y, y], color=color, lw=1.6, alpha=0.7, solid_capstyle="round")
+        ax.plot([r["median_of_run_p95_ms"], r["p95_ms"]], [y, y], color=color, lw=2.4, alpha=0.75, solid_capstyle="round", zorder=2)
+        ax.scatter([r["median_of_run_p95_ms"]], [y], s=22, color=color, zorder=3, alpha=0.7)
         hollow = r["variant"] in ("shared_xlsr_trio_fp16", "duo_fp16")
-        ax.scatter([r["p95_ms"]], [y], s=60, marker=marker, facecolor="white" if hollow else color, edgecolor=color,
-                   linewidth=1.6, zorder=3)
+        ax.scatter(
+            [r["p95_ms"]], [y], s=74, marker=marker,
+            facecolor="white" if hollow else color, edgecolor=color, linewidth=1.8, zorder=4,
+        )
         dx, dy, ha = offsets[r["variant"]]
-        ax.annotate(label, (r["p95_ms"], y), textcoords="offset points", xytext=(dx, dy), ha=ha, fontsize=8.5, color=C_TEXT)
-    ax.axhline(gates["vram_limit_gb_decimal"], color=C_TEXT2, ls="--", lw=1)
-    ax.text(101, gates["vram_limit_gb_decimal"] + 0.012, "VRAM gate 2.0 GB", fontsize=8.5, color=C_TEXT2, va="bottom")
-    ax.axvline(gates["latency_limit_ms"], color=C_TEXT2, ls="--", lw=1)
-    ax.text(gates["latency_limit_ms"] - 2, 1.36, "latency limit 250 ms", fontsize=8.5, color=C_TEXT2, ha="right", rotation=90, va="bottom")
-    ax.set_xlim(100, 260)
-    ax.set_ylim(1.32, 2.12)
-    ax.set_xlabel("p95 latency per 4 s clip (ms); bar spans median-of-run p95 to maximum p95")
-    ax.set_ylabel("Peak allocated GPU memory (GB, 10^9 bytes)")
+        ax.annotate(label, (r["p95_ms"], y), textcoords="offset points", xytext=(dx, dy),
+                    ha=ha, va="center", fontsize=8.3, color=C_TEXT)
+    ax.axhline(gates["vram_limit_gb_decimal"], color=C_V16, ls="--", lw=1.1, zorder=2)
+    ax.text(103, gates["vram_limit_gb_decimal"] + 0.015, "VRAM release gate: 2.0 GB", fontsize=8.3, color=C_V16, weight="bold", family="monospace")
+    ax.axvline(gates["latency_limit_ms"], color=C_V16, ls="--", lw=1.1, zorder=2)
+    ax.text(gates["latency_limit_ms"] - 2.5, 1.35, "Latency gate: 250 ms", fontsize=8.3, color=C_V16, ha="right", rotation=90, va="bottom", weight="bold", family="monospace")
+    ax.text(104, 1.93, "PASS REGION", fontsize=8.0, color=C_PASS, weight="bold", family="monospace")
+    ax.set_xlim(100, 262)
+    ax.set_ylim(1.30, 2.16)
+    ax.set_xlabel("p95 latency per 4 s clip (ms) · segment spans median-of-run p95 to max p95")
+    ax.set_ylabel("Peak allocated GPU memory (GB, 10⁹ bytes)")
+    ax.set_title("Matched T4 FP16 deployment benchmark (5 runs × 50 clips, FLAC decode excluded)", loc="left", fontsize=9.8, pad=10)
     fig.tight_layout()
     _save(fig, "fig5_latency_vs_vram")
     plt.close(fig)
@@ -536,28 +586,30 @@ def fig_deploy() -> None:
 def fig_calibration() -> None:
     plt = _mpl()
     h = json.loads((RESULTS / "headline.json").read_text())
-    fig, axes = plt.subplots(1, 3, figsize=(10.2, 2.9))
+    fig, axes = plt.subplots(1, 3, figsize=(10.8, 3.2))
     for ax, key in zip(axes, ("eval_18k", "f1", "itw")):
         p = h["panels"][key]
         for yi, (sysname, color, marker) in enumerate((("V14", C_V14, "o"), ("V16", C_V16, "s"))):
             m = p["systems"][sysname]
             lo, hi = m["min_dcf"], m["act_dcf"]
-            ax.plot([lo, hi], [yi, yi], color=color, lw=1.6, alpha=0.8, zorder=2)
-            ax.scatter([lo], [yi], s=46, color=color, marker=marker, zorder=3)
-            ax.scatter([hi], [yi], s=46, facecolor="white", edgecolor=color, marker=marker, linewidth=1.6, zorder=3)
-            ax.annotate(f"{lo:.5f}", (lo, yi), textcoords="offset points", xytext=(0, 8), ha="center", fontsize=7.5)
-            ax.annotate(f"{hi:.5f}", (hi, yi), textcoords="offset points", xytext=(0, 8), ha="center", fontsize=7.5)
+            gap = hi - lo
+            ax.plot([lo, hi], [yi, yi], color=color, lw=2.4, alpha=0.85, zorder=2)
+            ax.scatter([lo], [yi], s=56, color=color, marker=marker, zorder=3)
+            ax.scatter([hi], [yi], s=56, facecolor="white", edgecolor=color, marker=marker, linewidth=1.9, zorder=4)
+            ax.annotate(f"{lo:.4f}", (lo, yi), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=7.6, family="monospace")
+            ax.annotate(f"{hi:.4f}", (hi, yi), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=7.6, family="monospace", color=color, weight="bold")
+            ax.annotate(f"+{gap:.4f}", ((lo + hi) / 2, yi), textcoords="offset points", xytext=(0, -13), ha="center", fontsize=7.2, color=C_TEXT2, family="monospace")
         ax.set_yticks([0, 1], ["V14", "V16"])
-        ax.set_ylim(-0.7, 1.8)
-        ax.set_title(p["label"], loc="left", fontsize=9.5)
+        ax.set_ylim(-0.75, 1.85)
+        ax.set_title(f"{p['label']} ({p['n_utterances']:,} utt)", loc="left", fontsize=9.5, pad=6)
         xs = [p["systems"][s][k] for s in ("V14", "V16") for k in ("min_dcf", "act_dcf")]
-        pad = (max(xs) - min(xs)) * 0.18
+        pad = (max(xs) - min(xs)) * 0.22
         ax.set_xlim(min(xs) - pad, max(xs) + pad)
         ax.grid(axis="y", visible=False)
-        ax.set_xlabel("normalised DCF")
-    axes[0].scatter([], [], s=46, color=C_TEXT2, label="minDCF (re-optimised threshold)")
-    axes[0].scatter([], [], s=46, facecolor="white", edgecolor=C_TEXT2, linewidth=1.6, label="actDCF (frozen threshold)")
-    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.08))
+        ax.set_xlabel("Normalised DCF")
+    axes[0].scatter([], [], s=52, color=C_TEXT2, label="minDCF (re-optimised threshold)")
+    axes[0].scatter([], [], s=52, facecolor="white", edgecolor=C_TEXT2, linewidth=1.8, label="actDCF (frozen threshold ln 1.9)")
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.09), fontsize=8.8)
     fig.tight_layout()
     _save(fig, "fig2_calibration_min_vs_act_dcf")
     plt.close(fig)
@@ -571,35 +623,46 @@ def fig_evolution() -> None:
         return [r for r in rows if r["comparable_group"] == g]
 
     facets = [
-        ("eval_18k_min_dcf", "eval_18k, minDCF", "minDCF"),
-        ("eval_18k_eer", "eval_18k, EER", "EER (%)"),
-        ("dev_pooled_eer", "ASVspoof 5 dev A09-A16, pooled EER", "EER (%)"),
-        ("dev_selection_score", "dev A09-A16, V9-V13 selection score\n(0.5 clean + 0.5 worst channel view)", "selection score"),
-        ("dev_12k_overall_min_dcf", "dev 12k codec bank, single Nes2Net-X member", "minDCF"),
-        ("dev_cal_9008_min_dcf", "dev calibration panel, 9,008 utt / 585 spk", "minDCF"),
+        ("eval_18k_min_dcf", "eval_18k · minDCF", "minDCF"),
+        ("eval_18k_eer", "eval_18k · EER (%)", "EER (%)"),
+        ("dev_pooled_eer", "ASVspoof 5 dev A09–A16 · pooled EER", "EER (%)"),
+        ("dev_selection_score", "dev A09–A16 · V9–V13 selection score\n(0.5 clean + 0.5 worst channel)", "selection score"),
+        ("dev_12k_overall_min_dcf", "dev 12k codec bank · Nes2Net-X alone", "minDCF"),
+        ("dev_cal_9008_min_dcf", "dev calibration panel · 9,008 utt / 585 spk", "minDCF"),
     ]
-    fig, axes = plt.subplots(2, 3, figsize=(11.2, 6.2))
+    fig, axes = plt.subplots(2, 3, figsize=(11.6, 6.5))
     for ax, (g, title, ylabel) in zip(axes.ravel(), facets):
         data = group(g)
         xs = list(range(len(data)))
         ys = [float(r["value"]) for r in data]
-        ax.plot(xs, ys, color=C_GRID, lw=1.2, zorder=1)
+        ax.plot(xs, ys, color="#c8c4ba", lw=1.4, zorder=1)
         for x, y, r in zip(xs, ys, data):
             color = C_V14 if r["version"] == "V14" else C_V16 if r["version"] == "V16" else C_OTHER
             hollow = r["decision"].startswith("NO_KEEP")
-            ax.scatter([x], [y], s=52, color="white" if hollow else color, edgecolor=color, linewidth=1.6, zorder=3,
-                       marker="s" if r["version"] == "V16" else "o")
-            ax.annotate(r["value_display"], (x, y), textcoords="offset points", xytext=(0, 8), ha="center", fontsize=7.5)
+            ax.scatter(
+                [x], [y], s=62, color="white" if hollow else color,
+                edgecolor=color, linewidth=1.8, zorder=3,
+                marker="s" if r["version"] == "V16" else "o",
+            )
+            ax.annotate(
+                r["value_display"], (x, y), textcoords="offset points",
+                xytext=(0, 9), ha="center", fontsize=7.7, family="monospace",
+                weight="bold" if r["version"] in ("V14", "V16") else "normal",
+                color=color if r["version"] in ("V14", "V16") else C_TEXT,
+            )
         ax.set_xticks(xs, [r["version"] for r in data])
-        ax.set_xlim(-0.5, len(data) - 0.5)
+        ax.set_xlim(-0.55, len(data) - 0.45)
         lo, hi = min(ys), max(ys)
-        pad = (hi - lo) * 0.25 or hi * 0.2
+        pad = (hi - lo) * 0.28 or hi * 0.24
         ax.set_ylim(max(0, lo - pad), hi + pad)
-        ax.set_title(title, loc="left", fontsize=8.8)
+        ax.set_title(title, loc="left", fontsize=9.0, pad=6)
         ax.set_ylabel(ylabel)
         ax.grid(axis="x", visible=False)
-    fig.text(0.5, -0.01, "Hollow markers: NO_KEEP. Each facet is one metric on one panel; facets are not comparable with each other. "
-             "V5 has no generalisation metric and is omitted.", ha="center", fontsize=8, color=C_TEXT2)
+    fig.text(
+        0.5, -0.015,
+        "Hollow markers = NO_KEEP. Each facet uses one metric on one panel and is not comparable across facets. V5 has no generalisation metric.",
+        ha="center", fontsize=8.2, color=C_TEXT2,
+    )
     fig.tight_layout()
     _save(fig, "fig4_evolution")
     plt.close(fig)
@@ -608,24 +671,204 @@ def fig_evolution() -> None:
 def fig_bootstrap() -> None:
     plt = _mpl()
     h = json.loads((RESULTS / "headline.json").read_text())
-    fig, ax = plt.subplots(figsize=(6.4, 3.0))
+    fig, ax = plt.subplots(figsize=(7.6, 3.3))
     keys = ["eval_18k", "f1", "itw"]
+    ax.axvspan(-0.036, 0.0, color=C_PASS, alpha=0.06, zorder=0)
+    ax.axvline(0, color=C_TEXT2, ls="--", lw=1.1, zorder=1)
     for i, k in enumerate(keys):
         b = h["panels"][k]["bootstrap"]
+        verdict = h["panels"][k]["verdict"]
+        col = C_PASS if verdict == "PASS" else C_V16
         y = len(keys) - 1 - i
-        ax.plot([b["delta_ci95_low"], b["delta_ci95_high"]], [y, y], color=C_TEXT, lw=1.8)
-        ax.scatter([b["delta_point"]], [y], s=50, color=C_TEXT, zorder=3)
-        ax.annotate(f"{b['delta_point']:+.5f}  [{b['delta_ci95_low']:+.5f}, {b['delta_ci95_high']:+.5f}]\n"
-                    f"p_cand_better {b['p_cand_better']:.3f}  ({h['panels'][k]['verdict']})",
-                    (b["delta_ci95_high"], y), textcoords="offset points", xytext=(8, -4), fontsize=7.8, va="center")
-    ax.axvline(0, color=C_TEXT2, lw=1)
+        ax.plot([b["delta_ci95_low"], b["delta_ci95_high"]], [y, y], color=col, lw=2.8, solid_capstyle="round", zorder=2)
+        ax.scatter([b["delta_point"]], [y], s=64, color=col, zorder=3, edgecolors="white", linewidths=1.0)
+        ax.annotate(
+            f"{b['delta_point']:+.5f}  [{b['delta_ci95_low']:+.5f}, {b['delta_ci95_high']:+.5f}]\n"
+            f"p_cand_better = {b['p_cand_better']:.3f}  ·  {verdict}",
+            (b["delta_ci95_high"], y),
+            textcoords="offset points",
+            xytext=(10, 0),
+            fontsize=7.9,
+            va="center",
+            family="monospace",
+            color=C_TEXT,
+            bbox={"facecolor": C_PANEL, "edgecolor": "none", "pad": 1.6, "alpha": 0.92},
+        )
     ax.set_yticks(range(len(keys)), [h["panels"][k]["label"] for k in reversed(keys)])
-    ax.set_xlim(-0.034, 0.024)
-    ax.set_ylim(-0.6, len(keys) - 0.4)
+    ax.set_xlim(-0.034, 0.028)
+    ax.set_ylim(-0.65, len(keys) - 0.35)
     ax.grid(axis="y", visible=False)
-    ax.set_xlabel("minDCF(V16) - minDCF(V14), paired speaker-clustered bootstrap, 1,000 draws (< 0 favours V16)")
+    ax.set_xlabel("Δ minDCF = minDCF(V16) − minDCF(V14)  (1,000 paired speaker-clustered draws, seed 1337; < 0 favours V16)")
+    ax.set_title("Sealed confirmation · paired speaker-clustered bootstrap 95% intervals", loc="left", fontsize=9.6, pad=8)
     fig.tight_layout()
     _save(fig, "fig1_bootstrap_delta")
+    plt.close(fig)
+
+
+def fig_calibrator_anatomy() -> None:
+    import numpy as np
+    from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+
+    plt = _mpl()
+    cal14 = json.loads((ROOT / "src/rvsd/configs/calibrators/stage4_calibrator_frozen.json").read_text())
+    cal16 = json.loads((ROOT / "src/rvsd/configs/calibrators/stage6_v16_calibrator_frozen.json").read_text())
+    router = cal16["router"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.8), gridspec_kw={"width_ratios": [1.05, 1.25]})
+
+    # Left: V16 5-group expert weights + intercepts
+    ax = axes[0]
+    groups = ["clean", "dsp_wb", "dsp_nb", "compound", "neural"]
+    g_labels = ["clean", "dsp_wb", "dsp_nb", "compound", "neural"]
+    feat_labels = ["WavLM-W3 (pcl2w3)", "WavLM-V14 (mhfa)", "XLS-R Soup (AASIST)", "softmin (β=1.5)"]
+    feat_cols = [C_V16, C_V14, "#475569", C_PASS]
+    x = np.arange(len(groups))
+    w = 0.19
+    for fi, (flab, fcol) in enumerate(zip(feat_labels, feat_cols)):
+        vals = [router["group_weights"][g][fi] for g in groups]
+        ax.bar(x + (fi - 1.5) * w, vals, w, color=fcol, label=flab, zorder=3)
+    for gi, g in enumerate(groups):
+        bval = router["group_biases"][g]
+        ax.text(gi, 1.54, f"b={bval:.2f}", ha="center", va="bottom", fontsize=7.6, family="monospace",
+                color=C_V16 if g == "neural" else C_TEXT2, weight="bold" if g == "neural" else "normal")
+    ax.set_xticks(x, g_labels)
+    ax.set_ylim(0, 1.92)
+    ax.set_ylabel("Standardised feature weight")
+    ax.set_title("A. V16 softmin_moe expert weights & biases", loc="left", fontsize=9.6, pad=10)
+    ax.grid(axis="x", visible=False)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=8.0)
+    ax.text(
+        0.02, 0.96,
+        f"V14 ridge ref: w=[{cal14['weights'][0]:.2f}, {cal14['weights'][1]:.2f}, {cal14['weights'][2]:.2f}], b={cal14['bias']:.2f}",
+        transform=ax.transAxes, ha="left", va="top", fontsize=7.5, family="monospace", color=C_V14,
+        bbox={"boxstyle": "round,pad=0.28", "facecolor": "#eef2ff", "edgecolor": "#c7d2fe", "linewidth": 0.7},
+    )
+
+    # Right: Multinomial router coefficient heatmap (5 groups x 7 features)
+    ax = axes[1]
+    class_order = router["classes"]
+    coef_map = {c: router["coef"][i] for i, c in enumerate(class_order)}
+    mat = np.array([coef_map[g] for g in groups], dtype=float)
+    short_feats = ["rolloff85", "low 0–1k", "mid 1–4k", "high 4–8k", "clipping", "voicing", "ZCR"]
+    cmap = LinearSegmentedColormap.from_list("router_div", [C_V14, "#f7f5ef", C_V16])
+    ax.grid(False)
+    ax.imshow(mat, cmap=cmap, norm=TwoSlopeNorm(vmin=-15.0, vcenter=0.0, vmax=8.5), aspect="auto")
+    for x_sep in np.arange(-0.5, len(short_feats), 1.0):
+        ax.axvline(x_sep, color="white", lw=1.2)
+    for y_sep in np.arange(-0.5, len(groups), 1.0):
+        ax.axhline(y_sep, color="white", lw=1.2)
+    for (i, j), val in np.ndenumerate(mat):
+        dark_cell = val < -5.5 or val > 4.5
+        ax.text(j, i, f"{val:+.2f}", ha="center", va="center", fontsize=7.8, family="monospace",
+                color="white" if dark_cell else C_TEXT, weight="bold" if abs(val) > 2.0 else "normal")
+    ax.set_xticks(range(len(short_feats)), short_feats, rotation=22, ha="right")
+    ax.set_yticks(range(len(groups)), g_labels)
+    ax.tick_params(length=0, pad=6)
+    ax.set_title("B. Multinomial router coefficients (7D quality → 5 channel groups)", loc="left", fontsize=9.6, pad=8)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+
+    fig.tight_layout()
+    _save(fig, "fig6_calibrator_anatomy")
+    plt.close(fig)
+
+
+def fig_codec_calibration_loss() -> None:
+    plt = _mpl()
+    rows = _read_csv("per_codec_min_dcf.csv")
+    fig, axes = plt.subplots(2, 1, figsize=(9.8, 6.6), sharey=True)
+    titles = {
+        "eval_18k": "A. eval_18k · Per-codec minDCF (filled) vs. actDCF at frozen threshold (hollow)",
+        "f1": "B. F1 · Per-codec minDCF (filled) vs. actDCF at frozen threshold (hollow)",
+    }
+    for ax, panel in zip(axes, ("eval_18k", "f1")):
+        sub = [r for r in rows if r["panel"] == panel]
+        for i, r in enumerate(sub):
+            for off, sysname, col, mk in ((-0.16, "v14", C_V14, "o"), (0.16, "v16", C_V16, "s")):
+                lo = float(r[f"{sysname}_min_dcf"])
+                hi = float(r[f"{sysname}_act_dcf"])
+                ax.plot([i + off, i + off], [lo, hi], color=col, lw=2.1, alpha=0.82, zorder=2)
+                ax.scatter([i + off], [lo], color=col, marker=mk, s=36, zorder=3,
+                           label=f"{sysname.upper()} minDCF" if i == 0 else None)
+                ax.scatter([i + off], [hi], facecolor="white", edgecolor=col, marker=mk, s=36, lw=1.6, zorder=4,
+                           label=f"{sysname.upper()} actDCF" if i == 0 else None)
+        labels = ["Raw" if r["codec"] == "uncompressed" else r["codec"] for r in sub]
+        ax.set_xticks(range(len(sub)), labels)
+        ax.set_ylabel("Normalised DCF")
+        ax.set_ylim(0, 0.205)
+        ax.set_title(titles[panel], loc="left", fontsize=9.6, pad=8)
+        ax.grid(axis="x", visible=False)
+    axes[0].legend(frameon=False, loc="upper right", ncol=4, fontsize=8.3)
+    axes[1].set_xlabel("Codec condition · vertical segment length = per-condition calibration loss (actDCF − minDCF)")
+    fig.tight_layout()
+    _save(fig, "fig7_codec_act_vs_min_dcf")
+    plt.close(fig)
+
+
+def fig_families_and_members() -> None:
+    import numpy as np
+
+    plt = _mpl()
+    fam_rows = _read_csv("per_family_min_dcf.csv")
+    art = json.loads((RESULTS / "frozen_artifacts.json").read_text())
+    hl = json.loads((RESULTS / "headline.json").read_text())
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.4))
+
+    # Left: Per-attack-family V16/V14 minDCF ratio on eval_18k vs F1
+    ax = axes[0]
+    families = ["ADVERSARIAL", "CLONE", "TTS", "VC"]
+    r18 = {r["family"]: float(r["ratio_v16_over_v14"]) for r in fam_rows if r["panel"] == "eval_18k"}
+    rf1 = {r["family"]: float(r["ratio_v16_over_v14"]) for r in fam_rows if r["panel"] == "f1"}
+    y = np.arange(len(families))
+    h = 0.34
+    ax.axvspan(1.10, 1.24, color=C_V16, alpha=0.08, zorder=0)
+    ax.axvline(1.00, color=C_TEXT2, ls="-", lw=1.0, zorder=1)
+    ax.axvline(1.10, color=C_V16, ls="--", lw=1.1, zorder=2)
+    vals18 = [r18[f] for f in families]
+    valsf1 = [rf1[f] for f in families]
+    ax.barh(y - h / 2, vals18, h, color=C_V14, label="eval_18k", zorder=3)
+    ax.barh(y + h / 2, valsf1, h, color=C_V16, label="F1 (sealed)", zorder=3)
+    for yi, (v1, v2) in enumerate(zip(vals18, valsf1)):
+        ax.text(v1 + 0.006, yi - h / 2, f"{v1:.4f}×", va="center", fontsize=7.8, family="monospace", color=C_V14)
+        ax.text(v2 + 0.006, yi + h / 2, f"{v2:.4f}×", va="center", fontsize=7.8, family="monospace",
+                color=C_V16, weight="bold" if v2 > 1.10 else "normal")
+    ax.text(1.106, -0.42, "1.10× gate", fontsize=7.8, color=C_V16, family="monospace", weight="bold", va="top")
+    ax.set_yticks(y, families)
+    ax.invert_yaxis()
+    ax.set_ylim(3.6, -0.6)
+    ax.set_xlim(0.85, 1.25)
+    ax.set_xlabel("minDCF ratio V16 / V14  (< 1.0 favours V16)")
+    ax.set_title("A. Attack-family ratios & TTS sign flip", loc="left", fontsize=9.6, pad=10)
+    ax.grid(axis="y", visible=False)
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=8.4)
+
+    # Right: V14 single members vs V14 ensemble on eval_18k
+    ax = axes[1]
+    members = [
+        ("SLS-AASIST\n(XLS-R, dev #1)", art["members"]["v14-w2-xlsr-aasist"]["eval_18k_min_dcf_alone"],
+         art["members"]["v14-w2-xlsr-aasist"]["eval_18k_eer_percent_alone"], C_OTHER),
+        ("MHFA-Disp\n(WavLM, dev #2)", art["members"]["v14-w2-wavlmlarge-mhfa"]["eval_18k_min_dcf_alone"],
+         art["members"]["v14-w2-wavlmlarge-mhfa"]["eval_18k_eer_percent_alone"], C_OTHER),
+        ("Nes2Net-X hard\n(XLS-R, dev #3)", art["members"]["v14-w3-xlsr-nes2net-hard"]["eval_18k_min_dcf_alone"],
+         art["members"]["v14-w3-xlsr-nes2net-hard"]["eval_18k_eer_percent_alone"], C_PASS),
+        ("V14 Ensemble\n(BOSARIS ridge)", hl["panels"]["eval_18k"]["systems"]["V14"]["min_dcf"],
+         hl["panels"]["eval_18k"]["systems"]["V14"]["eer_percent"], C_V14),
+    ]
+    ym = np.arange(len(members))
+    ax.barh(ym, [m[1] for m in members], height=0.52, color=[m[3] for m in members], zorder=3)
+    for yi, (_, dcf, eer_pct, col) in enumerate(members):
+        ax.text(dcf + 0.0018, yi, f"minDCF {dcf:.5f} · EER {eer_pct:.3f}%", va="center", fontsize=7.9,
+                family="monospace", color=C_TEXT, weight="bold" if yi >= 2 else "normal")
+    ax.set_yticks(ym, [m[0] for m in members])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 0.118)
+    ax.set_xlabel("eval_18k minDCF (lower is better)")
+    ax.set_title("B. V14 members alone vs. ensemble (eval_18k)", loc="left", fontsize=9.6, pad=8)
+    ax.grid(axis="y", visible=False)
+
+    fig.tight_layout()
+    _save(fig, "fig8_attack_families_and_members")
     plt.close(fig)
 
 
@@ -644,6 +887,9 @@ def main() -> int:
     fig_calibration()
     fig_evolution()
     fig_bootstrap()
+    fig_calibrator_anatomy()
+    fig_codec_calibration_loss()
+    fig_families_and_members()
     return 0
 
 

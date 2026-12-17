@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 174" width="1200" height="174" role="img" aria-label="Sealed confirmation telemetry summary cards">
+  <style>
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .pulse-0 { animation: dotPulse 2.6s ease-in-out infinite 0.0s; }
+    .pulse-1 { animation: dotPulse 2.6s ease-in-out infinite 0.55s; }
+    .pulse-2 { animation: dotPulse 2.6s ease-in-out infinite 1.1s; }
+    .pulse-3 { animation: dotPulse 2.6s ease-in-out infinite 1.65s; }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-0, .pulse-1, .pulse-2, .pulse-3 { animation: none !important; }
+    }
+  </style>
+  
+  <g transform="translate(0, 6)">
+    <rect x="0.5" y="0.5" width="281" height="161" rx="8" fill="#ffffff" stroke="#d6cfc0" stroke-width="1"/>
+    <rect x="0.5" y="0.5" width="281" height="3" rx="1.5" fill="#1e3799"/>
+    <circle cx="18" cy="24" r="3" fill="#1e3799" class="pulse-0"/>
+    <text x="28" y="27.5" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" letter-spacing="0.8" fill="#58554f" font-weight="600">EVAL_18K · 18K CLIPS · 737 SPK</text>
+    <text x="16" y="70" font-family="'SF Pro Display', 'Inter', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="-0.8" fill="#141416">0.05255</text>
+    <text x="16" y="88" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#1e3799" font-weight="600">V14 minDCF</text>
+    <text x="16" y="109" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10.2" fill="#58554f">V16: 0.05477  (Δ +0.00222)</text>
+
+    <!-- Twin comparison gauge -->
+    <rect x="16" y="120" width="250" height="4" rx="2" fill="#e8e2d5"/>
+    <rect x="16" y="120" width="180.0" height="4" rx="2" fill="#1e3799" opacity="0.88"/>
+    <rect x="16" y="127" width="250" height="4" rx="2" fill="#e8e2d5"/>
+    <rect x="16" y="127" width="187.5" height="4" rx="2" fill="#d9342e" opacity="0.88"/>
+
+    <!-- Verdict pill -->
+    <rect x="16" y="138" width="212" height="17" rx="3" fill="#e8eefc" stroke="#9fb4eb" stroke-width="0.8"/>
+    <text x="24" y="149.8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.7" fill="#1e3799" font-weight="700">V14 WINS · V16 FAILS GATE</text>
+  </g>
+  <g transform="translate(306, 6)">
+    <rect x="0.5" y="0.5" width="281" height="161" rx="8" fill="#ffffff" stroke="#d6cfc0" stroke-width="1"/>
+    <rect x="0.5" y="0.5" width="281" height="3" rx="1.5" fill="#1e3799"/>
+    <circle cx="18" cy="24" r="3" fill="#1e3799" class="pulse-1"/>
+    <text x="28" y="27.5" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" letter-spacing="0.8" fill="#58554f" font-weight="600">F1 SEALED · 24K CLIPS · 737 SPK</text>
+    <text x="16" y="70" font-family="'SF Pro Display', 'Inter', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="-0.8" fill="#141416">0.04805</text>
+    <text x="16" y="88" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#1e3799" font-weight="600">V14 minDCF</text>
+    <text x="16" y="109" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10.2" fill="#58554f">V16: 0.04849  (Δ +0.00044)</text>
+
+    <!-- Twin comparison gauge -->
+    <rect x="16" y="120" width="250" height="4" rx="2" fill="#e8e2d5"/>
+    <rect x="16" y="120" width="165.0" height="4" rx="2" fill="#1e3799" opacity="0.88"/>
+    <rect x="16" y="127" width="250" height="4" rx="2" fill="#e8e2d5"/>
+    <rect x="16" y="127" width="167.5" height="4" rx="2" fill="#d9342e" opacity="0.88"/>
+
+    <!-- Verdict pill -->
+    <rect x="16" y="138" width="212" height="17" rx="3" fill="#e8eefc" stroke="#9fb4eb" stroke-width="0.8"/>
+    <text x="24" y="149.8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.7" fill="#1e3799" font-weight="700">V14 WINS · V16 FAILS GATE</text>
+  </g>
+  <g transform="translate(612, 6)">
+    <rect x="0.5" y="0.5" width="281" height="161" rx="8" fill="#ffffff" stroke="#d6cfc0" stroke-width="1"/>
+    <rect x="0.5" y="0.5" width="281" height="3" rx="1.5" fill="#d9342e"/>
+    <circle cx="18" cy="24" r="3" fill="#d9342e" class="pulse-2"/>
+    <text x="28" y="27.5" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" letter-spacing="0.8" fill="#58554f" font-weight="600">IN-THE-WILD · 8K CLIPS · 54 SPK</text>
+    <text x="16" y="70" font-family="'SF Pro Display', 'Inter', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="-0.8" fill="#141416">0.25903</text>
+    <text x="16" y="88" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#d9342e" font-weight="600">V16 minDCF</text>
+    <text x="16" y="109" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10.2" fill="#58554f">V14: 0.27318  (Δ -0.01415)</text>
+
+    <!-- Twin comparison gauge -->
+    <rect x="16" y="120" width="250" height="4" rx="2" fill="#e8e2d5"/>
+    <rect x="16" y="120" width="220.0" height="4" rx="2" fill="#1e3799" opacity="0.88"/>
+    <rect x="16" y="127" width="250" height="4" rx="2" fill="#e8e2d5"/>
+    <rect x="16" y="127" width="207.5" height="4" rx="2" fill="#d9342e" opacity="0.88"/>
+
+    <!-- Verdict pill -->
+    <rect x="16" y="138" width="212" height="17" rx="3" fill="#fdecec" stroke="#e89f9c" stroke-width="0.8"/>
+    <text x="24" y="149.8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.7" fill="#d9342e" font-weight="700">V16 PASS · −5.18% minDCF</text>
+  </g>
+  <g transform="translate(918, 6)">
+    <rect x="0.5" y="0.5" width="281" height="161" rx="8" fill="#ffffff" stroke="#d6cfc0" stroke-width="1"/>
+    <rect x="0.5" y="0.5" width="281" height="3" rx="1.5" fill="#0f766e"/>
+    <circle cx="18" cy="24" r="3" fill="#0f766e" class="pulse-3"/>
+    <text x="28" y="27.5" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" letter-spacing="0.8" fill="#58554f" font-weight="600">SINGLE T4 · FP16 · 2.0 GB GATE</text>
+    <text x="16" y="70" font-family="'SF Pro Display', 'Inter', 'Helvetica Neue', 'Segoe UI', Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="-0.8" fill="#141416">1.4488 GB</text>
+    <text x="16" y="88" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10" fill="#0f766e" font-weight="600">V16 peak VRAM</text>
+    <text x="16" y="109" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="10.2" fill="#58554f">V14: 2.0484 GB  ·  p95 ~172 ms</text>
+
+    <!-- Twin comparison gauge -->
+    <rect x="16" y="120" width="250" height="4" rx="2" fill="#e8e2d5"/>
+    <rect x="16" y="120" width="240.0" height="4" rx="2" fill="#1e3799" opacity="0.88"/>
+    <rect x="16" y="127" width="250" height="4" rx="2" fill="#e8e2d5"/>
+    <rect x="16" y="127" width="170.0" height="4" rx="2" fill="#d9342e" opacity="0.88"/>
+
+    <!-- Verdict pill -->
+    <rect x="16" y="138" width="212" height="17" rx="3" fill="#e6f6f3" stroke="#7ec5bc" stroke-width="0.8"/>
+    <text x="24" y="149.8" font-family="'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace" font-size="8.8" letter-spacing="0.7" fill="#0f766e" font-weight="700">V16 PASS · −29.3% VRAM</text>
+  </g>
+</svg>
